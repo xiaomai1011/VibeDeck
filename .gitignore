@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+build-e2e/
+.data*/
+.webview2*/
+.gotmp/
+*.log
+vibedeck.exe
