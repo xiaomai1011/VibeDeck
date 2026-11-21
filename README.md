@@ -14,13 +14,15 @@
 [![MyGo](https://img.shields.io/badge/built%20with-MyGo-C9EF63?labelColor=11261E)](https://github.com/egoist/mygo)
 ![Local-first](https://img.shields.io/badge/local--first-100%25-2F6B4F)
 
-**[功能](#-能做什么) · [快速开始](#-快速开始) · [接入 GitHub](#-接入-github) · [数据与隐私](#-数据与隐私) · [构建安装包](#-构建安装包)**
+**[项目说明](docs/PROJECT.md) · [功能](#-能做什么) · [快速开始](#-快速开始) · [接入 GitHub](#-接入-github) · [数据与隐私](#-数据与隐私) · [构建安装包](#-构建安装包)**
 
 </div>
 
 ---
 
 项目一多，GitHub 首页只能告诉你「最近推了什么」，却很难回答：哪些项目还在推进？哪些只是 fork？哪个该先做？VibeDeck 把仓库、README、提交、Release、语言和手写备注收进一张甲板，给每个项目一个可解释的健康度和下一步。
+
+完整的产品目的、当前边界和 P0/P1/P2 路线图见 **[docs/PROJECT.md](docs/PROJECT.md)**。
 
 界面使用中文，基于 **Go + [MyGo](https://github.com/egoist/mygo)**；前端是运行在系统 WebView 里的 TypeScript 页面，没有 Electron，也没有前端框架。
 
@@ -58,7 +60,7 @@
 ### 开发模式
 
 ```bash
-cd vibedeck
+cd VibeDeck
 npm install
 npm run dev
 ```
@@ -177,6 +179,8 @@ VibeDeck 现在解决「看清楚」，下一步补「处理」：
 - **趋势**：保存健康度、Star、提交和 issue 的历史快照，区分「变好」还是「变差」
 - **目标 / 周计划**：给项目加目标、里程碑和本周聚焦，避免同时推进太多
 - **Fork 上游追踪**：显示领先 / 落后上游多少，避免把 fork 误判成自己的活跃项目
+
+完整的版本节奏、验收标准和「不建议做」的方向见 [docs/PROJECT.md](docs/PROJECT.md)。
 
 ## ⚠️ 说明与限制
 
