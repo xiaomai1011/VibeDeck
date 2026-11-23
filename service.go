@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +36,13 @@ type Service struct {
 	initErr     error
 	initialized bool
 	syncing     atomic.Bool
+	listed      observedRepoList // in-memory evidence only; v1 has no persisted scope proof
+}
+
+type observedRepoList struct {
+	login      string
+	credential [sha256.Size]byte
+	ids        map[int64]struct{}
 }
 
 // Init loads the local workspace and resolves a GitHub token. It runs from
@@ -377,7 +385,7 @@ func (s *Service) SyncNow(ctx context.Context) (SyncReport, error) {
 
 func (s *Service) runSync(ctx context.Context, client *githubClient, username string, includeForks, usedToken bool) (SyncReport, error) {
 	lastAt := time.Time{}
-	login, repos, details, warnings, err := client.sync(ctx, username, includeForks, func(done, total int, message string) {
+	list, details, err := client.sync(ctx, username, includeForks, func(done, total int, message string) {
 		// Keep at most roughly one event every 120ms; the final repository
 		// always gets through.
 		if time.Since(lastAt) > 120*time.Millisecond || done == total {
@@ -389,50 +397,64 @@ func (s *Service) runSync(ctx context.Context, client *githubClient, username st
 		return SyncReport{}, err
 	}
 	now := time.Now()
-	profile := UserProfile{Login: login}
-	if user, err := client.getUser(ctx, login); err == nil {
-		profile = UserProfile{
-			Login: user.Login, Name: user.Name, Bio: user.Bio,
-			AvatarURL: user.AvatarURL, PublicRepos: user.PublicRepos,
-			PrivateRepos: user.TotalPrivateRepos,
-		}
-	}
-
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
+	profile := UserProfile{Login: list.login}
+	var warnings []string
+	if list.user.Meta.Status.DefaultAction() == ActionReplace {
+		user := list.user.Value
+		profile.Name, profile.Bio, profile.AvatarURL = user.Name, user.Bio, user.AvatarURL
+	} else if err := list.user.Meta.Err(); err != nil {
+		if strings.EqualFold(s.state.User.Login, list.login) {
+			profile = s.state.User
+		}
+		warnings = append(warnings, "GitHub 用户资料未更新："+err.Error())
+	}
+
 	existing := make(map[int64]*Project, len(s.state.Projects))
 	for _, p := range s.state.Projects {
-		existing[p.ID] = p
+		if p != nil {
+			existing[p.ID] = p
+		}
 	}
-	merged := make([]*Project, 0, len(repos))
+	observation := observedRepoList{login: list.login, credential: sha256.Sum256([]byte(client.token)), ids: make(map[int64]struct{}, len(list.repos))}
+	canReportMissing := !list.overlap && strings.EqualFold(s.listed.login, observation.login) && s.listed.credential == observation.credential
+	merged := make([]*Project, 0, max(len(list.repos), len(existing)))
 	added, updated := 0, 0
-	present := make(map[int64]bool, len(repos))
-	for _, repo := range repos {
-		present[repo.ID] = true
-		detail := details[repo.ID]
-		p := projectFromGitHub(repo, detail, now)
-		if old := existing[repo.ID]; old != nil {
-			p.Stage = old.Stage
-			p.Tags = slices.Clone(old.Tags)
-			p.Notes = old.Notes
-			p.NextStep = old.NextStep
-			p.Pinned = old.Pinned
+	var detailWarnings []string
+	for _, repo := range list.repos {
+		observation.ids[repo.ID] = struct{}{}
+		detail, fetched := details[repo.ID]
+		if !fetched {
+			continue // The fork filter controls fetching, not retention or list membership.
+		}
+		old := existing[repo.ID]
+		if detail.moved.Meta.Status.DefaultAction() == ActionMetadataOnly {
+			repo = detail.moved.Value
+		}
+		p := projectFromGitHub(repo, detail, old)
+		if old != nil {
 			updated++
+			delete(existing, repo.ID)
 		} else {
-			p.Stage = inferStage(p)
 			added++
 		}
-		if len(p.Tags) == 0 {
-			p.Tags = autoTags(p)
-		}
+		detailWarnings = append(detailWarnings, detail.warnings(repo.ID)...)
 		merged = append(merged, p)
 	}
-	removed := 0
 	for _, old := range s.state.Projects {
-		if !present[old.ID] {
-			removed++
+		if old == nil || existing[old.ID] == nil {
+			continue
+		}
+		merged = append(merged, old)
+		_, present := observation.ids[old.ID]
+		_, seenBefore := s.listed.ids[old.ID]
+		if canReportMissing && seenBefore && !present && (includeForks || !old.Fork) {
+			warnings = append(warnings, fmt.Sprintf("MissingFromList：完整列表未列出仓库 #%d，已保留本地项目。", old.ID))
 		}
 	}
+	warnings = append(warnings, detailWarnings...)
 	computeHealth(merged, now)
 	// /user can omit total_private_repos for tokens without extra scopes even
 	// when private repositories are readable. Count what was actually fetched
@@ -446,12 +468,12 @@ func (s *Service) runSync(ctx context.Context, client *githubClient, username st
 		}
 	}
 	s.state.Projects = merged
-	s.state.Settings.Username = login
+	s.state.Settings.Username = list.login
 	s.state.User = profile
 	s.state.SyncedAt = now
 	s.state.SyncStatus = "ok"
 	if len(warnings) > 0 {
-		s.state.SyncError = "部分内容没有读取成功：" + strings.Join(limitWarnings(warnings), "；")
+		s.state.SyncError = "同步有提示：" + strings.Join(limitWarnings(warnings), "；")
 	} else {
 		s.state.SyncError = ""
 	}
@@ -460,11 +482,16 @@ func (s *Service) runSync(ctx context.Context, client *githubClient, username st
 		s.state.SyncError = err.Error()
 		return SyncReport{}, fmt.Errorf("同步结果无法保存：%w", err)
 	}
+	if list.overlap {
+		s.listed = observedRepoList{}
+	} else {
+		s.listed = observation
+	}
 	if len(warnings) > 20 {
 		warnings = warnings[:20]
 	}
 	return SyncReport{
-		Added: added, Updated: updated, Removed: removed,
+		Added: added, Updated: updated,
 		Warnings: warnings, SyncedAt: now, UsedToken: usedToken,
 	}, nil
 }
@@ -529,7 +556,7 @@ func (s *Service) ExportData(ctx context.Context) (string, error) {
 }
 
 // projectFromGitHub turns the API shapes into the stored project shape.
-func projectFromGitHub(repo ghRepo, detail repoDetail, now time.Time) *Project {
+func projectFromGitHub(repo ghRepo, detail repoDetail, old *Project) *Project {
 	license := ""
 	if repo.License != nil {
 		license = repo.License.SPDXID
@@ -545,32 +572,51 @@ func projectFromGitHub(repo ghRepo, detail repoDetail, now time.Time) *Project {
 	if topics == nil {
 		topics = []string{}
 	}
-	commits := detail.commits
-	if commits == nil {
-		commits = []Commit{}
+	if detail.redirected {
+		// Only verified metadata may change when a detail route moved mid-fetch.
+		detail = repoDetail{}
 	}
-	releases := detail.releases
-	if releases == nil {
-		releases = []Release{}
+	isNew := old == nil
+	if isNew {
+		// v1's storage shape has no notion of field quality. These defaults
+		// keep its existing JSON types; failures still emit warnings.
+		old = &Project{Tags: []string{}, Commits: []Commit{}, Releases: []Release{},
+			Languages: map[string]int64{}, Activity: make([]int, 12)}
 	}
-	languages := detail.languages
-	if languages == nil {
-		languages = map[string]int64{}
+	history := applyDetail(commitHistory{commits: old.Commits, activity: old.Activity}, detail.history)
+	primaryLanguage := repo.Language
+	if primaryLanguage == "" && detail.languages.Meta.Status.DefaultAction() == ActionKeep {
+		// A missing primary language alone should not put a project in the
+		// dashboard's unlabeled bucket when its language fetch also failed.
+		primaryLanguage = old.Language
 	}
-	activity := detail.activity
-	if len(activity) != 12 {
-		activity = weeklyActivity(commits, now)
-	}
-	return &Project{
+	p := &Project{
 		ID: repo.ID, Name: repo.Name, FullName: repo.FullName,
 		Description: repo.Description, URL: repo.HTMLURL, Homepage: repo.Homepage,
-		Language: repo.Language, Languages: languages, Topics: topics,
+		Language: primaryLanguage, Languages: applyDetail(old.Languages, detail.languages), Topics: topics,
 		Stars: repo.Stars, Forks: repo.Forks, OpenIssues: repo.OpenIssues,
 		SizeKB: repo.SizeKB, License: license, DefaultBranch: branch,
 		Private: repo.Private, Fork: repo.Fork, Archived: repo.Archived,
 		CreatedAt: repo.CreatedAt, UpdatedAt: repo.UpdatedAt, PushedAt: repo.PushedAt,
-		Readme: detail.readme, Commits: commits, Releases: releases, Activity: activity,
-		Tags: []string{},
+		Readme: applyDetail(old.Readme, detail.readme), Commits: history.commits, Activity: history.activity,
+		Releases: applyDetail(old.Releases, detail.releases),
+		Stage:    old.Stage, Tags: slices.Clone(old.Tags), Notes: old.Notes, NextStep: old.NextStep, Pinned: old.Pinned,
+	}
+	if isNew {
+		p.Stage, p.Tags = inferStage(p), autoTags(p)
+	}
+	return p
+}
+
+func applyDetail[T any](old T, fetched FetchResult[T]) T {
+	switch fetched.Meta.Status.DefaultAction() {
+	case ActionReplace:
+		return fetched.Value
+	case ActionClearConfirmed:
+		var zero T
+		return zero
+	default:
+		return old
 	}
 }
 
