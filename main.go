@@ -1,3 +1,5 @@
+//go:build !js && !headless
+
 // VibeDeck is a local desk for GitHub projects: what each one is, how alive
 // it is, and what to do next. Built with Go and MyGo; the interface is a
 // TypeScript page in the system web view.
@@ -7,101 +9,136 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 
 	"github.com/egoist/mygo"
 )
 
 func main() {
 	startupLog()
-	log.Printf("start: cwd=%s", mustGetwd())
 	defer func() {
-		if recovered := recover(); recovered != nil {
-			log.Printf("panic: %v\n%s", recovered, debug.Stack())
-			panic(recovered)
+		if recover() != nil {
+			log.Fatal("启动失败：发生内部错误")
 		}
 	}()
 
-	// The name comes first: it decides the user data directory.
-	mygo.App.SetName("VibeDeck")
-	applyDataDirOverride()
-	log.Printf("name set")
+	// Bind test automation outside the normal app's singleton and profile.
+	name := "VibeDeck"
+	if desktopSmoke {
+		name = "VibeDeck Stage A Smoke"
+	}
+	mygo.App.SetName(name)
+	if os.Getenv("MYGO_GENERATE") == "" {
+		exe, _ := os.Executable()
+		dir, err := resolveDataDir(os.Args[1:], os.Getenv("VIBEDECK_DATA_DIR"), exe)
+		if err != nil || (desktopSmoke && dir == "") {
+			log.Fatal("启动失败：请检查工作区参数和目录")
+		}
+		custom := dir != ""
+		dir, err = canonicalWorkspaceDir(dir, name)
+		if err != nil {
+			log.Fatal("启动失败：无法使用工作区目录")
+		}
+		if !requestWorkspaceInstance(name, dir) {
+			return
+		}
+		mygo.App.SetPath(mygo.PathUserData, dir)
+		if custom {
+			if err := applyDataDirOverride(dir); err != nil {
+				log.Fatal("启动失败：无法使用工作区浏览器配置")
+			}
+		}
+	}
 
 	service := &Service{}
 	mygo.Bind(service)
-	log.Printf("service bound")
 
-	mygo.App.WhenReady(func() {
-		log.Printf("ready")
-		if err := service.Init(); err != nil {
-			log.Printf("workspace init: %v", err)
+	var window *mygo.Window
+	var focusWindow func()
+	ready := false
+	focusWindow = func() {
+		if !ready {
+			return
 		}
-		log.Printf("init done")
-		openWindow()
-		log.Printf("window requested")
+		if window == nil {
+			w := openWindow()
+			window = w
+			tryHide := installCloseToTray(w, service.closeToTrayEnabled.Load, focusWindow)
+			installWindowExit(w, tryHide, focusWindow)
+			w.OnClosed(func() {
+				if window == w {
+					window = nil
+				}
+			})
+			return
+		}
+		if window.IsMinimized() {
+			window.Restore()
+		}
+		window.Show()
+		window.Focus()
+	}
+	mygo.App.OnSecondInstance(func(_ []string, _ string) { focusWindow() })
+	mygo.App.WhenReady(func() {
+		if err := service.Init(); err != nil {
+			log.Print("无法加载工作区，详细信息显示在应用内")
+		}
+		ready = true
+		focusWindow()
 	})
-	// Keep the app alive after the last window closes on macOS, and reopen
-	// one when the dock icon is clicked.
 	mygo.App.OnActivate(func(hasVisibleWindows bool) {
 		if !hasVisibleWindows {
-			openWindow()
+			focusWindow()
 		}
 	})
-	if err := mygo.App.Run(); err != nil {
-		log.Printf("run error: %v", err)
-		log.Fatal(err)
+	runErr := mygo.App.Run()
+	if err := service.closeWorkspace(); err != nil {
+		log.Print("未能正常关闭工作区")
 	}
-	log.Printf("run returned nil")
+	if runErr != nil {
+		log.Fatal("桌面窗口运行失败")
+	}
 }
 
 func startupLog() {
-	path := filepath.Join(os.TempDir(), "vibedeck-startup.log")
+	name := "vibedeck-startup.log"
+	if desktopSmoke {
+		name = "vibedeck-a-smoke.log"
+	}
+	path := filepath.Join(os.TempDir(), name)
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return
 	}
 	log.SetOutput(file)
 	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds | log.Lshortfile)
-	log.Printf("--- boot (pid %d, args %v) ---", os.Getpid(), os.Args)
+	log.Printf("--- boot (pid %d) ---", os.Getpid())
 }
 
-// applyDataDirOverride keeps a development copy out of the user's real
-// application data, and lets the app run where the OS user directory is not
-// writable (containers, sandboxes, a USB stick).
-func applyDataDirOverride() {
-	dir := os.Getenv("VIBEDECK_DATA_DIR")
-	if dir == "" {
-		return
-	}
-	if abs, err := filepath.Abs(dir); err == nil {
-		dir = abs
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		log.Printf("data dir override: %v", err)
-		return
-	}
-	mygo.App.SetPath(mygo.PathUserData, dir)
+func requestWorkspaceInstance(appName, canonicalDir string) bool {
+	// MyGo v0.10.0 reads App.Name synchronously when deriving its socket
+	// key. Restore the actual name before binding, startup or keychain use.
+	// The workspace's OS file lock independently guards every mutation.
+	mygo.App.SetName(workspaceInstanceName(appName, canonicalDir))
+	defer mygo.App.SetName(appName)
+	return mygo.App.RequestSingleInstanceLock()
+}
+
+func applyDataDirOverride(dir string) error {
 	mygo.App.SetPath(mygo.PathCache, filepath.Join(dir, "cache"))
 	mygo.App.SetPath(mygo.PathLogs, filepath.Join(dir, "logs"))
 	if os.Getenv("WEBVIEW2_USER_DATA_FOLDER") == "" {
 		// Keep the web view cache beside portable data instead of in the
 		// user's LocalAppData. This also lets the app run in a sandbox where
 		// only the project directory is writable.
-		_ = os.Setenv("WEBVIEW2_USER_DATA_FOLDER", filepath.Join(dir, "webview2"))
+		if err := os.Setenv("WEBVIEW2_USER_DATA_FOLDER", filepath.Join(dir, "webview2")); err != nil {
+			return err
+		}
 	}
-	log.Printf("data dir override: %s", dir)
+	return nil
 }
 
-func mustGetwd() string {
-	dir, err := os.Getwd()
-	if err != nil {
-		return err.Error()
-	}
-	return dir
-}
-
-func openWindow() {
-	mygo.NewWindow(mygo.WindowOptions{
+func openWindow() *mygo.Window {
+	return mygo.NewWindow(mygo.WindowOptions{
 		Title:           "VibeDeck",
 		Width:           1320,
 		Height:          860,

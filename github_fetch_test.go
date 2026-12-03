@@ -9,13 +9,14 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+	_ "time/tzdata"
+	"unicode/utf16"
 )
 
 type testGitHubTransport struct {
@@ -32,7 +33,7 @@ func (tr testGitHubTransport) RoundTrip(req *http.Request) (*http.Response, erro
 	return tr.next.RoundTrip(copy)
 }
 
-func testGitHubClient(t *testing.T, token string, handler http.HandlerFunc) *githubClient {
+func testGitHubClient(t testing.TB, token string, handler http.HandlerFunc) *githubClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -47,9 +48,12 @@ func testGitHubClient(t *testing.T, token string, handler http.HandlerFunc) *git
 
 func testSyncService(t *testing.T, projects ...*Project) *Service {
 	t.Helper()
+	dir := t.TempDir()
+	store := openJSONStore(dir, false)
+	t.Cleanup(func() { _ = store.Close() })
 	return &Service{
-		path: filepath.Join(t.TempDir(), "vibedeck.json"),
-		state: &appState{Version: dataVersion, User: UserProfile{Login: "example"},
+		path: store.path, store: store, workspace: store.guard,
+		state: &appState{Version: dataVersion, AccountID: 81, User: UserProfile{Login: "example"},
 			Settings: Settings{Username: "example", IncludeForks: true}, Projects: projects},
 	}
 }
@@ -59,7 +63,7 @@ func TestSyncKeepsContentAndManualFieldsOnPartialFetch(t *testing.T) {
 	client := testGitHubClient(t, "", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/users/example":
-			fmt.Fprint(w, `{"login":"example","name":"Example"}`)
+			fmt.Fprint(w, `{"id":81,"login":"example","name":"Example"}`)
 		case "/users/example/repos":
 			fmt.Fprint(w, `[{"id":1,"name":"repo","full_name":"example/repo","language":"Go"}]`)
 		case "/repos/example/repo/readme":
@@ -132,9 +136,9 @@ func TestSyncKeepsContentAndManualFieldsOnPartialFetch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var saved appState
-	if err := json.Unmarshal(data, &saved); err != nil {
-		t.Fatal(err)
+	saved, version, err := decodeWorkspace(data)
+	if err != nil || version != dataVersion {
+		t.Fatalf("invalid saved workspace version %d: %v", version, err)
 	}
 	persisted := saved.Projects[0]
 	if persisted.Readme != "# updated README" || !slices.Equal(persisted.Commits, first.Commits) || !slices.Equal(persisted.Activity, first.Activity) {
@@ -147,7 +151,7 @@ func TestSyncRetainsProjectsMissingFromCompleteList(t *testing.T) {
 	client := testGitHubClient(t, "", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/users/example":
-			fmt.Fprint(w, `{"login":"example"}`)
+			fmt.Fprint(w, `{"id":81,"login":"example"}`)
 		case "/users/example/repos":
 			if round.Load() == 0 {
 				fmt.Fprint(w, `[{"id":1,"name":"repo","full_name":"example/repo"},{"id":2,"name":"fork","full_name":"example/fork","fork":true}]`)
@@ -228,7 +232,7 @@ func TestSyncDetailEvidence(t *testing.T) {
 				case "/users/example/repos":
 					fmt.Fprint(w, testRepoList)
 				case "/users/example":
-					fmt.Fprint(w, `{"login":"example"}`)
+					fmt.Fprint(w, `{"id":81,"login":"example"}`)
 				case "/repos/example/repo/readme", "/repos/example/repo/commits", "/repos/example/repo/releases", "/repos/example/repo/languages":
 					field := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
 					wantMedia := githubJSON
@@ -277,9 +281,16 @@ func TestSyncPagination(t *testing.T) {
 			var details atomic.Int32
 			client := testGitHubClient(t, "", func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/users/example/repos" {
-					page := pages.Add(1)
+					attempt := pages.Add(1)
+					page := attempt
+					switch scenario {
+					case "bare-304":
+						page = 1 // one unconditional fallback repeats the same page
+					case "page-two-failed":
+						page = min(attempt, 2) // all retries of the second page fail
+					}
 					if r.URL.Query().Get("page") != fmt.Sprint(page) {
-						t.Errorf("wrong page query on request %d", page)
+						t.Errorf("wrong page query on request %d: want page %d", attempt, page)
 					}
 					switch {
 					case scenario == "bare-304":
@@ -303,7 +314,7 @@ func TestSyncPagination(t *testing.T) {
 					return
 				}
 				if r.URL.Path == "/users/example" {
-					fmt.Fprint(w, `{"login":"example"}`)
+					fmt.Fprint(w, `{"id":81,"login":"example"}`)
 					return
 				}
 				details.Add(1)
@@ -316,8 +327,8 @@ func TestSyncPagination(t *testing.T) {
 					fmt.Fprint(w, `[]`)
 				}
 			})
-			s := testSyncService(t, oldTestProject(), &Project{ID: 42, Readme: "local"})
-			if err := s.saveLocked(); err != nil {
+			s := testSyncService(t, oldTestProject(), &Project{ID: 42, Readme: "local", Stage: StageBuilding})
+			if err := s.commitStateLocked(s.state); err != nil {
 				t.Fatal(err)
 			}
 			before, err := os.ReadFile(s.path)
@@ -326,8 +337,9 @@ func TestSyncPagination(t *testing.T) {
 			}
 			report, err := s.runSync(context.Background(), client, "example", true, false)
 			if scenario == "two-pages-deduplicated" {
-				if err != nil || pages.Load() != 2 || details.Load() != 8 || len(s.state.Projects) != 3 || report.Removed != 0 || report.Added != 1 || report.Updated != 1 || len(report.Warnings) != 0 {
-					t.Fatalf("complete list did not merge: err=%v pages=%d detail=%d report=%+v", err, pages.Load(), details.Load(), report)
+				if err != nil || pages.Load() != 2 || details.Load() != 8 || len(s.state.Projects) != 3 || report.Removed != 0 || report.Added != 1 || report.Updated != 1 ||
+					report.Run.Coverage != syncPartial || report.Run.Complete || len(report.WarningDetails) != 1 || report.WarningDetails[0].Endpoint != "list" {
+					t.Fatalf("overlapping list did not merge with an explicit warning: err=%v pages=%d detail=%d report=%+v", err, pages.Load(), details.Load(), report)
 				}
 				if !slices.Equal(s.state.Projects[1].Tags, []string{"Go"}) {
 					t.Fatal("new project did not get defaults")
@@ -339,6 +351,9 @@ func TestSyncPagination(t *testing.T) {
 			}
 			if err == nil || details.Load() != 0 || s.state.Projects[0].Readme != "old README" || !s.state.SyncedAt.IsZero() {
 				t.Fatalf("partial list reached merge: err=%v requests=%d", err, details.Load())
+			}
+			if scenario == "page-two-failed" && pages.Load() != 4 || scenario == "bare-304" && pages.Load() != 2 {
+				t.Fatalf("unexpected request budget: %d", pages.Load())
 			}
 			if scenario == "page-cap" && (pages.Load() != 10 || !strings.Contains(err.Error(), "截断")) {
 				t.Fatalf("wrong cap behavior: pages=%d err=%v", pages.Load(), err)
@@ -368,7 +383,7 @@ func TestSync401AbortsBeforePublishingAndRedactsToken(t *testing.T) {
 				}
 				switch r.URL.Path {
 				case "/user":
-					fmt.Fprint(w, `{"login":"example"}`)
+					fmt.Fprint(w, `{"id":81,"login":"example"}`)
 				case "/user/repos":
 					fmt.Fprint(w, testRepoList)
 				case "/repos/example/repo/readme":
@@ -400,7 +415,7 @@ func TestSyncRedirectNeedsSameRepositoryID(t *testing.T) {
 			client := testGitHubClient(t, "", func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/users/example":
-					fmt.Fprint(w, `{"login":"example"}`)
+					fmt.Fprint(w, `{"id":81,"login":"example"}`)
 				case "/users/example/repos":
 					fmt.Fprint(w, testRepoList)
 				case "/repos/example/repo/readme":
@@ -431,6 +446,48 @@ func TestSyncRedirectNeedsSameRepositoryID(t *testing.T) {
 				t.Error("redirect changed old content/notes or leaked query")
 			}
 		})
+	}
+}
+
+func TestSyncKeepsOldRepositoryWhenRedirectVerificationReturns404(t *testing.T) {
+	var verified atomic.Bool
+	client := testGitHubClient(t, "", func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/users/example":
+			fmt.Fprint(w, `{"id":81,"login":"example"}`)
+		case "/users/example/repos":
+			fmt.Fprint(w, `[{"id":1,"name":"repo","full_name":"example/repo","description":"unverified update","stargazers_count":0}]`)
+		case "/repos/example/repo/readme":
+			w.WriteHeader(http.StatusNotFound)
+		case "/repos/example/repo/languages":
+			w.Header().Set("Location", githubAPI+"/repos/example/moved/languages")
+			w.WriteHeader(http.StatusMovedPermanently)
+		case "/repos/example/repo/commits", "/repos/example/repo/releases":
+			fmt.Fprint(w, `[]`)
+		case "/repositories/1":
+			verified.Store(true)
+			w.WriteHeader(http.StatusNotFound)
+		default:
+			t.Errorf("unexpected request: %s", r.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	old := oldTestProject()
+	old.Description, old.Stars = "saved description", 23
+	s := testSyncService(t, old)
+	report, err := s.runSync(t.Context(), client, "example", true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept := s.state.Projects[0]
+	if !verified.Load() || report.Removed != 0 || len(report.WarningDetails) != 1 || report.WarningDetails[0].Endpoint != "metadata" || report.WarningDetails[0].Status != FetchUnavailable {
+		t.Fatalf("missing repository must remain in the workspace with a metadata warning: %+v", report)
+	}
+	if kept.Description != old.Description || kept.Stars != old.Stars || kept.Readme != old.Readme || kept.Notes != old.Notes || !slices.Equal(kept.Commits, old.Commits) {
+		t.Fatal("repository confirmation failure modified previously saved metadata or content")
+	}
+	if kept.Fields.Repo.Quality != QualityStale || kept.Fields.Repo.FetchStatus != FetchUnavailable || kept.Fields.Repo.HTTPStatus != http.StatusNotFound || kept.Fields.Readme.Quality != QualityStale {
+		t.Fatalf("repository confirmation failure has incorrect field quality: %+v", kept.Fields)
 	}
 }
 
@@ -516,7 +573,7 @@ func TestSyncDoesNotInferMissingAfterVisibilityChange(t *testing.T) {
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/user":
-			fmt.Fprint(w, `{"login":"example"}`)
+			fmt.Fprint(w, `{"id":81,"login":"example"}`)
 		case "/user/repos":
 			if r.Header.Get("Authorization") == "Bearer first-test-token" {
 				fmt.Fprint(w, testRepoList)
@@ -553,5 +610,61 @@ func TestGitHubErrorDoesNotEchoBodyOrURL(t *testing.T) {
 	got, _ := client.request(context.Background(), "/repos/example/repo/commits?fake=synthetic-query", githubJSON)
 	if err := got.Meta.Err(); err == nil || got.Meta.Status != FetchUnavailable || strings.Contains(err.Error(), token) || strings.Contains(err.Error(), "synthetic-query") || !strings.Contains(err.Error(), "A0:01:2B:00") {
 		t.Fatalf("wrong error classification or diagnostic: %v", err)
+	}
+}
+
+func TestWeeklyActivityUsesLocalWeekBoundary(t *testing.T) {
+	loc := time.FixedZone("UTC+8", 8*3600)
+	now := time.Date(2026, 11, 23, 0, 30, 0, 0, loc) // Monday 00:30 local.
+	commits := []Commit{
+		{Date: now}, // Current local week, even though it is Sunday in UTC.
+		{Date: time.Date(2026, 11, 22, 23, 30, 0, 0, loc)},      // Previous local week.
+		{Date: time.Date(2026, 11, 22, 16, 30, 0, 0, time.UTC)}, // Same instant as now, but stored in UTC.
+		{Date: time.Date(2026, 11, 16, 0, 30, 0, 0, loc)},       // Previous Monday.
+	}
+	got := weeklyActivity(commits, now)
+	if got[11] != 2 || got[10] != 2 {
+		t.Fatalf("weekly activity = %v, want current=2 previous=2", got)
+	}
+}
+
+func TestWeeklyActivityAcrossDSTBoundary(t *testing.T) {
+	loc, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name string
+		now  time.Time
+		prev time.Time
+	}{
+		{
+			name: "spring forward 167-hour week",
+			now:  time.Date(2026, 3, 9, 0, 30, 0, 0, loc),
+			prev: time.Date(2026, 3, 2, 23, 30, 0, 0, loc),
+		},
+		{
+			name: "fall back 169-hour week",
+			now:  time.Date(2026, 11, 2, 0, 30, 0, 0, loc),
+			prev: time.Date(2026, 10, 26, 23, 30, 0, 0, loc),
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := weeklyActivity([]Commit{{Date: test.now}, {Date: test.prev}}, test.now)
+			if got[11] != 1 || got[10] != 1 {
+				t.Fatalf("weekly activity = %v, want current=1 previous=1", got)
+			}
+		})
+	}
+}
+
+func TestDecodeTextUTF16BE(t *testing.T) {
+	units := utf16.Encode([]rune("宿舍签到\r\n第二行"))
+	raw := []byte{0xfe, 0xff}
+	for _, unit := range units {
+		raw = append(raw, byte(unit>>8), byte(unit))
+	}
+	if got, want := decodeText(raw), "宿舍签到\n第二行"; got != want {
+		t.Fatalf("decodeText utf16be = %q, want %q", got, want)
 	}
 }

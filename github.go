@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	pathpkg "path"
@@ -27,13 +29,16 @@ const (
 )
 
 type githubClient struct {
-	http  *http.Client
-	token string
+	http    *http.Client
+	token   string
+	retry   *githubRetry // REST only; future Search uses a separate controller
+	etags   *etagRound
+	workers int
 }
 
 func newGitHubClient(token string) *githubClient {
 	return &githubClient{
-		http:  &http.Client{Timeout: 25 * time.Second, CheckRedirect: checkGitHubRedirect},
+		http:  &http.Client{Timeout: 25 * time.Second, CheckRedirect: checkGitHubRedirect, Transport: githubTransport()},
 		token: token,
 	}
 }
@@ -51,16 +56,39 @@ func checkGitHubRedirect(req *http.Request, via []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
 	req.Header.Del("Authorization")
+	req.Header.Del("If-None-Match")
 	return nil
 }
 
 type ghUser struct {
+	ID                int64  `json:"id"`
 	Login             string `json:"login"`
 	Name              string `json:"name"`
 	Bio               string `json:"bio"`
 	AvatarURL         string `json:"avatar_url"`
 	PublicRepos       int    `json:"public_repos"`
-	TotalPrivateRepos int    `json:"total_private_repos"`
+	TotalPrivateRepos *int   `json:"total_private_repos"`
+	OwnedPrivateRepos *int   `json:"owned_private_repos"`
+	hasRepoScope      bool   `json:"-"`
+}
+
+func (u ghUser) privateRepoCount() (int, bool) {
+	if u.TotalPrivateRepos != nil && *u.TotalPrivateRepos >= 0 {
+		return *u.TotalPrivateRepos, true
+	}
+	if u.OwnedPrivateRepos != nil && *u.OwnedPrivateRepos >= 0 {
+		return *u.OwnedPrivateRepos, true
+	}
+	return 0, false
+}
+
+func hasRepoScope(oauthScopes string) bool {
+	for scope := range strings.SplitSeq(oauthScopes, ",") {
+		if strings.EqualFold(strings.TrimSpace(scope), "repo") {
+			return true
+		}
+	}
+	return false
 }
 
 type ghLicense struct {
@@ -68,9 +96,12 @@ type ghLicense struct {
 }
 
 type ghRepo struct {
-	ID            int64      `json:"id"`
-	Name          string     `json:"name"`
-	FullName      string     `json:"full_name"`
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	FullName string `json:"full_name"`
+	Owner    *struct {
+		ID int64 `json:"id"`
+	} `json:"owner,omitempty"`
 	Description   string     `json:"description"`
 	HTMLURL       string     `json:"html_url"`
 	Homepage      string     `json:"homepage"`
@@ -114,67 +145,166 @@ type ghRelease struct {
 }
 
 func (c *githubClient) request(ctx context.Context, path, accept string) (FetchResult[[]byte], http.Header) {
+	return c.requestWithETag(ctx, path, accept, "")
+}
+
+func (c *githubClient) requestWithETag(ctx context.Context, path, accept, etag string) (FetchResult[[]byte], http.Header) {
+	attempt := func() (FetchResult[[]byte], http.Header, bool) { return c.requestAttempt(ctx, path, accept, etag) }
+	if c.retry != nil {
+		return c.retry.runWithLimit(ctx, githubRetryAttempts, attempt)
+	}
+	return c.requestOnce(ctx, path, accept, etag)
+}
+
+func (c *githubClient) requestOnce(ctx context.Context, path, accept, etag string) (FetchResult[[]byte], http.Header) {
+	result, headers, _ := c.requestAttempt(ctx, path, accept, etag)
+	return result, headers
+}
+
+func (c *githubClient) requestAttempt(ctx context.Context, path, accept, etag string) (FetchResult[[]byte], http.Header, bool) {
+	if ctx.Err() != nil {
+		return FetchResult[[]byte]{Meta: classifyHTTP(0, nil, time.Now())}, nil, false
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+path, nil)
 	if err != nil {
-		return FetchResult[[]byte]{Meta: classifyHTTP(0, nil, time.Now())}, nil
+		return FetchResult[[]byte]{Meta: classifyHTTP(0, nil, time.Now())}, nil, false
 	}
 	req.Header.Set("Accept", accept)
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	req.Header.Set("X-GitHub-Api-Version", githubAPIVersion)
 	req.Header.Set("User-Agent", "VibeDeck/1.0")
+	if etag != "" {
+		req.Header.Set("If-None-Match", etag)
+	}
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return FetchResult[[]byte]{Meta: classifyHTTP(0, nil, time.Now())}, nil
+		return FetchResult[[]byte]{Meta: classifyHTTP(0, nil, time.Now())}, nil, false
 	}
 	defer resp.Body.Close()
 	result := FetchResult[[]byte]{Meta: classifyHTTP(resp.StatusCode, resp.Header, time.Now())}
+	result.Meta.Redirected = resp.Request != nil && resp.Request.Response != nil
 	if c.token != "" && strings.Contains(strings.ToLower(result.Meta.RequestID), strings.ToLower(c.token)) {
 		result.Meta.RequestID = ""
 	}
-	if result.Meta.Status == FetchOK {
-		body, err := io.ReadAll(io.LimitReader(resp.Body, maxGitHubBody+1))
-		if err != nil || len(body) > maxGitHubBody {
-			result.Meta.Status, result.Meta.Message = FetchTransientError, "GitHub 响应不完整或超出大小限制。"
-		} else {
-			result.Value = body
-		}
+	if result.Meta.Status != FetchOK {
+		return result, resp.Header, false
 	}
-	return result, resp.Header
+
+	var body []byte
+	length := resp.ContentLength
+	if resp.Uncompressed {
+		length = -1 // A wire length cannot bound or verify the decoded body.
+	}
+	if length <= maxGitHubBody {
+		body, err = io.ReadAll(io.LimitReader(resp.Body, maxGitHubBody+1))
+	}
+	if length > maxGitHubBody || len(body) > maxGitHubBody {
+		result.Meta.Status, result.Meta.Message = FetchTransientError, "GitHub 响应超出大小限制。"
+		return result, resp.Header, false
+	}
+	if err == nil && length > int64(len(body)) {
+		err = io.ErrUnexpectedEOF
+	}
+	if err != nil {
+		result.Meta.Status, result.Meta.Message = FetchTransientError, "GitHub 响应读取失败或不完整。"
+		var opErr *net.OpError
+		interrupted := errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, context.DeadlineExceeded) || errors.As(err, &opErr)
+		return result, resp.Header, interrupted
+	}
+	result.Value = body
+	return result, resp.Header, false
 }
 
-func requestJSON[T any](ctx context.Context, c *githubClient, path string, valid func(T) bool) (FetchResult[T], http.Header) {
-	body, headers := c.request(ctx, path, githubJSON)
+func requestJSON[T any](ctx context.Context, c *githubClient, path string, valid func(T) bool, scopes ...etagScope) (FetchResult[T], http.Header) {
+	var scope etagScope
+	if len(scopes) > 0 {
+		scope = scopes[0]
+	}
+	parsed := func(b []byte) (*T, bool) {
+		var v *T // A literal null must not overwrite stored data with zero values.
+		if err := json.Unmarshal(b, &v); err != nil || v == nil || !valid(*v) {
+			return nil, false
+		}
+		return v, true
+	}
+	body, headers := c.fetchRepresentation(ctx, path, githubJSON, scope, func(b []byte) bool { _, ok := parsed(b); return ok })
 	result := FetchResult[T]{Meta: body.Meta}
-	if body.Meta.Status == FetchOK {
-		var value *T // A literal null must not overwrite stored data with zero values.
-		if err := json.Unmarshal(body.Value, &value); err != nil || value == nil || !valid(*value) {
-			result.Meta.Status, result.Meta.Message = FetchTransientError, "GitHub 返回格式无效或数据不完整。"
-		} else {
+	if body.Meta.hasRepresentation() {
+		if value, ok := parsed(body.Value); ok {
 			result.Value = *value
+		} else {
+			result.Meta.Status, result.Meta.Message = FetchTransientError, "GitHub 返回格式无效或数据不完整。"
+			result.Meta.CacheVerified = false
 		}
 	}
 	return result, headers
 }
 
-func (c *githubClient) fetchUser(ctx context.Context, username string) FetchResult[ghUser] {
+func (c *githubClient) fetchUserWithWarning(ctx context.Context, username string) (FetchResult[ghUser], string) {
 	path := "/user"
 	if c.token == "" {
 		if username == "" {
-			return FetchResult[ghUser]{Meta: FetchMeta{Status: FetchUnavailable, Message: "请先填写 GitHub 用户名，或者保存一个 Token。"}}
+			return FetchResult[ghUser]{Meta: FetchMeta{Status: FetchUnavailable, Message: "请先填写 GitHub 用户名，或者保存一个 Token。"}}, ""
 		}
 		path = "/users/" + url.PathEscape(username)
 	}
-	user, _ := requestJSON(ctx, c, path, func(user ghUser) bool {
-		return user.Login != "" && (c.token != "" || strings.EqualFold(user.Login, username))
-	})
-	return user
+	return requestUserWithWarning(ctx, c, path)
 }
 
-func (c *githubClient) getUser(ctx context.Context, username string) (ghUser, error) {
-	user := c.fetchUser(ctx, username)
-	return user.Value, user.Meta.Err()
+func requestUserWithWarning(ctx context.Context, c *githubClient, path string) (FetchResult[ghUser], string) {
+	user, headers := requestJSON(ctx, c, path, func(user ghUser) bool {
+		return validGitHubLogin(user.Login)
+	})
+	scopes := headers.Get("X-OAuth-Scopes")
+	user.Value.hasRepoScope = hasRepoScope(scopes)
+	return user, tokenPermissionWarning(c.token, scopes)
+}
+
+// probePrivateRepoCount performs a lightweight, non-fatal fallback query when
+// /user omits total_private_repos (for example gh CLI OAuth tokens with repo
+// scope but without read:user). Errors never fail TestConnection.
+func (c *githubClient) probePrivateRepoCount(ctx context.Context) (count int, known bool, hasAccess bool) {
+	if c.token == "" {
+		return 0, false, false
+	}
+	type privateRepoProbe struct {
+		ID      int64 `json:"id"`
+		Private bool  `json:"private"`
+	}
+	const perPage = 100
+	batch, headers := requestJSON(ctx, c, fmt.Sprintf("/user/repos?visibility=private&affiliation=owner&per_page=%d", perPage), func(repos []privateRepoProbe) bool {
+		if len(repos) > perPage {
+			return false
+		}
+		for _, repo := range repos {
+			if repo.ID <= 0 {
+				return false
+			}
+		}
+		return true
+	})
+	if batch.Meta.Status != FetchOK {
+		return 0, false, false
+	}
+	privCount := 0
+	for _, repo := range batch.Value {
+		if repo.Private {
+			privCount++
+		}
+	}
+	next, explicit, err := githubNextPage(headers, 1)
+	if err != nil {
+		return privCount, false, privCount > 0
+	}
+	if !next {
+		if explicit || len(batch.Value) < perPage {
+			return privCount, true, privCount > 0
+		}
+		return privCount, false, privCount > 0
+	}
+	return privCount, false, true
 }
 
 func validRepo(repo ghRepo) bool {
@@ -198,34 +328,28 @@ func validRepoSegment(s string) bool {
 }
 
 type repoList struct {
-	login   string
-	user    FetchResult[ghUser]
-	repos   []ghRepo // before the local fork filter
-	overlap bool     // duplicate IDs indicate possible reordering during pagination
+	login        string
+	user         FetchResult[ghUser]
+	tokenWarning string
+	repos        []ghRepo // before the local fork filter
+	meta         map[int64]FetchMeta
+	overlap      bool // duplicate IDs indicate possible reordering during pagination
 }
 
 func (c *githubClient) listRepos(ctx context.Context, username string) (repoList, error) {
 	const perPage, pageLimit = 100, 10
-	out := repoList{login: username}
+	out := repoList{login: username, meta: make(map[int64]FetchMeta)}
 	var endpoint string
 	if c.token != "" {
-		out.user = c.fetchUser(ctx, username)
-		if err := out.user.Meta.Err(); err != nil {
-			return repoList{}, err
-		}
-		out.login = out.user.Value.Login
-		if username != "" && !strings.EqualFold(out.login, username) {
-			return repoList{}, fmt.Errorf("这个 Token 不属于设置中的 GitHub 用户。请换一个 Token，或修改用户名。")
-		}
 		endpoint = "/user/repos?affiliation=owner&sort=pushed"
 	} else {
-		if username == "" {
-			return repoList{}, fmt.Errorf("请先在设置里填写 GitHub 用户名。")
-		}
 		endpoint = "/users/" + url.PathEscape(username) + "/repos?type=owner&sort=pushed"
 	}
 	seen := make(map[int64]string)
 	for page := 1; page <= pageLimit; page++ {
+		if err := context.Cause(ctx); err != nil {
+			return repoList{}, err
+		}
 		path := fmt.Sprintf("%s&per_page=%d&page=%d", endpoint, perPage, page)
 		batch, headers := requestJSON(ctx, c, path, func(repos []ghRepo) bool {
 			if len(repos) > perPage {
@@ -237,7 +361,7 @@ func (c *githubClient) listRepos(ctx context.Context, username string) (repoList
 				}
 			}
 			return true
-		})
+		}, etagScope{endpoint: "list"})
 		if err := batch.Meta.Err(); err != nil {
 			return repoList{}, err
 		}
@@ -250,6 +374,7 @@ func (c *githubClient) listRepos(ctx context.Context, username string) (repoList
 				continue
 			}
 			seen[repo.ID] = repo.FullName
+			out.meta[repo.ID] = batch.Meta
 			out.repos = append(out.repos, repo)
 		}
 		next, explicit, err := githubNextPage(headers, page)
@@ -260,7 +385,7 @@ func (c *githubClient) listRepos(ctx context.Context, username string) (repoList
 			return out, nil
 		}
 	}
-	return repoList{}, fmt.Errorf("GitHub 仓库列表结果截断（达到 %d 页上限），原有项目已保留。", pageLimit)
+	return repoList{}, fmt.Errorf("GitHub 仓库列表结果截断（上限为 %d 页、%d 个仓库），原有项目已保留。", pageLimit, perPage*pageLimit)
 }
 
 // Inspect GitHub's Link relations, but construct page URLs ourselves rather
@@ -338,26 +463,98 @@ type repoDetail struct {
 	redirected bool // detail results may refer to different refs; do not apply them
 }
 
-func (d repoDetail) warnings(id int64) []string {
-	var warnings []string
-	for _, field := range []struct {
-		name string
-		meta FetchMeta
-	}{
-		{"README", d.readme.Meta}, {"languages", d.languages.Meta}, {"commits", d.history.Meta}, {"releases", d.releases.Meta},
-	} {
-		if err := field.meta.Err(); err != nil {
-			warnings = append(warnings, fmt.Sprintf("仓库 #%d %s (%s)：%s", id, field.name, field.meta.Status, err))
+// The Contents API returns at most 1000 entries and silently truncates larger
+// directories. A strict absence proof must never treat a capped listing as
+// complete.
+const maxContentsEntries = 1000
+
+type ghContentEntry struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+// probeReadmeAbsent upgrades an ambiguous /readme 404 only when the repository
+// is proven readable and every checked root listing is a complete, valid JSON
+// array with no possible README. Any doubt keeps the original conservative
+// 404 so old content and the project-detail notice survive.
+func (c *githubClient) probeReadmeAbsent(ctx context.Context, abortUnauthorized context.CancelCauseFunc, repo ghRepo, detail *repoDetail, now time.Time) {
+	if detail == nil || detail.readme.Meta.HTTPStatus != http.StatusNotFound || repo.DefaultBranch == "" {
+		return
+	}
+	if !detail.history.Meta.hasRepresentation() && !detail.languages.Meta.hasRepresentation() {
+		return
+	}
+	base := "/repos/" + repo.FullName + "/contents"
+	ref := url.QueryEscape(repo.DefaultBranch)
+	pending := []string{""}
+	checked := 0
+	for len(pending) > 0 {
+		if ctx.Err() != nil {
+			return
+		}
+		dir := pending[0]
+		pending = pending[1:]
+		checked++
+		if checked > 3 { // root plus .github and docs only
+			return
+		}
+		path := base
+		if dir != "" {
+			path += "/" + url.PathEscape(dir)
+		}
+		entries, ok := c.fetchContentsEntries(ctx, path+"?ref="+ref, abortUnauthorized)
+		if !ok {
+			return
+		}
+		candidate, subdirs := readmeCandidates(entries)
+		if candidate {
+			return
+		}
+		pending = append(pending, subdirs...)
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	detail.readme = FetchResult[string]{Meta: FetchMeta{
+		Status: FetchAbsentConfirmed, HTTPStatus: http.StatusOK, FetchedAt: now,
+	}}
+}
+
+// fetchContentsEntries accepts only a complete, well-formed top-level array.
+// Unknown entry types stay valid: a name that could be a README must still
+// keep the conservative result.
+func (c *githubClient) fetchContentsEntries(ctx context.Context, path string, abortUnauthorized context.CancelCauseFunc) ([]ghContentEntry, bool) {
+	result, _ := c.request(ctx, path, githubJSON)
+	if result.Meta.Status == FetchUnauthorized && abortUnauthorized != nil {
+		abortUnauthorized(result.Meta.Err())
+		return nil, false
+	}
+	if result.Meta.Status != FetchOK {
+		return nil, false
+	}
+	var entries []ghContentEntry
+	if err := json.Unmarshal(result.Value, &entries); err != nil || entries == nil || len(entries) >= maxContentsEntries {
+		return nil, false
+	}
+	for _, entry := range entries {
+		if entry.Name == "" || !utf8.ValidString(entry.Name) {
+			return nil, false
 		}
 	}
-	if d.redirected {
-		message := "仓库发生重定向，已保留旧内容。"
-		if err := d.moved.Meta.Err(); err != nil {
-			message = "未确认仓库重定向，已保留旧内容：" + err.Error()
+	return entries, true
+}
+
+func readmeCandidates(entries []ghContentEntry) (candidate bool, subdirs []string) {
+	for _, entry := range entries {
+		lower := strings.ToLower(entry.Name)
+		if lower == "readme" || strings.HasPrefix(lower, "readme.") {
+			return true, nil
 		}
-		warnings = append(warnings, fmt.Sprintf("仓库 #%d metadata：%s", id, message))
+		if entry.Type == "dir" && (lower == ".github" || lower == "docs") {
+			subdirs = append(subdirs, entry.Name)
+		}
 	}
-	return warnings
+	return false, subdirs
 }
 
 func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized context.CancelCauseFunc, repo ghRepo, now time.Time) repoDetail {
@@ -373,7 +570,10 @@ func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized contex
 		}
 		return ctx.Err() == nil
 	}
-	readme, _ := c.request(ctx, base+"/readme", githubRaw)
+	scope := func(endpoint string) etagScope {
+		return etagScope{endpoint: endpoint, repoID: repo.ID, branch: repo.DefaultBranch}
+	}
+	readme, _ := c.fetchRepresentation(ctx, base+"/readme", githubRaw, scope("readme"), func([]byte) bool { return true })
 	detail.readme = mapFetch(readme, decodeText)
 	if !proceed(readme.Meta) {
 		return detail
@@ -385,7 +585,7 @@ func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized contex
 			}
 		}
 		return true
-	})
+	}, scope("languages"))
 	detail.languages = mapFetch(languages, func(m map[string]*int64) map[string]int64 {
 		out := make(map[string]int64, len(m))
 		for lang, size := range m {
@@ -403,7 +603,7 @@ func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized contex
 			}
 		}
 		return true
-	})
+	}, scope("commits"))
 	detail.history = mapFetch(commits, func(items []ghCommit) commitHistory {
 		out := make([]Commit, 0, len(items))
 		for _, item := range items {
@@ -427,7 +627,7 @@ func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized contex
 			}
 		}
 		return true
-	})
+	}, scope("releases"))
 	detail.releases = mapFetch(releases, func(items []ghRelease) []Release {
 		out := make([]Release, 0, len(items))
 		for _, item := range items {
@@ -442,10 +642,17 @@ func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized contex
 		}
 		return out
 	})
-	if !proceed(releases.Meta) || redirect.HTTPStatus == 0 {
+	if !proceed(releases.Meta) {
+		return detail
+	}
+	if redirect.HTTPStatus == 0 {
+		c.probeReadmeAbsent(ctx, abortUnauthorized, repo, &detail, now)
 		return detail
 	}
 
+	if c.etags != nil {
+		c.etags.dropRepo(repo.ID)
+	}
 	// Never follow the unverified redirect. Use GitHub's stable ID resource
 	// and require a final 200 with the same ID before updating metadata only.
 	metadata, _ := requestJSON(ctx, c, fmt.Sprintf("/repositories/%d", repo.ID), validRepo)
@@ -469,12 +676,13 @@ func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized contex
 // from Windows tools sometimes carry a UTF-16 BOM. Markdown cannot read
 // either, and mojibake would bury the content the desk exists to show.
 func decodeText(raw []byte) string {
-	if len(raw) >= 2 && raw[0] == 0xff && raw[1] == 0xfe {
-		units := make([]uint16, 0, (len(raw)-2)/2)
-		for i := 2; i+1 < len(raw); i += 2 {
-			units = append(units, uint16(raw[i])|uint16(raw[i+1])<<8)
+	if len(raw) >= 2 {
+		switch {
+		case raw[0] == 0xff && raw[1] == 0xfe:
+			return decodeUTF16Text(raw[2:], false)
+		case raw[0] == 0xfe && raw[1] == 0xff:
+			return decodeUTF16Text(raw[2:], true)
 		}
-		return strings.ReplaceAll(string(utf16.Decode(units)), "\r\n", "\n")
 	}
 	raw = bytes.TrimPrefix(raw, []byte{0xef, 0xbb, 0xbf})
 	if utf8.Valid(raw) {
@@ -486,17 +694,31 @@ func decodeText(raw []byte) string {
 	return strings.ReplaceAll(strings.ToValidUTF8(string(raw), "�"), "\r\n", "\n")
 }
 
-// weeklyActivity counts commits into the last 12 weeks, oldest first. The
+func decodeUTF16Text(raw []byte, bigEndian bool) string {
+	units := make([]uint16, 0, len(raw)/2)
+	for i := 0; i+1 < len(raw); i += 2 {
+		if bigEndian {
+			units = append(units, uint16(raw[i])<<8|uint16(raw[i+1]))
+		} else {
+			units = append(units, uint16(raw[i])|uint16(raw[i+1])<<8)
+		}
+	}
+	return strings.ReplaceAll(string(utf16.Decode(units)), "\r\n", "\n")
+}
+
+// weeklyActivity counts commits into the last 12 weeks, oldest first. Weeks
+// start on Monday in now's location, matching the local rhythm chart. The
 // final bucket is the current, still unfinished week.
 func weeklyActivity(commits []Commit, now time.Time) []int {
 	start := startOfWeek(now)
+	loc := start.Location()
 	counts := make([]int, 12)
 	for _, c := range commits {
 		if c.Date.IsZero() || c.Date.After(now.Add(24*time.Hour)) {
 			continue
 		}
-		week := startOfWeek(c.Date)
-		diff := int(start.Sub(week).Hours() / (24 * 7))
+		week := startOfWeek(c.Date.In(loc))
+		diff := weeksBetween(week, start)
 		if diff < 0 || diff > 11 {
 			continue
 		}
@@ -506,21 +728,33 @@ func weeklyActivity(commits []Commit, now time.Time) []int {
 }
 
 func startOfWeek(t time.Time) time.Time {
-	t = t.UTC()
 	day := (int(t.Weekday()) + 6) % 7
-	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -day)
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location()).AddDate(0, 0, -day)
+}
+
+// weeksBetween compares calendar dates in UTC so a DST week of 167 or 169
+// hours still counts as exactly one week rather than truncating to zero.
+func weeksBetween(earlier, later time.Time) int {
+	from := time.Date(earlier.Year(), earlier.Month(), earlier.Day(), 0, 0, 0, 0, time.UTC)
+	to := time.Date(later.Year(), later.Month(), later.Day(), 0, 0, 0, 0, time.UTC)
+	return int(to.Sub(from) / (7 * 24 * time.Hour))
 }
 
 // sync fetches the complete repository list before starting the detail workers.
-func (c *githubClient) sync(ctx context.Context, username string, includeForks bool, progress func(done, total int, message string)) (repoList, map[int64]repoDetail, error) {
-	list, err := c.listRepos(ctx, username)
+func (c *githubClient) sync(ctx context.Context, username string, includeForks bool, scope workspaceIdentity, progress func(done, total int, message string)) (repoList, map[int64]repoDetail, error) {
+	user, warning, err := c.identify(ctx, username, scope, false)
 	if err != nil {
 		return repoList{}, nil, err
 	}
-	if c.token == "" {
-		list.user = c.fetchUser(ctx, list.login)
-		if list.user.Meta.Status == FetchUnauthorized {
-			return repoList{}, nil, list.user.Meta.Err()
+	list, err := c.listRepos(ctx, user.Value.Login)
+	if err != nil {
+		return repoList{}, nil, err
+	}
+	list.user, list.tokenWarning = user, warning
+	for _, repo := range list.repos {
+		owner, _, _ := strings.Cut(repo.FullName, "/")
+		if !strings.EqualFold(owner, user.Value.Login) || (repo.Owner != nil && repo.Owner.ID != user.Value.ID) {
+			return repoList{}, nil, errGitHubIdentityMismatch
 		}
 	}
 	ctx, abort := context.WithCancelCause(ctx)
@@ -534,32 +768,38 @@ func (c *githubClient) sync(ctx context.Context, username string, includeForks b
 	total := len(filtered)
 	progress(0, total, fmt.Sprintf("找到 %d 个仓库，开始读取明细…", total))
 	details := make([]repoDetail, total)
-	var progressMu sync.Mutex
-	done := 0
-	sem := make(chan struct{}, 4)
+	var mu sync.Mutex // serializes index assignment and progress events, not network I/O
+	next, done := 0, 0
+	workers := c.workers
+	if workers <= 0 {
+		workers = 4
+	}
 	var wg sync.WaitGroup
 	now := time.Now()
-	for i, repo := range filtered {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			select {
-			case sem <- struct{}{}:
-			case <-ctx.Done():
-				return
+	for range min(total, workers, 16) {
+		wg.Go(func() {
+			for {
+				mu.Lock()
+				if ctx.Err() != nil || next == total {
+					mu.Unlock()
+					return
+				}
+				i := next
+				next++
+				mu.Unlock()
+				repo := filtered[i]
+				if ctx.Err() != nil {
+					return
+				}
+				details[i] = c.fetchDetail(ctx, abort, repo, now)
+				mu.Lock()
+				if ctx.Err() == nil {
+					done++
+					progress(done, total, repo.Name)
+				}
+				mu.Unlock()
 			}
-			defer func() { <-sem }()
-			if ctx.Err() != nil {
-				return
-			}
-			details[i] = c.fetchDetail(ctx, abort, repo, now)
-			progressMu.Lock()
-			defer progressMu.Unlock()
-			if ctx.Err() == nil {
-				done++
-				progress(done, total, repo.Name)
-			}
-		}()
+		})
 	}
 	wg.Wait()
 	if err := context.Cause(ctx); err != nil {

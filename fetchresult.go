@@ -56,16 +56,29 @@ func (s FetchStatus) DefaultAction() DataAction {
 }
 
 type FetchMeta struct {
-	Status       FetchStatus
-	HTTPStatus   int
-	ETag         string
-	LastModified string
-	RetryAfter   time.Duration
-	RateResetAt  time.Time
-	Location     string // diagnostic only; not used to construct requests
-	Message      string // fixed, user-safe message
-	RequestID    string // shown only if it matches GitHub's diagnostic ID format
-	FetchedAt    time.Time
+	Status        FetchStatus
+	HTTPStatus    int
+	ETag          string
+	LastModified  string
+	RetryAfter    time.Duration
+	RateResetAt   time.Time
+	Location      string // diagnostic only; not used to construct requests
+	Message       string // fixed, user-safe message
+	RequestID     string // shown only if it matches GitHub's diagnostic ID format
+	FetchedAt     time.Time
+	CacheVerified bool // only set after checking context, validator and representation hash
+	Redirected    bool
+}
+
+func (m FetchMeta) hasRepresentation() bool {
+	return m.Status == FetchOK || (m.Status == FetchNotModified && m.CacheVerified)
+}
+
+func (m FetchMeta) action() DataAction {
+	if m.Status == FetchNotModified && m.CacheVerified {
+		return ActionNoop
+	}
+	return m.Status.DefaultAction()
 }
 
 type FetchResult[T any] struct {
@@ -76,7 +89,7 @@ type FetchResult[T any] struct {
 type fetchError struct{ Meta FetchMeta }
 
 func (m FetchMeta) Err() error {
-	if m.Status.IsAuthoritative() {
+	if m.action() != ActionKeep {
 		return nil
 	}
 	if !m.Status.Valid() {
@@ -99,7 +112,7 @@ func (e *fetchError) Error() string {
 // mapFetch converts a successful representation without losing its HTTP metadata.
 func mapFetch[T, U any](in FetchResult[T], convert func(T) U) FetchResult[U] {
 	out := FetchResult[U]{Meta: in.Meta}
-	if in.Meta.Status.DefaultAction() == ActionReplace {
+	if in.Meta.hasRepresentation() {
 		out.Value = convert(in.Value)
 	}
 	return out

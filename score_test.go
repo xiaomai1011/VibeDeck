@@ -55,10 +55,11 @@ func TestPausedProjectHealthIsCapped(t *testing.T) {
 		Readme:      strings.Repeat("readme ", 100),
 		License:     "MIT", Topics: []string{"go"}, Homepage: "https://example.com",
 		Commits: []Commit{{Date: now.AddDate(0, 0, -1)}},
+		Fields:  af1HealthFields(QualityConfirmed, QualityConfirmed, QualityConfirmed),
 	}
 	score, grade, parts := ScoreProject(p, now)
-	if score > 55 || grade != "C" {
-		t.Fatalf("paused score = %d/%s, want <=55/C", score, grade)
+	if score != 55 || grade != "C" {
+		t.Fatalf("paused score = %d/%s, want 55/C", score, grade)
 	}
 	if len(parts) != 4 {
 		t.Fatalf("parts = %d, want 4", len(parts))
@@ -72,10 +73,149 @@ func TestArchivedProjectHealthIsLower(t *testing.T) {
 		PushedAt: now, Stars: 100, Forks: 10,
 		Description: "a complete description", Readme: strings.Repeat("x", 300),
 		License: "MIT", Topics: []string{"go"}, Homepage: "https://example.com",
+		Fields: af1HealthFields(QualityConfirmed, QualityConfirmed, QualityConfirmed),
 	}
-	score, _, _ := ScoreProject(p, now)
-	if score > 45 {
-		t.Fatalf("archived score = %d, want <=45", score)
+	score, letter, _ := ScoreProject(p, now)
+	if score != 45 || letter != "D" {
+		t.Fatalf("archived score = %d/%s, want 45/D", score, letter)
+	}
+}
+
+func TestHealthExcludesUnknownWeightsButCountsConfirmedEmpty(t *testing.T) {
+	now := fixedNow()
+	for _, tc := range []struct {
+		name                        string
+		readme, commits             DataQuality
+		score, docsMax, activityMax int
+		docsDetail, activityDetail  string
+	}{
+		{"confirmed empty", QualityConfirmed, QualityConfirmed, 68, 25, 15, "2/5 项资料齐全", "最近 30 天 0 次提交"},
+		{"unknown readme", QualityUnknown, QualityConfirmed, 73, 18, 15, "2/4 项资料齐全 · README：数据未知", "最近 30 天 0 次提交"},
+		{"unknown commits", QualityConfirmed, QualityUnknown, 78, 25, 0, "2/5 项资料齐全", "数据未知"},
+		{"both unknown", QualityUnknown, QualityUnknown, 85, 18, 0, "2/4 项资料齐全 · README：数据未知", "数据未知"},
+		{"commits not applicable", QualityConfirmed, QualityNotApplicable, 78, 25, 0, "2/5 项资料齐全", "不适用"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := &Project{
+				PushedAt: now, Stars: 5, Description: "a complete description", License: "MIT", Tags: []string{"Go"},
+				Fields: &ProjectFieldStates{
+					Repo: FieldState{Quality: QualityConfirmed}, Readme: FieldState{Quality: tc.readme},
+					Commits: FieldState{Quality: tc.commits},
+				},
+			}
+			if tc.readme == QualityUnknown {
+				p.Readme = strings.Repeat("x", 200) // Untrusted content must not earn points.
+			}
+			if tc.commits == QualityConfirmed {
+				p.Commits = []Commit{}
+			}
+			score, _, parts := ScoreProject(p, now)
+			if score != tc.score {
+				t.Fatalf("score = %d, want %d (parts: %+v)", score, tc.score, parts)
+			}
+			docs, activity := parts[2], parts[3]
+			if docs.Key != "docs" || docs.Score != 11 || docs.Max != tc.docsMax || !strings.Contains(docs.Detail, tc.docsDetail) {
+				t.Errorf("docs = %+v; want 11/%d with %q", docs, tc.docsMax, tc.docsDetail)
+			}
+			if activity.Key != "activity" || activity.Max != tc.activityMax || activity.Detail != tc.activityDetail {
+				t.Errorf("activity = %+v; want max %d with %q", activity, tc.activityMax, tc.activityDetail)
+			}
+		})
+	}
+}
+
+func TestHealthPreservesPriorScoreOnStaleFields(t *testing.T) {
+	now := fixedNow()
+	p := &Project{
+		PushedAt: now, Stars: 5, Description: "a complete description", License: "MIT", Tags: []string{"Go"},
+		Readme: strings.Repeat("x", 200), Commits: []Commit{{Date: now}},
+		Fields: &ProjectFieldStates{
+			Repo: FieldState{Quality: QualityConfirmed}, Readme: FieldState{Quality: QualityConfirmed},
+			Commits: FieldState{Quality: QualityConfirmed},
+		},
+	}
+	computeHealth([]*Project{p}, now)
+	if p.Health != 81 || p.HealthGrade != "B" || !p.HealthVerified {
+		t.Fatalf("fully confirmed health = %d/%s, verified=%t; want 81/B and verified", p.Health, p.HealthGrade, p.HealthVerified)
+	}
+	p.Fields.Readme.Quality = QualityStale
+	p.Fields.Commits.Quality = QualityStale
+	later := now.AddDate(0, 0, 45)
+	score, letter, parts := ScoreProject(p, later)
+	if score != 81 || letter != "B" || !strings.Contains(parts[3].Detail, "上次同步") {
+		t.Fatalf("stale health = %d/%s; activity = %+v", score, letter, parts[3])
+	}
+	p.HealthGrade = "invalid"
+	if score, letter, _ := ScoreProject(p, later); score != 61 || letter != "" {
+		t.Fatalf("stale health with invalid prior = %d/%q, want a 61 estimate without a grade", score, letter)
+	}
+	p.HealthGrade = "B"
+	p.Stage = StagePaused
+	if score, letter, _ := ScoreProject(p, later); score != 55 || letter != "C" {
+		t.Fatalf("paused stale health = %d/%s, want 55/C", score, letter)
+	}
+	p.Archived = true
+	if score, letter, _ := ScoreProject(p, later); score != 45 || letter != "D" {
+		t.Fatalf("archived stale health = %d/%s, want 45/D", score, letter)
+	}
+	p.Archived = false
+	p.Stage = StageBuilding
+	p.Fields.Readme.Quality = QualityConfirmed
+	p.Fields.Commits.Quality = QualityConfirmed
+	computeHealth([]*Project{p}, later)
+	if p.Health != 61 || p.HealthGrade != "C" {
+		t.Fatalf("revalidated health = %d/%s, want 61/C", p.Health, p.HealthGrade)
+	}
+}
+
+func TestComputeHealthPreservesUnknownAndLegacyDefaults(t *testing.T) {
+	now := fixedNow()
+	confirmed, unknown := FieldState{Quality: QualityConfirmed}, FieldState{Quality: QualityUnknown}
+	partial := &Project{
+		PushedAt: now, Stars: 5, Description: "a complete description", License: "MIT", Tags: []string{"Go"},
+		Fields: &ProjectFieldStates{
+			Repo: confirmed, Readme: unknown, Commits: unknown, Releases: unknown, Languages: unknown,
+		},
+	}
+	empty := &Project{PushedAt: now, Fields: &ProjectFieldStates{
+		Repo: confirmed, Readme: confirmed, Commits: confirmed, Releases: confirmed, Languages: confirmed,
+	}}
+	legacy := &Project{}
+	computeHealth([]*Project{partial, empty, legacy}, now)
+	if partial.Commits != nil || partial.Releases != nil || partial.Languages != nil || partial.Activity != nil || partial.Topics == nil {
+		t.Fatalf("unexpected defaults for partial project: %+v", partial)
+	}
+	if partial.Health != 85 {
+		t.Fatalf("initial partial score = %d, want 85", partial.Health)
+	}
+	partial.Fields.Commits = confirmed
+	computeHealth([]*Project{partial}, now)
+	if partial.Health != 73 || partial.Commits == nil {
+		t.Fatalf("score = %d and commits = %#v after confirmed-empty commits, want 73 and []", partial.Health, partial.Commits)
+	}
+	for _, p := range []*Project{legacy, empty} {
+		if p.Commits == nil || p.Releases == nil || p.Languages == nil || len(p.Activity) != 12 || p.Tags == nil || p.Topics == nil {
+			t.Errorf("missing known-empty defaults: %+v", p)
+		}
+	}
+	if empty.Health != 46 || empty.HealthGrade != "D" || !empty.HealthVerified {
+		t.Errorf("confirmed empty details = %d/%q, verified=%t, want 46/D and verified", empty.Health, empty.HealthGrade, empty.HealthVerified)
+	}
+	if legacy.Health != 0 || legacy.HealthGrade != "" || legacy.HealthVerified {
+		t.Errorf("unknown legacy health = %d/%q, verified=%t, want no aggregate", legacy.Health, legacy.HealthGrade, legacy.HealthVerified)
+	}
+}
+
+func TestHealthDoesNotScoreUnknownRepositoryFields(t *testing.T) {
+	p := &Project{PushedAt: fixedNow(), Stars: 100, Description: "unverified", Fields: &ProjectFieldStates{}}
+	score, letter, parts := ScoreProject(p, fixedNow())
+	if score != 0 || letter != "" {
+		t.Errorf("all unknown health = %d/%q, want no aggregate", score, letter)
+	}
+	for _, part := range parts {
+		if part.Score != 0 || part.Max != 0 || !strings.Contains(part.Detail, "数据未知") {
+			t.Errorf("all unknown part = %+v, want unknown 0/0", part)
+		}
 	}
 }
 

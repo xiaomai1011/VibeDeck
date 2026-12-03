@@ -3,30 +3,116 @@ package main
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 )
 
-// ScoreProject computes a 0–100 health score and the parts it is made of.
-// The score rewards recent work, a little traction, a complete repository
-// page, and commits in the last month. It is deliberately simple and
-// explainable: every point the user sees has a reason.
-func ScoreProject(p *Project, now time.Time) (int, string, []HealthPart) {
-	days := daysSince(p.PushedAt, now)
+const (
+	legacyHealthComplete = "complete"
+	legacyHealthPartial  = "partial"
+	legacyHealthStale    = "stale"
+	legacyHealthUnknown  = "unknown"
 
-	recency := 0
-	switch {
-	case days <= 7:
-		recency = 40
-	case days <= 30:
-		recency = 34
-	case days <= 90:
-		recency = 26
-	case days <= 180:
-		recency = 16
-	default:
-		recency = 6
+	legacyHealthMaxWeight = 100
+	legacyHealthMinWeight = 50
+)
+
+type legacyHealthEvaluation struct {
+	Score       int
+	Grade       string
+	Quality     string
+	KnownWeight int
+	Parts       []HealthPart
+	verified    bool
+}
+
+// ScoreProject returns the legacy score, grade, and evidence breakdown. A
+// missing grade means the aggregate does not have verified full coverage.
+func ScoreProject(p *Project, now time.Time) (int, string, []HealthPart) {
+	evaluation := evaluateLegacyHealth(p, now)
+	return evaluation.Score, evaluation.Grade, evaluation.Parts
+}
+
+// evaluateLegacyHealth uses the original four weights. Only complete, current
+// evidence earns a new grade. Low coverage leaves just the evidence breakdown.
+func evaluateLegacyHealth(p *Project, now time.Time) legacyHealthEvaluation {
+	fields := previousFields(p)
+	repo, readme, commits := fields.Repo.Quality, fields.Readme.Quality, fields.Commits.Quality
+	activity := activityHealthPart(p, commits, now)
+	parts := []HealthPart{
+		recencyHealthPart(p, repo, now),
+		tractionHealthPart(p, repo),
+		docsHealthPart(p, repo, readme),
+		activity,
 	}
 
+	evaluation := legacyHealthEvaluation{Quality: legacyHealthUnknown, Parts: parts}
+	points := 0
+	for _, part := range parts {
+		points += part.Score
+		evaluation.KnownWeight += part.Max
+	}
+	if evaluation.KnownWeight < legacyHealthMinWeight {
+		return evaluation
+	}
+
+	evaluation.Score = (points*legacyHealthMaxWeight + evaluation.KnownWeight/2) / evaluation.KnownWeight
+	stale := repo == QualityStale || readme == QualityStale || (commits == QualityStale && activity.Max > 0)
+	switch {
+	case stale:
+		evaluation.Quality = legacyHealthStale
+		// A failed refresh may keep a previously verified full aggregate.
+		// A matching legacy grade alone could have come from partial inputs.
+		if evaluation.KnownWeight == legacyHealthMaxWeight && p.HealthVerified &&
+			p.Health >= 0 && p.Health <= legacyHealthMaxWeight && p.HealthGrade == grade(p.Health) {
+			evaluation.Score, evaluation.verified = p.Health, true
+		}
+	case evaluation.KnownWeight == legacyHealthMaxWeight:
+		evaluation.Quality, evaluation.verified = legacyHealthComplete, true
+	default:
+		evaluation.Quality = legacyHealthPartial
+	}
+	if !evaluation.verified {
+		// A perfect result requires verified evidence for the full score.
+		evaluation.Score = min(evaluation.Score, legacyHealthMaxWeight-1)
+	}
+	if p.Archived {
+		evaluation.Score = min(evaluation.Score, 45)
+	} else if p.Stage == StagePaused {
+		evaluation.Score = min(evaluation.Score, 55)
+	}
+	if evaluation.verified {
+		evaluation.Grade = grade(evaluation.Score)
+	}
+	return evaluation
+}
+
+func recencyHealthPart(p *Project, quality DataQuality, now time.Time) HealthPart {
+	part := HealthPart{Key: "recency", Label: "最近更新", Max: 40}
+	if !healthFieldUsable(quality) {
+		return fieldHealthPart(part, quality)
+	}
+	days, known := elapsedProjectDays(p.PushedAt, now)
+	if !known {
+		return fieldHealthPart(part, QualityUnknown)
+	}
+	switch {
+	case days <= 7:
+		part.Score = 40
+	case days <= 30:
+		part.Score = 34
+	case days <= 90:
+		part.Score = 26
+	case days <= 180:
+		part.Score = 16
+	default:
+		part.Score = 6
+	}
+	part.Detail = humanDays(days)
+	return fieldHealthPart(part, quality)
+}
+
+func tractionHealthPart(p *Project, quality DataQuality) HealthPart {
 	traction := 4
 	switch {
 	case p.Stars >= 50:
@@ -38,68 +124,110 @@ func ScoreProject(p *Project, now time.Time) (int, string, []HealthPart) {
 	case p.Stars >= 1:
 		traction = 10
 	}
-	traction = min(20, traction+min(4, p.Forks*2))
+	traction = min(20, traction+min(2, p.Forks)*2)
+	return fieldHealthPart(HealthPart{
+		Key: "traction", Label: "社区反馈", Score: traction, Max: 20,
+		Detail: fmt.Sprintf("%d stars · %d forks", p.Stars, p.Forks),
+	}, quality)
+}
 
-	docs := 0
-	if len(p.Description) >= 8 {
-		docs += 7
+func activityHealthPart(p *Project, quality DataQuality, now time.Time) HealthPart {
+	part := HealthPart{Key: "activity", Label: "近月提交", Max: 15}
+	if !healthFieldUsable(quality) {
+		return fieldHealthPart(part, quality)
 	}
-	if len(p.Readme) >= 200 {
-		docs += 7
+	if quality == QualityStale && len(p.Commits) == 0 && hasActivity(p.Activity) {
+		// A legacy weekly histogram cannot confirm the rolling 30-day count.
+		return fieldHealthPart(part, QualityUnknown)
 	}
-	if p.License != "" {
-		docs += 4
-	}
-	if len(p.Topics) > 0 || len(p.Tags) > 0 {
-		docs += 4
-	}
-	if p.Homepage != "" {
-		docs += 3
-	}
-
 	recentCommits := 0
 	cutoff := now.AddDate(0, 0, -30)
 	for _, c := range p.Commits {
+		if !validProjectTimestamp(c.Date, now) {
+			return fieldHealthPart(part, QualityUnknown)
+		}
 		if c.Date.After(cutoff) {
 			recentCommits++
 		}
 	}
-	activity := 2
+	part.Score = 2
 	switch {
 	case recentCommits >= 8:
-		activity = 15
+		part.Score = 15
 	case recentCommits >= 4:
-		activity = 12
+		part.Score = 12
 	case recentCommits >= 1:
-		activity = 8
+		part.Score = 8
 	}
-
-	score := recency + traction + docs + activity
-	if p.Archived {
-		score = min(score, 45)
-	} else if p.Stage == StagePaused {
-		// A paused project may still have a great README and old stars, but it
-		// should not outrank work the user is actively moving forward.
-		score = min(score, 55)
-	}
-
-	parts := []HealthPart{
-		{Key: "recency", Label: "最近更新", Score: recency, Max: 40, Detail: humanDays(days)},
-		{Key: "traction", Label: "社区反馈", Score: traction, Max: 20, Detail: fmt.Sprintf("%d stars · %d forks", p.Stars, p.Forks)},
-		{Key: "docs", Label: "资料完整", Score: docs, Max: 25, Detail: docsDetail(p)},
-		{Key: "activity", Label: "近月提交", Score: activity, Max: 15, Detail: fmt.Sprintf("最近 30 天 %d 次提交", recentCommits)},
-	}
-	return score, grade(score), parts
+	part.Detail = fmt.Sprintf("最近 30 天 %d 次提交", recentCommits)
+	return fieldHealthPart(part, quality)
 }
 
-func docsDetail(p *Project) string {
-	n := 0
-	for _, ok := range []bool{len(p.Description) >= 8, len(p.Readme) >= 200, p.License != "", len(p.Topics) > 0 || len(p.Tags) > 0, p.Homepage != ""} {
-		if ok {
-			n++
+func healthFieldUsable(quality DataQuality) bool {
+	return quality == QualityConfirmed || quality == QualityStale
+}
+
+func healthFieldNote(quality DataQuality) string {
+	switch quality {
+	case QualityConfirmed:
+		return ""
+	case QualityStale:
+		return "上次同步的数据"
+	case QualityNotApplicable:
+		return "不适用"
+	default:
+		return "数据未知"
+	}
+}
+
+func fieldHealthPart(part HealthPart, quality DataQuality) HealthPart {
+	if !healthFieldUsable(quality) {
+		part.Score, part.Max, part.Detail = 0, 0, healthFieldNote(quality)
+	} else if note := healthFieldNote(quality); note != "" {
+		part.Detail += " · " + note
+	}
+	return part
+}
+
+func docsHealthPart(p *Project, repo, readme DataQuality) HealthPart {
+	part := HealthPart{Key: "docs", Label: "资料完整"}
+	repoUsable := healthFieldUsable(repo)
+	complete, known := 0, 0
+	for _, check := range [...]struct {
+		weight      int
+		usable, met bool
+	}{
+		{7, repoUsable, len(p.Description) >= 8},
+		{7, healthFieldUsable(readme), len(p.Readme) >= 200},
+		{4, repoUsable, p.License != ""},
+		{4, repoUsable, len(p.Topics) > 0},
+		{3, repoUsable, p.Homepage != ""},
+	} {
+		if !check.usable {
+			continue
+		}
+		known++
+		part.Max += check.weight
+		if check.met {
+			complete++
+			part.Score += check.weight
 		}
 	}
-	return fmt.Sprintf("%d/5 项资料齐全", n)
+	if known > 0 {
+		part.Detail = fmt.Sprintf("%d/%d 项资料齐全", complete, known)
+	}
+	for _, field := range [...]struct {
+		name    string
+		quality DataQuality
+	}{{"仓库资料", repo}, {"README", readme}} {
+		if note := healthFieldNote(field.quality); note != "" {
+			if part.Detail != "" {
+				part.Detail += " · "
+			}
+			part.Detail += field.name + "：" + note
+		}
+	}
+	return part
 }
 
 func grade(score int) string {
@@ -117,15 +245,89 @@ func grade(score int) string {
 	}
 }
 
-func daysSince(t, now time.Time) int {
-	if t.IsZero() {
-		return 9999
+func validProjectTimestamp(t, now time.Time) bool {
+	// Ignore zero and epoch placeholders as well as dates beyond the clock.
+	return t.After(time.Unix(0, 0)) && !t.After(now)
+}
+
+func elapsedProjectDays(t, now time.Time) (int, bool) {
+	if !validProjectTimestamp(t, now) {
+		return 0, false
 	}
-	d := now.Sub(t).Hours() / 24
-	if d < 0 {
+	return int(now.Sub(t) / (24 * time.Hour)), true
+}
+
+// recencyDays reports only confirmed push evidence for workspace statistics.
+func recencyDays(p *Project, now time.Time) (int, bool) {
+	if previousFields(p).Repo.Quality != QualityConfirmed {
+		return 0, false
+	}
+	return elapsedProjectDays(p.PushedAt, now)
+}
+
+// recentCommitCount counts the last 30 days only when commit evidence is
+// usable and every timestamp is valid; partial or future-dated data is
+// treated as unknown rather than zero.
+func recentCommitCount(p *Project, now time.Time) int {
+	if !healthFieldUsable(previousFields(p).Commits.Quality) {
 		return 0
 	}
-	return int(d)
+	cutoff := now.AddDate(0, 0, -30)
+	count := 0
+	for _, commit := range p.Commits {
+		if !validProjectTimestamp(commit.Date, now) {
+			return 0
+		}
+		if commit.Date.After(cutoff) {
+			count++
+		}
+	}
+	return count
+}
+
+// maintenanceStatus describes momentum independently of stars and archived
+// lifecycle state. A confirmed recent push or current commit activity is the
+// strongest signal; otherwise the last push date distinguishes steady work
+// from a drifting project.
+func maintenanceStatus(p *Project, now time.Time) string {
+	switch {
+	case p.Archived:
+		return "archived"
+	case p.Blocked:
+		return "blocked"
+	case p.Stage == StagePaused:
+		return "paused"
+	}
+	commits30 := recentCommitCount(p, now)
+	if days, confirmed := recencyDays(p, now); confirmed {
+		switch {
+		case days <= 30 || commits30 > 0:
+			return "active"
+		case days <= 90:
+			return "steady"
+		default:
+			return "drifting"
+		}
+	}
+	if commits30 > 0 {
+		return "active"
+	}
+	return "unknown"
+}
+
+const inactiveDaysThreshold = 60
+
+func needsAttention(p *Project, evaluation legacyHealthEvaluation, now time.Time) bool {
+	if p.Archived || p.Stage == StagePaused {
+		return false
+	}
+	if evaluation.Quality == legacyHealthComplete && evaluation.Score < 60 {
+		return true
+	}
+	// GitHub's open_issues_count also includes pull requests. It cannot
+	// establish that a repository needs attention on its own.
+	days, confirmed := recencyDays(p, now)
+	return confirmed && days > inactiveDaysThreshold
 }
 
 func humanDays(days int) string {
@@ -145,28 +347,42 @@ func humanDays(days int) string {
 	}
 }
 
-// computeHealth fills the score on every project.
+// computeHealth fills the cached score on projects in the staged state.
 func computeHealth(projects []*Project, now time.Time) {
 	for _, p := range projects {
-		if p.Languages == nil {
-			p.Languages = map[string]int64{}
-		}
+		previousVerified := p.HealthVerified && p.Health >= 0 && p.Health <= legacyHealthMaxWeight && p.HealthGrade == grade(p.Health)
 		if p.Tags == nil {
 			p.Tags = []string{}
 		}
 		if p.Topics == nil {
 			p.Topics = []string{}
 		}
-		if p.Commits == nil {
-			p.Commits = []Commit{}
+		// Keep the legacy defaults, but never turn unknown detail into a
+		// known-empty collection on a project with explicit field evidence.
+		if p.Fields == nil || p.Fields.Languages.Quality == QualityConfirmed {
+			if p.Languages == nil {
+				p.Languages = map[string]int64{}
+			}
 		}
-		if p.Releases == nil {
-			p.Releases = []Release{}
+		if p.Fields == nil || p.Fields.Commits.Quality == QualityConfirmed {
+			if p.Commits == nil {
+				p.Commits = []Commit{}
+			}
+			if p.Activity == nil {
+				p.Activity = make([]int, 12)
+			}
 		}
-		if p.Activity == nil {
-			p.Activity = make([]int, 12)
+		if p.Fields == nil || p.Fields.Releases.Quality == QualityConfirmed {
+			if p.Releases == nil {
+				p.Releases = []Release{}
+			}
 		}
-		p.Health, p.HealthGrade, _ = ScoreProject(p, now)
+		evaluation := evaluateLegacyHealth(p, now)
+		// Unknown or partial evidence must not erase a previously verified
+		// score. Keep it until a later complete evaluation replaces it.
+		if evaluation.verified || !previousVerified {
+			p.Health, p.HealthGrade, p.HealthVerified = evaluation.Score, evaluation.Grade, evaluation.verified
+		}
 	}
 }
 
@@ -182,6 +398,8 @@ func ComputeStats(projects []*Project, now time.Time) Stats {
 	langCount := map[string]int{}
 	stageCount := map[Stage]int{}
 	tagCount := map[string]int{}
+	tagLabel := map[string]string{}
+	totalHealth := 0
 	for _, p := range projects {
 		if p.Private {
 			stats.Private++
@@ -194,18 +412,37 @@ func ComputeStats(projects []*Project, now time.Time) Stats {
 		if p.Pinned {
 			stats.Pinned++
 		}
-		stats.Stars += p.Stars
-		stats.TotalForks += p.Forks
-		stats.OpenIssues += p.OpenIssues
+		if p.Focus {
+			stats.Focused++
+		}
+		if p.Blocked {
+			stats.Blocked++
+		}
+		if p.LocalPath != "" {
+			stats.LocalBound++
+		}
+		if previousFields(p).Repo.Quality == QualityConfirmed {
+			stats.RepoMetricsCount++
+			stats.Stars += p.Stars
+			stats.TotalForks += p.Forks
+			stats.OpenIssues += p.OpenIssues
+		}
 
-		days := daysSince(p.PushedAt, now)
-		if days <= 30 {
-			stats.Active30++
+		if days, confirmed := recencyDays(p, now); confirmed {
+			stats.ActivityEvaluated++
+			if days <= 30 {
+				stats.Active30++
+			}
+			if days > inactiveDaysThreshold {
+				stats.Stale60++
+			}
 		}
-		if days > 60 {
-			stats.Stale60++
+		evaluation := evaluateLegacyHealth(p, now)
+		if evaluation.Quality == legacyHealthComplete {
+			stats.HealthEvaluated++
+			totalHealth += evaluation.Score
 		}
-		if p.OpenIssues > 0 || days > 60 || p.Health < 60 {
+		if needsAttention(p, evaluation, now) {
 			stats.NeedsAttention++
 		}
 
@@ -224,10 +461,17 @@ func ComputeStats(projects []*Project, now time.Time) Stats {
 		}
 		stageCount[p.Stage]++
 		for _, tag := range p.Tags {
-			tagCount[tag]++
+			key := strings.ToLower(tag)
+			tagCount[key]++
+			if _, ok := tagLabel[key]; !ok {
+				tagLabel[key] = tag
+			}
 		}
 	}
 
+	if stats.HealthEvaluated > 0 {
+		stats.AverageHealth = (totalHealth + stats.HealthEvaluated/2) / stats.HealthEvaluated
+	}
 	for name, count := range langCount {
 		percent := float64(count) / float64(max(1, len(projects))) * 100
 		stats.Languages = append(stats.Languages, LanguageStat{
@@ -244,8 +488,8 @@ func ComputeStats(projects []*Project, now time.Time) Stats {
 	for _, stage := range stageOrder {
 		stats.Stages = append(stats.Stages, StageStat{Stage: stage, Count: stageCount[stage]})
 	}
-	for name, count := range tagCount {
-		stats.Tags = append(stats.Tags, TagStat{Name: name, Count: count})
+	for key, count := range tagCount {
+		stats.Tags = append(stats.Tags, TagStat{Name: tagLabel[key], Count: count})
 	}
 	sort.Slice(stats.Tags, func(i, j int) bool {
 		if stats.Tags[i].Count == stats.Tags[j].Count {

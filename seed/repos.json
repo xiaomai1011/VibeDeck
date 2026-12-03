@@ -1,982 +1,347 @@
 {
-  "username": "xiaomai1011",
-  "syncedAt": "2026-11-20T12:40:00Z",
-  "source": "seed",
+  "username": "vibedeck-example",
+  "syncedAt": "2026-11-24T00:00:00Z",
   "projects": [
     {
-      "id": 1414340859,
-      "name": "GZIST-DormSignin-Baiyun",
-      "fullName": "xiaomai1011/GZIST-DormSignin-Baiyun",
-      "description": "广州理工学院白云校区宿舍签到客户端 · Go + MyGo · Windows x64",
-      "url": "https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun",
+      "id": 8800000000000001,
+      "name": "demo-cinder-atlas",
+      "fullName": "vibedeck-example/demo-cinder-atlas",
+      "description": "把虚构街区的步行路线排成可打印的折页地图。",
+      "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas",
+      "homepage": "https://example.invalid/vibedeck-example/demo-cinder-atlas/guide",
+      "language": "TypeScript",
+      "languages": {"TypeScript": 43520, "CSS": 12800, "HTML": 5120},
+      "topics": ["maps", "printing"],
+      "tags": ["设计", "离线工具"],
+      "stars": 58,
+      "forks": 6,
+      "openIssues": 3,
+      "sizeKB": 84,
+      "license": "MIT",
+      "defaultBranch": "main",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "createdAt": "2026-04-02T00:00:00Z",
+      "updatedAt": "2026-11-22T08:00:00Z",
+      "pushedAt": "2026-11-22T08:00:00Z",
+      "stage": "released",
+      "notes": "示例笔记：折页版已经发布，窄边距模式还需要一次黑白打印验证。",
+      "nextStep": "用三种字号打印雾灯街区的折页并核对折线。",
+      "pinned": true,
+      "readme": "# Cinder Atlas\n\n这是 VibeDeck 的虚构示例。雾灯街区只有三条样例路线，适合检查地图标签、页边距和折线如何在同一张纸上排版。\n\n## 试用流程\n\n1. 选择短线、环线或无台阶路线。\n2. 将纸张设为 A5，再开启黑白预览。\n3. 打印后对照折线检查路名和图例。\n",
+      "commits": [
+        {"sha": "e010004e0100", "message": "示例：为无台阶路线新增页脚图例", "author": "VibeDeck 示例", "date": "2026-11-22T08:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas/commit/e010004e0100"},
+        {"sha": "e010003e0100", "message": "示例：修正窄版地图的标签碰撞", "author": "VibeDeck 示例", "date": "2026-11-19T09:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas/commit/e010003e0100"},
+        {"sha": "e010002e0100", "message": "示例：加入黑白打印预设", "author": "VibeDeck 示例", "date": "2026-11-14T07:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas/commit/e010002e0100"},
+        {"sha": "e010001e0100", "message": "示例：整理折页排版的说明", "author": "VibeDeck 示例", "date": "2026-11-05T09:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas/commit/e010001e0100"}
+      ],
+      "releases": [
+        {"tag": "v1.2.0", "name": "示例 · 双面折页", "publishedAt": "2026-11-22T08:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas/releases/v1.2.0"},
+        {"tag": "v1.1.0", "name": "示例 · 黑白打印", "publishedAt": "2026-11-14T07:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas/releases/v1.1.0"}
+      ],
+      "activity": [1, 0, 2, 1, 3, 2, 3, 4, 3, 5, 2, 4],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "confirmed", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
+    },
+    {
+      "id": 8800000000000002,
+      "name": "demo-tin-orbit",
+      "fullName": "vibedeck-example/demo-tin-orbit",
+      "description": "在终端里预演虚构探测器的值班交接和任务队列。",
+      "url": "https://example.invalid/vibedeck-example/demo-tin-orbit",
       "homepage": "",
       "language": "Go",
-      "languages": {},
-      "topics": [],
-      "tags": [
-        "校园工具",
-        "自动化",
-        "Go",
-        "MyGo"
-      ],
-      "stars": 7,
+      "languages": {"Go": 53248, "Shell": 3072},
+      "topics": ["terminal", "queue"],
+      "tags": ["命令行", "离线工具"],
+      "stars": 0,
       "forks": 0,
       "openIssues": 4,
-      "sizeKB": 613,
-      "license": "",
-      "defaultBranch": "main",
-      "private": false,
-      "fork": false,
-      "archived": false,
-      "createdAt": "2026-10-11T12:57:54Z",
-      "updatedAt": "2026-10-20T12:08:12Z",
-      "pushedAt": "2026-11-19T16:00:48Z",
-      "stage": "maintaining",
-      "notes": "2.0.20 已实机验证白云校区；二次验证仍未彻底解决，是当前最值得跟进的风险。",
-      "nextStep": "梳理二次验证失败的场景，补一条人工接管流程和提示。",
-      "pinned": true,
-      "readme": "<div align=\"center\">\n\n<img src=\"resources/icon.png\" width=\"128\" alt=\"GZIST DormSignin\">\n\n# GZIST DormSignin\n\n**广州理工学院智能查寝 · Windows 自动签到辅助客户端 · MyGO!!!!!**\n\n[![License](https://img.shields.io/github/license/xiaomai1011/GZIST-DormSignin-Baiyun?color=7777AA)](LICENSE)\n<br>\n![Windows](https://img.shields.io/badge/Windows-10%201809%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)\n![Campus](https://img.shields.io/badge/%E5%AE%9E%E6%B5%8B-%E7%99%BD%E4%BA%91%E6%A0%A1%E5%8C%BA-FFDD88)\n![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)\n[![MyGo](https://img.shields.io/badge/built%20with-MyGo-FFDD88)](https://github.com/egoist/mygo)\n\n**[快速上手](#-快速上手) · [日常使用](#-日常使用) · [常见问题](#-常见问题) · [免责声明](#%EF%B8%8F-免责声明请先读这一段)**\n\n</div>\n\n---\n\n填入学号和密码后，程序常驻托盘，默认在 **每天 21:30 / 21:40 / 21:50 / 22:00 尝试宿舍查寝签到**。支持本地算式验证码识别、浏览器隐藏及任务间复用，保留 MyGO!!!!!／长崎爽世的金色主题。正常条件满足时自动完成；学校要求二次验证时，仍需本人处理。\n\n> **二次验证问题尚未正式解决。** 近期两晚自动签到成功不代表永久免验证；学校仍可能再次要求手机等验证。请结合下方实测记录和免责声明使用。\n\n<p align=\"center\">\n  <img src=\"docs/screenshots/main.png\" width=\"360\" alt=\"主窗口\">\n</p>\n<p align=\"center\"><sub>主窗口实机截图：托盘图标是<b>金黄色星星</b>，监测中会呼吸（亮 ⇄ 暗金），与校园网保活（蓝星）、有线转热点（绿星）并排也一眼分清。截图为<b>此前版本的白云校区实机展示</b>（当时考勤窗口 21:30~23:00），不代表所有校区均已验证；新版部分控件与图中可能不同。截图中学号、定位坐标等隐私信息已打码。</sub></p>\n\n<p align=\"center\">\n  <img src=\"docs/screenshots/success.png\" width=\"360\" alt=\"签到成功实机截图：今日已签到\">\n</p>\n<p align=\"center\"><sub>签到成功示例：用户实机运行后显示「今日已签到 / 签到成功」，学号及定位坐标已遮挡。该截图展示一次成功签到结果，不单独证明定时自动触发已经验证。</sub></p>\n\n> Go + [MyGo](https://github.com/egoist/mygo) 框架重写：核心思路全部来自 [skylinejoin/Gzist-bedcheak-huizhou-](https://github.com/skylinejoin/Gzist-bedcheak-huizhou-)（原惠州校区脚本版），由原 PowerShell 脚本移植为 Go，并持续补充回归测试；计划任务、wscript、vbs 全部退役，改为**常驻托盘 + 内置调度**。\n\n## 🆕 2.0.20 更新与实测\n\n[查看完整更新说明](docs/releases/v2.0.20.md) · [下载最新版本](https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/releases/latest)\n\n本次主要完善登录状态判断、官方二次验证人工接续、常驻浏览器与受控标签页复用、隐藏状态下的输入，以及点击失败和清理异常处理。保留原有 MyGO!!!!! 外观与用户数据。业务页超时后的一次会话恢复在 v2.0.2 已经存在，不重复算作新增功能。\n\n**两晚自动签到记录（北京时间）：**\n\n- **2026-11-17**：21:30:29 定时启动，自动登录及业务页恢复后，21:33:00 开始点击，21:33:01 记录签到成功。\n- **2026-11-18**：21:30:36 定时启动，21:30:59 自动登录成功；业务页恢复后，21:33:06 开始点击，21:33:08 记录签到成功。\n\n用户确认没有手动签到，这两轮均未记录进入手机二次验证。完成任务的是当时安装的 2.0.20；日志记录了提交尝试及随后成功提示，未关联服务器审计请求 ID。\n\n**可能与学校近期取消、放宽或暂时未触发二次验证有关，但这只是推测，尚无校方确认或同条件对照验证。** 我们没有正式解决二次验证，也不保证后续每天或所有账号都能无人值守。\n\n期间我们也尝试过其他入口和登录态复用，但都还没有达成“长期免二次验证、稳定自动签到”的预期目标，未纳入本次发布。这些尝试不作为当前版本成功的依据。\n\n## ⚠️ 免责声明（请先读这一段）\n\n**本工具仅供学习与技术研究使用，且只允许用于「你本人的账号 + 你本人确实在宿舍」这一种场景。** 继续使用即表示你已阅读、理解并同意以下全部内容——这些边界继承自原作者，也是本项目存在的底线：\n\n1. **它只是把你本来就要做、也完全合规的那次点击自动化**，省掉你掏手机的 30 秒。\n2. **严禁用于以下用途**（原作者明确反对，且可能违反校纪校规甚至法律）：\n   - 替**他人**签到、代签、批量签到；\n   - 你**人不在宿舍 / 不在学校**时，用坐标注入伪造「在场」记录；\n   - 绕过、对抗学校的考勤制度或信息系统安全机制。\n3. **坐标注入不是「作弊工具」，而是「修 bug 的补丁」**。查寝页面依赖浏览器定位，而 Windows 定位服务经常失败（超时）或返回 IP 粗定位（可能偏出十几到上百公里），导致**人在宿舍也被判「不在考勤范围」**。本工具注入的是**你本人真实所在位置**的坐标，用来让页面恢复正确判断。**人不在那个位置时，必须打开假期模式或退出程序。**\n4. **风险自负**。使用自动化可能违反学校的信息系统使用规定或考勤管理办法，可能导致**纪律处分、账号封禁、系统风控拦截**等后果。原作者与本仓库作者均不鼓励、不背书任何违规用法，**不对任何使用后果承担责任**。\n5. **与学校无关**。本项目为非官方、非营利的个人技术实践，与任何学校、院系、厂商无关。\n6. **不采集或回传个人运行数据**。账号密码用于学校正常认证，并保存在本机（优先使用 Windows 凭据管理器）；日志/截图只写在本机。更新检查访问官方 GitHub 版本信息，不上传账号、Cookie 或日志。**请务必不要把你的运行数据提交到公开仓库**（`.gitignore` 已排除）。\n7. **如学校、系统管理员或原作者要求，请立即停止使用并删除本项目。**\n\n## ✅ 适合谁用\n\n- **广州理工学院白云校区**在校生（查寝页 `xsfw.gzist.edu.cn`，考勤 21:30~23:00）\n- 电脑晚上开机联网；正常流程可在后台运行，遇到二次验证时需要本人处理\n- 想省掉每晚掏手机点签到的 30 秒\n\n**未经验证**：其他校区的入口、坐标与时段，请先核实，不保证直接适用。**不适用**：人不在宿舍时（见免责声明第 2、3 条——**必须停用**）。\n\n## 📦 安装\n\n从 [Releases 页面](https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/releases/latest) 下载 Windows x64 版本，无需登录 GitHub：\n\n| 文件 | 怎么用 |\n|---|---|\n| `GZIST-DormSignin-v2.0.20.exe` | 绿色单文件，任意目录双击即用 |\n| `GZIST-DormSignin-v2.0.20-windows-x64-setup.exe` | 安装器，自动建开始菜单快捷方式 |\n| `SHA256SUMS` | 下载文件的 SHA-256 校验值 |\n\n通常**不需要管理员权限**。当前构建没有代码签名证书；如 Windows 提示，请先确认下载来自本仓库的正式 Release，并核对 SHA256SUMS，再决定是否运行。\n\n## 🚀 快速上手\n\n1. **打开 GZIST DormSignin**，第一次运行自动弹出主窗口。\n2. 在 **账号** 卡片填写 **学号** 和 **学工系统密码**，点 **保存**（存入 Windows 凭据管理器，不进命令行；框内始终回显，**清空后保存 = 删除账号**）。\n3. 确认顶部 **「自动签到：运行中」** 开关已开启，按需要打开 **开机自启**。到配置时段会发起任务并加入随机延迟；请留意失败或人工验证提示。\n4. 遇到学校二次验证时，在对应官方窗口中完成；常驻模式进入人工验证阶段会显示该账号的窗口，也可主动点击 **显示验证窗口**。同一账号不要同时运行多套签到程序。\n\n## 🌟 日常使用\n\n### 看托盘图标就够了\n\n| 图标 | 含义 |\n|---|---|\n| ★ 金星**呼吸**（亮 ⇄ 暗金，1.5s） | **监测中** —— 程序活着，到点自动签（99% 时间的状态） |\n| ★ 实心金星（稳定亮） | 今日已签到 |\n| 星里有圆点 | 签到进行中 |\n| 星里有「!」 | 需要你处理，打开主窗口看日志 |\n| ☆ 灰色空心星 | 假期模式 / 未配置账号（程序没在守） |\n\n### 它每晚做了什么\n\n1. **时间守卫**：过了晚归线（23:00）直接放弃——**宁可漏签，绝不留晚归记录**；不在考勤时段同样放弃\n2. **启动或复用 Edge**：按配置选择独立或常驻浏览器，按账号隔离配置目录；常驻任务复用受控标签页。Windows 通过 Job Object 管理本程序浏览器进程树；需人工验证时显示对应窗口\n3. **定位处理**：按配置在页面加载前经 CDP 注入坐标，修复本人确实在宿舍时的 Windows 定位问题；不得用于伪造在场，见上方警告\n4. **登录态判定**：观察 CAS 跳转；需要登录时使用本地保存的账号及算式验证码识别。明确验证码错误才按上限换图重试，不确定结果停止；学校二次验证由本人完成，程序不代发短信\n5. **安全闸门**：页面必须显示可签状态（含「点击签到」、无「不在考勤范围」/「非考勤时段」/已签到），任一不通过就放弃\n6. **可信点击**：CDP 鼠标事件点击「点击签到」→ 处理确认弹窗 → 检测「签到成功」→ 截图存证\n\n### 主窗口\n\n| 区域 | 作用 |\n|---|---|\n| **状态卡** | **「自动签到：运行中 / 已停用」开关**（关掉 = 假期模式）+ 状态大字 + 学号/坐标/考勤窗口/触发时间明细 + **立即签到** 按钮 |\n| **账号** | 修改学号密码（框内始终回显；**清空后保存 = 删除账号**）＋ **验证登录**：只验证当前输入能否登录学工系统，不签到、不定位、不自动保存 |\n| **设置 · 开机自启** | 登录系统后在托盘待命 |\n| **常驻浏览器／显示验证窗口／隐藏浏览器** | 按账号复用浏览器并控制对应窗口；常驻不等于永久免认证 |\n| **程序更新** | 检查官方正式版本并打开下载页，不自动替换运行中的程序 |\n| **日志（爽世的记事本）** | 每一步的进度与结果；**日志文件** 打开完整日志 |\n\n### 「验证登录」的结果怎么读\n\n点 **验证登录** 会用当前输入真实提交一次登录（**只提交一次，不重试**），结果分四种显示：\n\n| 显示 | 含义 |\n|---|---|\n| **✓ 绿色框**（账号密码验证通过） | 学校统一认证签发了新票据——当前账号密码可用。**只代表能登录，不代表已签到**，也不会自动保存 |\n| **ⓘ 蓝色信息框** | **没取得可信的「通过」证据，也不是密码错误的判定**：可能是未识别的业务码、响应读取失败、超时，或网络/浏览器连接失败；也可能是学校页面只说了「登录失败」而没给原因。按提示稍后再试，或直接到学校官方登录页确认 |\n| **顶部红条** | 学校**明确**拒绝：账号或密码错误，或账号被锁定／停用（页面提示「密码已连续错误 N 次」也算） |\n| 普通文字 | 进行中、已取消、输入已修改（旧结果作废） |\n\n> 蓝色框是**保守兜底**：宁可说「暂时无法确认」，也不把没见过的情况判成密码错误。**只有红条才代表学校明确否定了这次登录。**\n\n### 与脚本版的差异\n\n| | 脚本版（原作者） | Go 版（本工具） |\n|---|---|---|\n| 调度 | Windows 计划任务 + wscript + vbs | 常驻托盘内置调度（关程序=停签到） |\n| 账密 | Edge 自动填充（不落盘） | Windows 凭据管理器（可回退 0600 文件） |\n| 验证码 | GDI 模板匹配 | 同算法 Go 移植（840 模板） |\n| 浏览器窗口 | 支持可见窗口等模式 | 支持独立／常驻及对应窗口显隐，遇二次验证需本人完成 |\n\n## ❓ 常见问题\n\n<details>\n<summary><b>「需要人工登录」/ 自动登录没成功</b></summary>\n\n先在 **账号** 卡片确认学号密码已保存。若学工系统改过密码，更新后再操作。若页面要求手机／其他二次验证，请在官方窗口内完成；不要把需要人工验证等同于密码错误。连续失败或结果不明时先看日志，不反复点击。\n</details>\n\n<details>\n<summary><b>点了「验证登录」显示蓝色框 / 「暂时无法确认」</b></summary>\n\n蓝色框表示**这次没拿到可信的「登录通过」证据，也没有可信的失败原因**——**它不是「密码错误」**。常见来源：学校返回了本工具尚未识别的业务码、认证响应没读到或读超时、网络／浏览器连接失败，或学校页面只提示「登录失败」却没给具体原因。可以稍后再点一次（**别连点**）；若反复如此，直接到学校官方登录页用同一套账号密码试一次最可靠。\n</details>\n\n<details>\n<summary><b>页面显示「不在考勤范围」</b></summary>\n\n定位校验没通过，程序会拒绝点击（宁可不签不误点）。确认你本人确实在宿舍范围内；若一直在宿舍仍报错，检查注入坐标是否被改动（settings.json 的 `lat` / `lon`）。\n</details>\n\n<details>\n<summary><b>错过了 21:32 会不会漏签</b></summary>\n\n默认还有 21:40 / 21:50 / 22:00 三个槽位，任一成功即停；但电脑休眠、断网、程序退出或未完成人工验证仍可能漏签。单次晚于 23:00（晚归线）则放弃。白天手动点「立即签到」提示「不在考勤时段」属正常。\n</details>\n\n<details>\n<summary><b>假期回家怎么办</b></summary>\n\n打开 **假期模式**（状态卡顶部的开关关掉即可）。人在外面时程序不发起任何签到——**绝不能人在校外却注入宿舍坐标**，那是伪造在场。回校后重新打开。\n</details>\n\n<details>\n<summary><b>密码存在哪里，安全吗？</b></summary>\n\n优先使用 **Windows 凭据管理器**；凭据服务不可用时回退到数据目录文件，界面会提示。回退文件不应等同于系统凭据库加密，请保护本机账户和文件访问权限。密码不进命令行，仅用于学校认证；勿将凭据、浏览器数据或日志公开。\n</details>\n\n<details>\n<summary><b>从脚本版升级</b></summary>\n\n把旧文件夹里的 `config.json` 放到新 exe 旁边，首次启动**自动导入**坐标等配置（账号密码需重新填一次——旧版存在 Edge 里，新版改为凭据管理器）。\n</details>\n\n## 🗑️ 卸载\n\n托盘右键 **退出**，然后：绿色版直接删 exe；安装版走「设置 → 应用」。数据目录 `C:\\Users\\<你>\\AppData\\Roaming\\GZIST DormSignin\\` 与凭据管理器中的「GZIST」条目一并删除即彻底清除。\n\n## 🛠️ 开发者\n\n<details>\n<summary>展开</summary>\n\nGo 1.27 + [MyGo](https://github.com/egoist/mygo) 原生 UI（GPU 自绘，无 webview / Node）；CDP 用 [chromedp](https://github.com/chromedp/chromedp)（纯 Go，无 cgo）。\n\n```sh\ngo vet ./... && go test ./...    # 静态检查 + 测试（模板构建/自洽识别/缓存往返）\ngo tool mygo build               # 打包（输出 build/）\ngo run ./tools/genicon           # 重新生成 resources/icon.png\nGZIST DormSignin.exe -selftest   # 只读自检：配置/凭据/Edge/验证码模板\n```\n\n| 路径 | 内容 |\n|---|---|\n| `main.go` | 装配：托盘（呼吸）、窗口、调度循环、legacy 导入、`-selftest` |\n| `view.go` | 主窗口（Soyo 金黄主题） |\n| `internal/signin` | 签到状态机：时间守卫、登录、闸门、点击、成功检测 |\n| `internal/edge` | Edge 启动、受控目标页附加与 CDP 会话 |\n| `internal/browserhost` | 常驻宿主、账号隔离、租约及窗口管理 |\n| `internal/updatecheck` | 官方正式版本检查 |\n| `internal/captcha` | 算式验证码识别（模板构建/匹配/缓存） |\n| `internal/store` | 设置 + 凭据管理器 + 旧配置导入 |\n| `internal/art` | 程序绘制的图标（金黄星四态+呼吸、AppIcon） |\n\n**验证登录的诊断**（`DORMSIGN_VERIFY_DIAG=0` 可关，默认开）：每次「验证登录」在日志里写**一行**脱敏摘要，只含固定枚举、有界数字和请求 id 的 8 位哈希——不含账号、密码、Cookie、票据、完整 URL、响应体或页面文字：\n\n```\n验证诊断: stage=… failed_stage=… reason=… error_class=… cleanup=… release=… shutdown=… leftover=… code=… http=… bytes=… trusted=… cached=… req=… prompt=… elapsed=…s\n```\n\n`prompt=` 是**页面提示辅助观察**的结果（只对「未识别业务码」响应生效，最多看 2 秒登录页自带的固定错误区域，且必须是本次提交后新出现的提示）：`snapshot_failed`＝提交前快照没取到、页面路径整轮禁用 / `no_new_sentence`＝没看到可用提示 / `credential`·`locked`·`captcha`·`password_counter`·`password_lock`＝页面确认了具体原因 / `generic`＝页面只说「没通过」（保持蓝色未知）/ `interrupted`＝被取消或超时打断。\n\n**发布**：改 `mygo.json` 版本与发布说明 → 测试并提交源码 → `go tool mygo build -o <隔离输出目录>` → 核验版本与 `vcs.modified=false` → 原子推送 main 和 annotated tag → 创建草稿并上传 EXE、Setup 与 SHA-256 → 核验资产后公开。\n</details>\n\n## 🙏 声明与致谢\n\n- **原始作者与全部核心思路**：[skylinejoin/Gzist-bedcheak-huizhou-](https://github.com/skylinejoin/Gzist-bedcheak-huizhou-)（广州理工学院查寝自动签到 · 惠州校区脚本版）——无窗口 Edge + CDP、验证码本地识别、定位注入、安全闸门，均出自原作者的设计；验证码识别算法逐行移植自他的 `captcha-solve.ps1`。谨致谢意。\n- 本仓库最初为**白云校区适配** + Go/MyGo 框架重写：原默认坐标与考勤时段来自白云校区（21:30~23:00），不代表所有校区均已验证；架构与 UI 对齐 [xiaomai1011/GZIST-NetKeeper](https://github.com/xiaomai1011/GZIST-NetKeeper)（蓝星）与 [xiaomai1011/GZIST-Hotspot](https://github.com/xiaomai1011/GZIST-Hotspot)（绿星）——本工具为**金星**。\n- 请遵守学校网络与考勤管理规定。\n\n## License\n\n[MIT](LICENSE)（版权行：skylinejoin 原项目 + xiaomai1011 重写）\n",
-      "commits": [
-        {
-          "sha": "8614bfa745af5e43267755a9fc4d231d56c29b1b",
-          "message": "docs: restore README presentation and preserve upstream attribution",
-          "author": "xiaomai1011",
-          "date": "2026-11-19T16:00:55Z",
-          "url": "https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/commit/8614bfa745af5e43267755a9fc4d231d56c29b1b"
-        },
-        {
-          "sha": "6273f3c216d1ebd6630abb3e58c9c6b36c375cdb",
-          "message": "release: v2.0.20 Edge/CAS stability and manual verification flow",
-          "author": "xiaomai1011",
-          "date": "2026-11-19T15:38:34Z",
-          "url": "https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/commit/6273f3c216d1ebd6630abb3e58c9c6b36c375cdb"
-        },
-        {
-          "sha": "9d0ee67d83c0f06818addec6b5feec5381679ffe",
-          "message": "docs: clarify 2.0.20 results and second-factor limitations",
-          "author": "xiaomai1011",
-          "date": "2026-11-19T15:21:07Z",
-          "url": "https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/commit/9d0ee67d83c0f06818addec6b5feec5381679ffe"
-        },
-        {
-          "sha": "62ee0dc8193db2f3d7c26926db8fffebd87308f5",
-          "message": "release: v2.0.2 verification result display, diagnostics and bounded page-prompt evidence",
-          "author": "xiaomai1011",
-          "date": "2026-10-16T09:34:01Z",
-          "url": "https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/commit/62ee0dc8193db2f3d7c26926db8fffebd87308f5"
-        },
-        {
-          "sha": "b6278a04bfb106ac79ff90651849335a47abbb53",
-          "message": "fix: persist daily sign-in success and isolate account schedules",
-          "author": "xiaomai1011",
-          "date": "2026-10-11T15:35:35Z",
-          "url": "https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/commit/b6278a04bfb106ac79ff90651849335a47abbb53"
-        },
-        {
-          "sha": "c554b22be6552662ac010e55748eab8846279a4c",
-          "message": "Initial public release v2.0.0 with repaired sign-in flow",
-          "author": "xiaomai1011",
-          "date": "2026-10-11T12:44:01Z",
-          "url": "https://github.com/xiaomai1011/GZIST-DormSignin-Baiyun/commit/c554b22be6552662ac010e55748eab8846279a4c"
-        }
-      ],
-      "releases": [],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        2,
-        1,
-        0,
-        0,
-        0,
-        0,
-        3
-      ]
-    },
-    {
-      "id": 1411367225,
-      "name": "code",
-      "fullName": "xiaomai1011/code",
-      "description": "",
-      "url": "https://github.com/xiaomai1011/code",
-      "homepage": "",
-      "language": "Python",
-      "languages": {
-        "Python": 5426,
-        "C": 5210
-      },
-      "topics": [],
-      "tags": [
-        "Python",
-        "私有实验"
-      ],
-      "stars": 0,
-      "forks": 0,
-      "openIssues": 0,
-      "sizeKB": 387,
+      "sizeKB": 71,
       "license": "",
       "defaultBranch": "main",
       "private": true,
       "fork": false,
       "archived": false,
-      "createdAt": "2026-10-09T06:01:22Z",
-      "updatedAt": "2026-11-03T09:09:11Z",
-      "pushedAt": "2026-11-18T08:56:34Z",
+      "createdAt": "2026-08-09T00:00:00Z",
+      "updatedAt": "2026-11-23T03:00:00Z",
+      "pushedAt": "2026-11-23T03:00:00Z",
       "stage": "building",
-      "notes": "私有实验仓库，还没有 README 和描述；先补一份定位说明，再决定是否并入其他项目。",
-      "nextStep": "补 README：目标、技术栈、运行方式，以及它和其他项目的关系。",
-      "pinned": false,
-      "readme": "",
-      "commits": [
-        {
-          "sha": "2fc8485b0d2db2f47b4b9f472af77b8d9b2b11dc",
-          "message": "�ĵ�:��������AI���ֵĹ���ϰ�ߡ�(�ύ/д�ļ�/����/����);���ӵ����ӽ�������",
-          "author": "xiaomai1011",
-          "date": "2026-11-18T08:56:20Z",
-          "url": "https://github.com/xiaomai1011/code/commit/2fc8485b0d2db2f47b4b9f472af77b8d9b2b11dc"
-        },
-        {
-          "sha": "94e4cba8db6d8158525a56973a85d72105b7ad48",
-          "message": "�ĵ�:�������ӵ����������������������ļ�λ��",
-          "author": "xiaomai1011",
-          "date": "2026-11-03T09:08:42Z",
-          "url": "https://github.com/xiaomai1011/code/commit/94e4cba8db6d8158525a56973a85d72105b7ad48"
-        },
-        {
-          "sha": "7099128a9dc6d416b3f8feabe53cad095fedad1b",
-          "message": "ʵ��3:�������+ѧ����Ϣͳ��(����ͨ��);BMI��float֧��С��",
-          "author": "xiaomai1011",
-          "date": "2026-11-03T09:08:41Z",
-          "url": "https://github.com/xiaomai1011/code/commit/7099128a9dc6d416b3f8feabe53cad095fedad1b"
-        },
-        {
-          "sha": "77e689fba22f84cb48679281573b0aa2b648293c",
-          "message": "����:�滵���ļ�����Ϊ sum5squares.c(�� 1~n �� 5 �ı���ƽ����)����ʽ��",
-          "author": "xiaomai1011",
-          "date": "2026-10-23T02:58:03Z",
-          "url": "https://github.com/xiaomai1011/code/commit/77e689fba22f84cb48679281573b0aa2b648293c"
-        },
-        {
-          "sha": "7b0329beef57fd92adac2ce156c90363350678fb",
-          "message": "�ĵ�:����ӱ�����һ��(��ʽ�� % λ��д�� / У����� 0 ���³���);BMI �� P5721 ���",
-          "author": "xiaomai1011",
-          "date": "2026-10-21T14:06:35Z",
-          "url": "https://github.com/xiaomai1011/code/commit/7b0329beef57fd92adac2ce156c90363350678fb"
-        },
-        {
-          "sha": "78a111ae462d3738926aac1014341021fa554bc9",
-          "message": "��ϰ:P5721 ����ֱ��������(C+Python);������ϰ �ɼ��ȼ��ж���BMI",
-          "author": "xiaomai1011",
-          "date": "2026-10-21T14:06:23Z",
-          "url": "https://github.com/xiaomai1011/code/commit/78a111ae462d3738926aac1014341021fa554bc9"
-        },
-        {
-          "sha": "09f4e5241f4694771cf346431083f815c92a5f21",
-          "message": "�ĵ�:�����ӡ��ƽ����д�� if �ﵼ����ѭ����(P1980);�ٲ��10 ����3 ����ѭ���Ų����ϸ��",
-          "author": "xiaomai1011",
-          "date": "2026-10-20T15:18:26Z",
-          "url": "https://github.com/xiaomai1011/code/commit/09f4e5241f4694771cf346431083f815c92a5f21"
-        },
-        {
-          "sha": "54dcf6ef8b1298f82cf4148ba28c329191fbf83f",
-          "message": "�ĵ�:P1009 ��Ϊ�ݻ�(��߾���,�� 65 λ),��һ���Ϊ P5721",
-          "author": "xiaomai1011",
-          "date": "2026-10-20T14:57:59Z",
-          "url": "https://github.com/xiaomai1011/code/commit/54dcf6ef8b1298f82cf4148ba28c329191fbf83f"
-        },
-        {
-          "sha": "44029b6065d405929d1febec1a9e05734ce8f2b8",
-          "message": "����ͬ��:����3 �� 3/21(P5720 һ��֮� C+Python ˫�汾);C ��ӱ�/�ٲ��10 �ӵ�4������;Python ��ӱ�+�ٲ鲹 // �� / ������",
-          "author": "xiaomai1011",
-          "date": "2026-10-13T14:39:36Z",
-          "url": "https://github.com/xiaomai1011/code/commit/44029b6065d405929d1febec1a9e05734ce8f2b8"
-        },
-        {
-          "sha": "06831973fc9910f056827f08bf1724fe360b88c6",
-          "message": "�ĵ�:P5720 �����ӳ���(δ��ʼ������/ѭ�������û��ı���/������1);�ٲ��10 �ӵ�4������ + README �ӱ�������",
-          "author": "xiaomai1011",
-          "date": "2026-10-13T08:08:47Z",
-          "url": "https://github.com/xiaomai1011/code/commit/06831973fc9910f056827f08bf1724fe360b88c6"
-        }
-      ],
-      "releases": [],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        2,
-        5,
-        0,
-        2,
-        0,
-        1
-      ]
-    },
-    {
-      "id": 1421903517,
-      "name": "pedagogy-harness",
-      "fullName": "xiaomai1011/pedagogy-harness",
-      "description": "面向编程初学者的可插拔教学法练习助手：分级提示、错误分类与记忆、受控VM判题；设计实现与工程验证。",
-      "url": "https://github.com/xiaomai1011/pedagogy-harness",
-      "homepage": "",
-      "language": "Python",
-      "languages": {
-        "Python": 708388,
-        "HTML": 64867
-      },
-      "topics": [],
-      "tags": [
-        "教育",
-        "AI",
-        "Python",
-        "研究"
-      ],
-      "stars": 0,
-      "forks": 0,
-      "openIssues": 0,
-      "sizeKB": 6588,
-      "license": "",
-      "defaultBranch": "main",
-      "private": false,
-      "fork": false,
-      "archived": false,
-      "createdAt": "2026-10-16T09:01:46Z",
-      "updatedAt": "2026-11-18T02:08:37Z",
-      "pushedAt": "2026-11-18T02:08:07Z",
-      "stage": "released",
-      "notes": "0.5.4-order 后转向系统设计与工程验证；不再招募参与者做学习效果实验。",
-      "nextStep": "把 VM 判题、单 worker 限制与部署约束写进一页式运维文档。",
+      "notes": "示例笔记：交接摘要已经可读，取消一条任务后的排序仍需核对。",
+      "nextStep": "给霜环号的交接队列补一个取消后重排的样例。",
       "pinned": true,
-      "readme": "# 面向编程初学者的可插拔教学法练习助手的设计与实现\n\n学生在网页里写 Python、提交判题，遇到问题时主动请求分级提示。项目复用现有模型和 Monaco 编辑器，自行实现教学组件、请求处理、输出检查、判题适配与事件记录。\n\n代码仓库沿用技术标识 `pedagogy-harness`。当前应用版本为 `0.5.4-order`；本次名称与说明同步基于提交 `9ca3646`，没有重新发布版本或重跑历史验收。\n\n## 当前项目方向\n\n以系统设计、实现和工程验证为主，不再安排参与者招募、统一前后测或学习效果实验。历史试用方案保留用于追溯，不作为当前实施计划。\n\n代码仍保留匿名身份、阶段顺序、题目权限和访问码能力。取消参与者实验没有删除这些功能，现有阶段限制仍按配置与代码执行。\n\n## 主要功能\n\n- **提示阶梯：**L1方向、L2思路骨架、L3伪代码、L4局部片段。连续失败提高可用等级，提示仍由用户主动请求；主动求助与连败解锁不重复叠加。\n- **错误分类：**规则优先，按配置使用模型辅助；依据异常和测试信息关联可能涉及的知识点，证据不足时允许未分类或知识点为空。\n- **错误记忆：**同一身份下跨题、跨会话累计错误类别和知识点。达到规则阈值后提供有限条提醒，延续依赖身份与存储条件。\n- **可插拔组件：**统一接口、注册表和配置开关组织三个核心教学组件，另有辅助人格组件。\n- **输出检查：**检查模型回复，必要时重试或返回保守提示，降低完整答案暴露的可能；不保证所有情况都能识别。\n- **记录与导出：**代码提交、提示请求、回放和执行事件分别留痕；模型耗时与判题耗时分别记录。\n\n缓存回放需要请求编号、身份、题目、批次和代码哈希匹配。符合条件时不重新调用模型、不升级；改代码后点击重看可能进入新处理路径。\n\n## 判题怎样运行\n\n受控提交路径由 FastAPI 服务检查身份、阶段和题目权限，再通过登记的 VM 适配器联系虚拟机 agent，由受限 worker 执行代码。\n\n执行端配合低权限账户、独立任务目录、资源与时间限制、输出裁剪和任务清理。适配器不可用时停止受控判题，不自动改为宿主直接执行。普通本地子进程路径与 VM 路径的约束不同。\n\n当前单路闸门是进程内的锁，按单 worker 部署理解，不是多实例共享锁。多租户隔离与并发容量没有因此得到验证。\n\n## 身份与阶段配置\n\n- `PH_AUTO_ENROLL=1` 且未强制访问码时，浏览器通过 Cookie 关联匿名编号，服务端不信任请求体自报身份。\n- 清除 Cookie 或更换浏览器可能建立新身份，不按 IP 恢复原身份；IP仍可能用于排障。\n- 当前匿名流程保留前测、练习、后测顺序及阶段结束锁定。前后测关闭教学提示，练习模式启用；这些是现存软件行为，不是当前项目安排的参与者实验。\n- 访问码由 `PH_REQUIRE_ACCESS_CODE=1` 等配置启用。签名校验防止篡改，不阻止持有人转发。\n\n## 本地启动\n\n以下为 Windows PowerShell 命令。先准备 Python 和项目依赖：\n\n```powershell\npython -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\nCopy-Item .env.example .env\n```\n\n仅在尚未创建 `.env` 时复制模板，再填写本地模型配置。已有配置不要覆盖。\n\n```powershell\n.\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1\n```\n\n打开 `http://127.0.0.1:8000/`。启动网页服务不等于 VM 和模型已就绪；判题需另外部署 VM agent、配置令牌并登记适配器，见[VM协议](docs/G4_VM_Agent_最小协议.md)。\n\n默认数据库为 `data/demo.sqlite`，`use_real_db.txt` 会影响真实库选择，`PH_DB` 可配置路径。管理台位于 `/admin`，需本地管理令牌；详见[管理台说明](docs/G16_管理台说明.md)。验收使用独立数据与配置，不直接对现用数据执行写入型测试。\n\n主要配置：\n\n- `PH_LLM_BASE_URL`、`PH_LLM_API_KEY`、`PH_LLM_MODEL`：模型服务。\n- `PH_LLM_REASONING_EFFORT`：可选参数，需 SDK 和模型服务支持。\n- `PH_DB`：数据库路径。\n- `PH_AUTO_ENROLL`、`PH_REQUIRE_ACCESS_CODE`、`PH_ACCESS_SECRET_FILE`：身份配置。\n- `PH_VM_AGENT_ENABLED`、`PH_VM_AGENT_TOKEN_FILE`：VM适配器开关与令牌文件；其他连接参数见VM协议和适配器实现。\n- `PH_ADMIN_TOKEN_FILE`：管理令牌文件。\n- `PH_EXPERIMENT_MODE`、`PH_EXPERIMENT_BATCH`：沿用代码中的配置名，分别涉及调试信息限制与批次校验；名称不表示当前仍在组织实验。\n\n## 验证记录和已知问题\n\n历史记录包括判题契约12/12、19题178个VM用例（另4项探针）、HTTP检查18/18、流程预演27/27。27项预演采用真实判题和模型占位响应 `llm_stubbed=true`，不验证真实模型质量。\n\n10月28日导读记载362项自动化测试通过，之前README记载381项；381缺少独立原始执行时点。这些是历史记录，不是本次重跑结果，计数也不合并为系统整体准确率。\n\n截至2026年11月1日的源码核对，仍需处理或复验：\n\n- 提示接口服务错误可能被前端显示为“提示已返回”。\n- 改代码后重看可能重新生成或升级，前端文案未同步。\n- 部分模型路径的占位响应来源标记。\n- 固定请求上下游超时预算。\n- 真实浏览器、跨设备和两项完整隔离集成检查。\n\n测试入口（先准备独立验收环境）：\n\n```powershell\n.\\.venv\\Scripts\\python.exe -m pytest tests -q\n.\\.venv\\Scripts\\python.exe tools/accept_judge.py\n.\\.venv\\Scripts\\python.exe tools/accept_isolation.py\n```\n\n隔离集成需要真实VM，环境未就绪或跳过不视为通过。功能检查不等于分类准确率、防泄率或学习效果验证。\n\n## 目录与资料\n\n- `app/`：服务端、组件、权限、流程与记录。\n- `web/`：学生页面和管理台。\n- `vm_agent/`：虚拟机agent、worker及部署单元。\n- `data/questions/`：题库，包含内部用例和参考解。\n- `tests/`、`tools/`：测试与核验工具，部分工具会写入数据。\n- `docs/`：设计、契约与历史记录，参见[文档索引](docs/INDEX.md)。\n\n## 数据与许可\n\n代码、提交结果、身份编号、提示和运行事件可能被记录。匿名编号不等于真实人数，也不表示没有可关联信息。运行前应确定数据访问范围与保留期限。\n\n本仓库公开源码、19道题及其参考解和全部测试用例。题库中的 `hidden` 仅表示运行时不展示给答题者，源码公开后不再具有保密性，不适合作为保密测验题库。\n\n已跟踪的 `docs/exports/preflight_20261028/` 是 `DRYRUN` 构造流程的导出样例，不是参与者学习效果数据。真实密钥、令牌、现用数据库和真实用户导出数据不提交 Git。历史记录中的内网地址和本机路径只是当时的部署背景，部署时应按自己的环境配置。\n\n**公开可见不等于授予开源许可。** 本项目自有代码尚未选定开源许可证，继续保留所有权利；复制、修改、分发及商业使用等授权请联系仓库维护者。第三方组件遵循各自许可证，见[第三方说明](docs/THIRD-PARTY.md)。\n\n公开内容及检查范围见[公开说明](docs/公开前检查清单.md)。问题反馈可使用仓库 Issues，请附版本、复现步骤和脱敏日志；不要提交密钥、访问码、真实身份或数据库。\n",
+      "readme": "# Tin Orbit\n\n这是 VibeDeck 的虚构示例。霜环号的三张任务卡分别代表拍照、校时和休眠，队列在本地内存中运行。\n\n## 交接演练\n\n1. 为三张卡片指定各自的优先级。\n2. 暂停校时任务，再确认下一条待办。\n3. 核对摘要里的值班窗口和任务余量。\n",
       "commits": [
-        {
-          "sha": "2262d7b5516b6d47ef294fe7af796ea45b68b864",
-          "message": "docs: clarify public repository scope and data provenance",
-          "author": "xiaomai1011",
-          "date": "2026-11-18T02:08:09Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/2262d7b5516b6d47ef294fe7af796ea45b68b864"
-        },
-        {
-          "sha": "6ac37a5db90f2f13f64ed17c886c95eb77d69a84",
-          "message": "docs: ͬ����Ŀ�����뵱ǰʵ��˵��",
-          "author": "xiaomai1011",
-          "date": "2026-11-18T02:01:49Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/6ac37a5db90f2f13f64ed17c886c95eb77d69a84"
-        },
-        {
-          "sha": "9ca36462a1074d7bf967ec429d52d5324e807582",
-          "message": "chore(release): �ӹ���ǰֻ�����ű�������·�� A������������������ٹ�����",
-          "author": "xiaomai1011",
-          "date": "2026-10-29T14:04:02Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/9ca36462a1074d7bf967ec429d52d5324e807582"
-        },
-        {
-          "sha": "ee01abf1d04f1cf60e06eb284a0d50cf9c404afd",
-          "message": "docs: ��д README�����ĵ������밲ȫ˵������������ǰ����嵥",
-          "author": "xiaomai1011",
-          "date": "2026-10-29T14:02:30Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/ee01abf1d04f1cf60e06eb284a0d50cf9c404afd"
-        },
-        {
-          "sha": "b84777f6e64948cf28bc05a1822d2c72051858ca",
-          "message": "feat(trial): ��ϰ�̶�˳��P005��P004��P001��P007��P010��P002��P013��P008��������̨˳��д�� sort_order ��Ӱ���б�",
-          "author": "xiaomai1011",
-          "date": "2026-10-29T03:18:34Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/b84777f6e64948cf28bc05a1822d2c72051858ca"
-        },
-        {
-          "sha": "fd206e8944f650ed5194847f2e6baadc39118d84",
-          "message": "feat(flow): �����Ự��ǰ�����ϰ�����˳�������׶Σ������׶α���δ��ɼ�¼�������Ĺ̶������Ʒֵ�ǰ���Ա�",
-          "author": "xiaomai1011",
-          "date": "2026-10-28T17:11:52Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/fd206e8944f650ed5194847f2e6baadc39118d84"
-        },
-        {
-          "sha": "06bc40a7d9873667a8f8e0f02f9f947883105a11",
-          "message": "feat(analyze): ���Ӱ���ɹ�����ǰ�����ԶԱȣ�ֻͳ��ͬʱ����ǰ��ͺ��ĻỰ��",
-          "author": "xiaomai1011",
-          "date": "2026-10-28T16:59:16Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/06bc40a7d9873667a8f8e0f02f9f947883105a11"
-        },
-        {
-          "sha": "4df3a103be247ecaa80251f1994006029a1a331a",
-          "message": "docs(trial): ���ȫ�����ţ�ǰ���׶��� AI ��ʾ�����������Բ�ǿ��˳��������",
-          "author": "xiaomai1011",
-          "date": "2026-10-28T16:53:39Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/4df3a103be247ecaa80251f1994006029a1a331a"
-        },
-        {
-          "sha": "3d5c9111e6dc3bbb9ec49d2cd96f077b482b037e",
-          "message": "feat(enroll): �����Ựֻ�� Cookie ������ȡ���� IP �һأ����޻Ự����ֱ�Ӿܾ����ֲ��Ϊ��������ھ����������߼� free ģʽ",
-          "author": "xiaomai1011",
-          "date": "2026-10-28T16:45:13Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/3d5c9111e6dc3bbb9ec49d2cd96f077b482b037e"
-        },
-        {
-          "sha": "e0c7d0ca7e7bb67a3f72ef186efe08d4c36e7f0f",
-          "message": "docs(trial): ���ù�ģ����Ϊ 4-6 �˲��������ֲ᣻������ model_ms���������������Է�������",
-          "author": "xiaomai1011",
-          "date": "2026-10-28T16:33:45Z",
-          "url": "https://github.com/xiaomai1011/pedagogy-harness/commit/e0c7d0ca7e7bb67a3f72ef186efe08d4c36e7f0f"
-        }
+        {"sha": "e020004e0200", "message": "示例：显示交接队列的剩余窗口", "author": "VibeDeck 示例", "date": "2026-11-23T03:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-tin-orbit/commit/e020004e0200"},
+        {"sha": "e020003e0200", "message": "示例：为暂停任务加入状态标记", "author": "VibeDeck 示例", "date": "2026-11-18T03:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-tin-orbit/commit/e020003e0200"},
+        {"sha": "e020002e0200", "message": "示例：按值班班次拆分摘要", "author": "VibeDeck 示例", "date": "2026-11-13T04:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-tin-orbit/commit/e020002e0200"},
+        {"sha": "e020001e0200", "message": "示例：添加三张探测器任务卡", "author": "VibeDeck 示例", "date": "2026-10-30T04:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-tin-orbit/commit/e020001e0200"}
       ],
       "releases": [],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        8,
-        0,
-        0,
-        2
-      ]
+      "activity": [0, 1, 0, 2, 0, 3, 4, 0, 2, 5, 1, 3],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "confirmed", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
     },
     {
-      "id": 1455077727,
-      "name": "studynext",
-      "fullName": "xiaomai1011/studynext",
-      "description": "",
-      "url": "https://github.com/xiaomai1011/studynext",
-      "homepage": "",
-      "language": "TypeScript",
-      "languages": {
-        "TypeScript": 558916,
-        "CSS": 60721,
-        "PowerShell": 6795,
-        "Python": 4479,
-        "JavaScript": 1396,
-        "HTML": 658
-      },
-      "topics": [],
-      "tags": [
-        "TypeScript",
-        "学习",
-        "私有"
-      ],
-      "stars": 0,
-      "forks": 0,
-      "openIssues": 0,
-      "sizeKB": 2130,
-      "license": "MIT",
-      "defaultBranch": "v0.4.0-development",
-      "private": true,
-      "fork": false,
-      "archived": false,
-      "createdAt": "2026-11-12T09:19:05Z",
-      "updatedAt": "2026-11-12T09:20:30Z",
-      "pushedAt": "2026-11-12T09:20:24Z",
-      "stage": "building",
-      "notes": "默认分支是 v0.4.0-development；私有项目，建议在 README 写清 0.4 的目标。",
-      "nextStep": "定下 v0.4.0 的范围与验收标准，先做一条可以演示的主链路。",
-      "pinned": false,
-      "readme": "# StudyNext\n\nStudyNext 是一个面向 Windows 10/11 的学习通第三方桌面客户端。它把课程、任务、DDL、日历和官方网页入口放进一个本地优先的桌面应用，重点解决网页版信息分散、截止时间不集中、提醒不可控的问题。\n\n> 当前应用版本是 **0.3.0（桌面客户端 + 学习中心 + 真实接入边界）**。v0.4.0 第一轮只做学习通接入研究、Provider/同步中心设计、Windows 通知 PoC，不包含未经授权的实时适配器。课程、任务、章节进度、题库、通知与演示数据都保存在本机；没有配置学习通授权数据源时，应用会明确显示“未配置”，不会伪造同步结果。\n\n![StudyNext 仪表盘](docs/screenshots/dashboard-light.png)\n\n| 学习中心                                      | 题目助手                                          |\n| --------------------------------------------- | ------------------------------------------------- |\n| ![学习中心](docs/screenshots/study-light.png) | ![题目助手](docs/screenshots/questions-light.png) |\n\n## 已实现功能\n\n### 桌面体验\n\n- Electron 无边框窗口、窗口状态记忆、最小尺寸、深浅色/跟随系统主题\n- 自定义标题栏、最小化/最大化/关闭、关闭到系统托盘\n- 托盘菜单：打开应用、今日待办、任务中心、课程中心、提醒开关、数据目录、退出\n- 全局 Toast 反馈、空状态、加载与错误页\n- 所有数据本地持久化，默认不上传\n\n### 首页仪表盘\n\n- 今日待办、未来 7 天截止、任务完成率、本学期课程统计\n- 今日课程（按开始时间排序）\n- 最近通知（明确标注为演示数据，不代表学习通消息）\n- 最近同步时间与数据来源、近期待办快捷入口\n\n### 课程中心\n\n- 课程卡片网格、课程名称/代码/教师搜索\n- 必修/通识/选修分类筛选、仅看收藏\n- 收藏切换、课程详情、课表信息\n- 跳转学习通官方页面入口\n\n### 学习中心\n\n- 按课程浏览章节与学习点，合并展示阅读、视频、测验、讨论任务与预计耗时\n- 学习点完成状态、章节完成数与课程总进度实时计算\n- 课程侧栏搜索、课程切换、章节折叠区域与进度环\n- 通过 JSON 学习快照导入课程、章节、学习点、作业和考试；明确标注“本地快照 · 非实时同步”\n- 未导入快照时提供明确的空状态与导入入口，不伪造远程课程数据\n\n### 题目助手\n\n- 本地题目卡新增、编辑、删除、搜索，支持课程、标签、答案与解析\n- 可按课程筛选，记录来源（手动录入、导入、AI 生成）\n- 可选接入用户自己的 OpenAI 兼容 API：自定义 Base URL、模型与 Key\n- AI Key 使用 Electron `safeStorage` 加密保存在本机；不会写入日志，也不会随任务数据上传\n- 仅当用户点击“生成思路”时才把当前题目发送给所配置的服务商；结果仅供参考，不自动提交作业或考试\n\n### 任务中心\n\n- 任务新增、查看、编辑、完成、删除\n- 任务归属、优先级、类型、截止时间、备注；记录来源字段与手动修改字段\n- 本地完成与平台完成分别标记，后续导入不会覆盖本地完成\n- 变更历史保存在 `task_change_log`，可用于追溯导入、截止变化与手动编辑\n- 按截止时间排序，按课程/状态/优先级筛选\n- DDL 提醒规则编辑：提前 3 天、1 天、3 小时、1 小时及自定义分钟数\n- 逾期、今天、7 天内、之后分组\n\n### DDL 提醒\n\n- 使用 Electron 主进程 `Notification` 发送系统通知\n- 提醒规则持久化到 SQLite；任务完成、删除或截止时间变更时同步调整\n- 通知投递去重（`notification_deliveries`），同一任务同一提醒不会重复弹出\n- 应用运行期间每 30 秒检查一次；**应用完全退出后不会继续提醒**\n- Windows 系统级计划通知的可行性与限制见 [通知调研](docs/WINDOWS_NOTIFICATIONS.md) 与 [v0.4 PoC](docs/WINDOWS_NOTIFICATION_POC.md)；当前版本不把进程内定时器包装成系统计划任务\n- 重新启动时补发最近 10 分钟内错过的提醒（可在设置中关闭）\n- 系统通知不可用时仍会发送应用内提醒事件，不会静默丢失 DDL\n- 启动补发、下一条提醒时间会在设置页和首页同步信息中显示\n- 时区处理基于本机时区，日期在数据库中统一存储为 ISO 时间\n\n### 日历\n\n- 月视图和周视图\n- 月视图展示课程圆点与任务条目；周视图展示课程时间块与任务\n- 点击日期查看当天课程与截止任务；点击任务打开详情\n- 支持上一月/下一月、今天、返回当月\n\n### 学习通兼容层\n\n- 官方入口管理（内置入口 + 自定义 HTTPS 入口，可启用/停用）\n- 隔离的持久化浏览器会话：`persist:studynext-portal`\n- 使用 `WebContentsView` 打开官方页面，启用 sandbox、contextIsolation，关闭 nodeIntegration/webviewTag\n- 禁止远程页面访问 Node.js、本地数据库或预加载脚本\n- URL 白名单：仅允许 `https://*.chaoxing.com` 与 `https://*.xuexitong.com`\n- 拦截危险跳转、新窗口、webview 挂载、下载与权限请求\n- 登录状态提示、失败提示、在系统浏览器中打开的回退入口\n- 登录状态机区分 `unknown / logged_out / logged_in`；仅在官方页面路径级别判断，不读取密码、不注入登录脚本\n- 可配置校园 SSO 域名白名单；只允许 HTTPS、443、无 userinfo 的精确域名或子域\n- 导航诊断日志最多保留 30 条，只记录去除查询参数与片段后的 URL，不记录 Cookie、Token、账号或密码\n- 未配置授权数据源时显示 `not_configured`，并保留 CSV/ICS/JSON 手动导入\n\n### 真实接入边界\n\n- [学习通接入可行性报告](docs/CHAOXING_INTEGRATION_FEASIBILITY.md)：公开 OAuth 入口、个人开发者限制、`xuexitong-cli` 只读接口审查与未授权风险\n- v0.4.0 研究基线：[接入能力矩阵](docs/CHAOXING_ACCESS_MATRIX.md)、[接入研究](docs/CHAOXING_INTEGRATION_RESEARCH.md)、[Go/No-Go](docs/V0.4.0_GO_NO_GO.md)、[研究与开发计划](docs/V0.4.0_PLAN.md)\n- 当前不调用私有接口、不读取登录凭据、不把打开官方页面描述成同步成功；实时适配器的硬门槛见 Go/No-Go 文档\n- 未来只有取得正式授权后，才实现 `AuthorizedDataAdapter` 的实时数据拉取\n\n### 数据导入\n\n- JSON 学习快照：导入 `courses/chapters/points/homeworks/exams`，支持根节点或 `data` 包装，按稳定外部 ID 去重\n- 快照课程、章节、学习点和作业以 `import` 来源保存；同步状态明确显示“本地快照”，不会伪装成学习通实时授权同步\n- 同一外部 ID 重复导入会更新任务；截止时间变化会清理旧通知投递，并记录 `deadlineChanges`\n- 手动修改过的字段记录在 `manualFields`，后续导入保留本地修改并返回 `conflicts`；本地完成状态不会被平台返回覆盖\n- CSV：支持中英文字段别名，字段至少包含标题、截止时间；可选课程、优先级、类型、提醒\n- ICS：解析 VEVENT、DATE/DATE-TIME、UTC `Z`、`TZID`、DESCRIPTION、CATEGORIES\n- 导入按外部 UID/去重键避免重复任务；导入结果区分成功、部分成功和失败\n- 导入失败返回结构化错误，不会把失败描述为成功\n\n### 设置\n\n- 主题、关闭到托盘、开机启动（仅打包版注册系统登录项）\n- 通知开关、默认提醒时间、提醒补发、每周起始日\n- 测试通知\n- 学习通连接状态、官方入口管理、数据目录、演示数据恢复\n- AI 解题助手配置（启用/停用、Base URL、模型、API Key、清除 Key）\n- JSON 学习快照导入与导入结果\n- 应用版本与运行平台信息\n\n## 技术栈\n\n| 层     | 技术                                       | 选择原因                                                                                        |\n| ------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |\n| 桌面壳 | Electron 45.3.0                            | Windows 稳定、支持 `WebContentsView` 与 Node 内置 SQLite；0.3.0 已在真实 E2E 中验证 Electron 45 |\n| 构建   | electron-vite 6 + Vite 8                   | 主进程/预加载/渲染器统一构建，开发热更新                                                        |\n| UI     | React 19 + TypeScript 5.9 + Tailwind CSS 4 | 严格类型、组件化、快速迭代                                                                      |\n| 数据   | Node `node:sqlite`（`DatabaseSync`）       | 免原生模块 ABI 编译，打包简单，适合本地单用户数据库                                             |\n| 校验   | Zod 4                                      | IPC 边界运行时校验                                                                              |\n| AI     | OpenAI 兼容 HTTP API + safeStorage         | 用户自带 Key，支持自定义 Base URL/模型；Key 加密存储，不内置任何服务商凭据                      |\n| 日期   | date-fns 4 + date-fns-tz 3                 | 本地时区、日历运算、ICS TZID                                                                    |\n| 测试   | Vitest 5 + Playwright 1.65                 | 领域/存储/调度单测 + 真实 Electron E2E                                                          |\n| 打包   | electron-builder 26                        | NSIS Windows 安装包                                                                             |\n\n## 快速开始\n\n要求：Windows 10/11、Node.js 22+、npm 10+。\n\n```powershell\ncd studynext\nnpm install\nnpm run dev\n```\n\n如果 npm 的安全策略拦截了 Electron 的安装脚本，electron 目录可能缺少二进制，可手动执行：\n\n```powershell\nnode node_modules/electron/install.js\n```\n\n如果终端设置了 `ELECTRON_RUN_AS_NODE=1`，启动 GUI 前需要清除：\n\n```powershell\nRemove-Item Env:ELECTRON_RUN_AS_NODE\n```\n\n### 常用命令\n\n```powershell\nnpm run dev        # 开发模式\nnpm run typecheck  # 严格 TypeScript 检查\nnpm test           # Vitest 单元测试\nnpm run test:e2e   # 构建后运行 Playwright Electron E2E\nnpm run build      # 类型检查 + 生产构建\nnpm run build:win  # 生成 Windows NSIS 安装包\n```\n\n### 已生成构建产物\n\n- 安装包：`release/StudyNext-Setup-0.3.0.exe`（125,169,347 bytes，约 119.37 MiB）\n- 免安装目录：`release/win-unpacked/StudyNext.exe`\n- SHA-256：`FCAFEED57E798D47E94F5ECF3DDC18B46BDD7BA63AD68B07FA25BC1EBE5A54D1`\n\n安装包当前未做代码签名。产物已用真实 Electron 启动验证：打包版可正常加载 asar 内的主进程、preload 与渲染资源。\n\n### 数据位置\n\n默认数据库：\n\n```text\n%LOCALAPPDATA%\\StudyNext\\studynext.sqlite\n```\n\n窗口状态：\n\n```text\n%LOCALAPPDATA%\\StudyNext\\window-state.json\n```\n\n可用环境变量覆盖数据目录（便于测试或便携使用）：\n\n```powershell\n$env:STUDYNEXT_DATA_DIR = \"D:\\StudyNextData\"\nnpm run dev\n```\n\n数据目录按 Windows 的 `%LOCALAPPDATA%\\StudyNext`、应用数据目录依次尝试。\n**不会静默回退到系统临时目录**：所有候选路径均不可写时，应用会显示“无法创建本地数据目录”并退出，\n同时提示设置 `STUDYNEXT_DATA_DIR`。这避免重启后误以为数据丢失。\n\n### 演示数据\n\n首次启动自动写入 5 门课程、15 项任务、15 个章节与 60 个学习点。设置 → 数据 → “恢复演示数据”可一键重建课程、章节、学习点和任务；题库不会被清空。执行前请确认当前演示数据不再需要。\n\n## 测试与验收\n\n| 验收项                    | 实现/验证                                                                                                                                           |\n| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |\n| 无学习通账号可启动        | E2E 启动真实 Electron，无登录步骤                                                                                                                   |\n| 首页显示模拟数据          | E2E 断言 5 门课程、通知与任务统计                                                                                                                   |\n| 任务增删改查              | E2E 新建、编辑、完成、删除                                                                                                                          |\n| 重启数据一致              | E2E 关闭并重新启动后断言任务仍在                                                                                                                    |\n| DDL 排序正确              | 单元测试覆盖 `sortTasksByDue`、逾期/今天/未来分组                                                                                                   |\n| 修改截止后提醒更新        | 单元测试覆盖提醒重算与旧投递清理                                                                                                                    |\n| 不产生重复通知            | 单元测试覆盖投递 claim/release 与去重                                                                                                               |\n| 网络/权限失败不假成功     | `SyncService` 未配置固定返回 `not_configured`，导入返回结构化失败                                                                                   |\n| 第三方页面无 Electron API | 单测校验安全参数；Portal E2E 在真实 WebContentsView 内断言 `require/process/module/window.studynext/ipcRenderer` 均不可见，并验证白名单外跳转被拦截 |\n| 生成 Windows 安装包       | `npm run build:win` 生成 NSIS 安装程序                                                                                                              |\n\n最终自动化结果：Vitest **9 个文件 / 47 项全部通过**；Playwright **5 个规格文件 / 6 项测试全部通过**（应用主流程、学习中心/题库/快照导入与 SSO 设置、Portal 隔离与跳转拦截、响应式布局、浅色/深色视图截图）。详细记录见 [测试报告](docs/TEST_REPORT.md)。\n\n## 项目结构\n\n```text\nstudynext/\n├─ src/\n│  ├─ main/\n│  │  ├─ index.ts              # 应用生命周期、窗口、托盘、通知\n│  │  ├─ ipc.ts                # IPC 路由与输入校验\n│  │  ├─ storage/store.ts      # SQLite schema、迁移、DAO、演示数据\n│  │  ├─ notifications/        # DDL 提醒调度与去重\n│  │  ├─ integrations/         # CSV/ICS/JSON 快照导入、AI 服务、授权适配器接口\n│  │  ├─ portal/               # WebContentsView 隔离、URL 白名单、安全状态\n│  │  └─ window-state.ts       # 窗口位置/大小记忆\n│  ├─ preload/                 # contextBridge 最小 API\n│  ├─ renderer/                # React 页面与组件（学习中心、题库、日历等）\n│  └─ shared/                  # 领域类型、常量、领域函数、IPC 合约\n├─ tests/\n│  ├─ unit/                    # 领域、存储、调度、导入、AI、快照、安全、同步单测\n│  ├─ e2e/                     # 真实 Electron：主流程、学习中心、Portal、响应式、视图\n│  └─ fixtures/                # Portal 隔离测试用本地 HTTPS 证书\n├─ docs/                       # 调研、架构、测试报告、路线图、截图\n├─ build/                      # 应用图标\n├─ resources/                  # 托盘图标与运行时图标\n└─ electron-builder.yml        # NSIS 打包配置\n```\n\n## 安全与隐私边界\n\n- 渲染器只通过 `contextBridge` 暴露最小 `window.studynext` API，不暴露通用 `ipcRenderer`。\n- 主窗口 `sandbox: true`、`contextIsolation: true`、`nodeIntegration: false`。\n- 学习通页面运行在独立 `WebContentsView` 和独立持久化分区中，不注入 preload。\n- 远程页面不能读取本地 SQLite、文件系统或 Electron API。\n- 登录凭据不写入日志、SQLite 或应用源码；账号登录由官方页面自行处理。\n- 不实现自动刷课、伪造签到、考试代答、验证码绕过、反爬规避、私有协议破解或未授权接口访问。\n- 未获授权数据同步时显示“未配置/暂不可用”，不伪造成功状态。\n- 学习快照是用户主动导入的本地 JSON，不代表已连接学习通；界面会明确标注“本地快照 · 非实时同步”。\n- AI Key 使用 `safeStorage` 加密存储；只有用户主动点击生成时才将当前题目发送给所配置的 OpenAI 兼容服务商。\n- 数据默认只保存在本机，不主动上传。\n\n## 已知限制\n\n- 学习通开放平台目前没有面向个人开发者公开可申请的 OAuth/课程作业接口；本项目没有接入未授权私有接口。\n- 官方网页的 DOM、登录流程与风控由学习通控制，应用只托管页面，不解析页面内容。\n- 系统通知依赖 Windows 通知设置；通知中心被关闭时，应用内仍会显示提醒事件，但系统横幅可能不出现。\n- 完全退出应用后不会运行提醒；只有重新启动时才补发最近 10 分钟内错过的提醒。\n- 月视图中的课程按每周重复规则展示，暂不处理单双周、调休与节假日。\n- 学习快照导入是本地数据桥，不包含自动抓取、自动签到、自动答题或学习通私有接口调用。\n- 题目助手的 AI 输出可能不准确；应用不会自动提交作业、考试或代替用户作答。\n- 当前安装包未做代码签名，Windows SmartScreen 可能显示未知发布者提示。\n\n## 文档\n\n- [交付报告](docs/DELIVERY.md)\n- [调研与许可记录](docs/research.md)\n- [架构设计](docs/ARCHITECTURE.md)\n- [测试报告](docs/TEST_REPORT.md)\n- [会话优化落地记录](docs/OPTIMIZATION.md)\n- [开发问题记录与开源项目审查](docs/ISSUES.md)\n- [v0.4.0 研究与开发计划](docs/V0.4.0_PLAN.md)\n- [学习通数据接入能力矩阵](docs/CHAOXING_ACCESS_MATRIX.md)\n- [学习通真实接入研究报告](docs/CHAOXING_INTEGRATION_RESEARCH.md)\n- [Windows 通知 PoC](docs/WINDOWS_NOTIFICATION_POC.md)\n- [v0.4.0 Go/No-Go](docs/V0.4.0_GO_NO_GO.md)\n- [下一阶段计划](docs/ROADMAP.md)\n- [工程约束与 Agent 指南](AGENTS.md)\n\n## License\n\nMIT。第三方参考项目的许可证与可复用范围见 [docs/research.md](docs/research.md)。\n",
-      "commits": [
-        {
-          "sha": "8078bbc153a568b1ce410f0f7d66289bf21ebbe6",
-          "message": "feat: complete Chaoxing web session integration",
-          "author": "StudyNext Agent",
-          "date": "2026-11-12T09:18:54Z",
-          "url": "https://github.com/xiaomai1011/studynext/commit/8078bbc153a568b1ce410f0f7d66289bf21ebbe6"
-        },
-        {
-          "sha": "82d5721816a83e6c76ce406fea5ecd3a098af0f9",
-          "message": "docs: complete v0.4.0 integration research and notification poc",
-          "author": "StudyNext Agent",
-          "date": "2026-11-12T00:43:55Z",
-          "url": "https://github.com/xiaomai1011/studynext/commit/82d5721816a83e6c76ce406fea5ecd3a098af0f9"
-        },
-        {
-          "sha": "06deacf735462061408442767694ff959e7c008b",
-          "message": "chore: establish StudyNext v0.3.0 baseline",
-          "author": "StudyNext Agent",
-          "date": "2026-11-12T00:31:09Z",
-          "url": "https://github.com/xiaomai1011/studynext/commit/06deacf735462061408442767694ff959e7c008b"
-        },
-        {
-          "sha": "5c4e32fe33077ea94ee36a15dc3d8a296257577c",
-          "message": "chore: capture StudyNext v0.2.0 baseline",
-          "author": "StudyNext Agent",
-          "date": "2026-11-11T15:58:39Z",
-          "url": "https://github.com/xiaomai1011/studynext/commit/5c4e32fe33077ea94ee36a15dc3d8a296257577c"
-        }
-      ],
-      "releases": [],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        4,
-        0
-      ]
-    },
-    {
-      "id": 1426580020,
-      "name": "mytoken",
-      "fullName": "xiaomai1011/mytoken",
-      "description": "Where did all your tokens go? Local token & cost tracker for AI coding harnesses — Claude Code, Codex, Gemini CLI, opencode, Cline and more.",
-      "url": "https://github.com/xiaomai1011/mytoken",
-      "homepage": "",
-      "language": "",
-      "languages": {
-        "Go": 3371528,
-        "Python": 11266,
-        "Makefile": 2748
-      },
-      "topics": [],
-      "tags": [
-        "Fork",
-        "AI 工具",
-        "成本追踪"
-      ],
-      "stars": 0,
-      "forks": 0,
-      "openIssues": 0,
-      "sizeKB": 16135,
-      "license": "MIT",
-      "defaultBranch": "main",
-      "private": false,
-      "fork": true,
-      "archived": false,
-      "createdAt": "2026-10-20T06:08:20Z",
-      "updatedAt": "2026-10-20T14:34:47Z",
-      "pushedAt": "2026-10-29T14:46:42Z",
-      "stage": "maintaining",
-      "notes": "上游 zzstar101/mytoken 的同步 fork；重点看 32 种 harness 的成本归类，不在这里做主线开发。",
-      "nextStep": "对比上游差异，标注本地改动，避免同步时丢失。",
-      "pinned": false,
-      "readme": "<p align=\"center\">\n  <img src=\"docs/hero.png\" alt=\"MyToken!!!!! — where did all your tokens go?\" width=\"100%\">\n</p>\n\n<h1 align=\"center\">MyToken!!!!!</h1>\n\n<p align=\"center\">\n  <a href=\"https://github.com/zzstar101/mytoken/releases/latest\"><img alt=\"Release\" src=\"https://img.shields.io/github/v/release/zzstar101/mytoken?style=flat-square&color=5AA9D6&label=release\"></a>\n  <a href=\"https://github.com/zzstar101/mytoken/actions/workflows/ci.yml\"><img alt=\"CI\" src=\"https://img.shields.io/github/actions/workflow/status/zzstar101/mytoken/ci.yml?branch=main&style=flat-square&label=CI\"></a>\n  <a href=\"https://github.com/zzstar101/mytoken/releases\"><img alt=\"Downloads\" src=\"https://img.shields.io/github/downloads/zzstar101/mytoken/total?style=flat-square&color=FF7896\"></a>\n  <img alt=\"Platforms\" src=\"https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-50C878?style=flat-square\">\n  <a href=\"go.mod\"><img alt=\"Go\" src=\"https://img.shields.io/github/go-mod/go-version/zzstar101/mytoken?style=flat-square&color=F0B43C\"></a>\n  <a href=\"LICENSE\"><img alt=\"License: MIT\" src=\"https://img.shields.io/github/license/zzstar101/mytoken?style=flat-square&color=7C6CD4\"></a>\n  <a href=\"https://github.com/egoist/mygo\"><img alt=\"Built with MyGo\" src=\"https://img.shields.io/badge/built%20with-MyGo-5AA9D6?style=flat-square&labelColor=2B2640\"></a>\n</p>\n\n<p align=\"center\"><b>? Powered by <a href=\"https://github.com/egoist/mygo\">MyGo</a>!</b></p>\n\n<p align=\"center\"><b>English</b> · <a href=\"README.zh-CN.md\">简体中文</a></p>\n<p align=\"center\"><a href=\"#install\">Install</a> · <a href=\"#screenshots\">Screenshots</a> · <a href=\"#supported-tools\">Supported tools</a> · <a href=\"#plan-quotas\">Plan quotas</a> · <a href=\"#pricing\">Pricing</a> · <a href=\"#privacy\">Privacy</a> · <a href=\"docs/CLI.md\">CLI</a> · <a href=\"CONTRIBUTING.md\">Contributing</a></p>\n\n**What did your AI coding cost today, and how much plan quota is left?** MyToken!!!!! reads the\nsession logs your AI coding tools already write to disk, prices every request at the official API\nlist price, and shows today's and this month's spend, your plan quotas and what is running right\nnow — in a native desktop app, a menu-bar panel, or the command line. Everything stays on your\nmachine.\n\n- **Thirty-two harnesses in one window** — Claude Code, Codex CLI, DSH, pi, Gemini CLI, opencode,\n  Crush, Cline, Roo Code, Kilo Code, Claude Desktop, WorkBuddy, CodeBuddy, Hermes, Qwen Code, Kimi,\n  OpenClaude, Grok, OpenClaw, Droid, Goose, Forge, Amp, Kiro, Zed, Antigravity, Codebuff, Mux,\n  ZCode, MiniMax Code, MiMo Code and Step Code.\n- **Session × provider × model** — the five token classes kept apart (input, output, cache read,\n  cache write, reasoning), with cache-hit rate, per-project and per-day breakdowns, and sub-agent\n  trees.\n- **API-equivalent cost** — models.dev prices with a LiteLLM fallback, labelled as what the same\n  tokens would cost at list price. Add your own per-model prices when a plan or gateway differs;\n  there are no provider multipliers or inferred discounts.\n- **Spend first** — today's cost in big type, the month so far with a forecast, daily spend stacked\n  by tool, and rankings by cost.\n- **Plan quotas** — Codex, Claude, Cursor, Copilot, GLM, Trae, WorkBuddy, Qoder and your DeepSeek\n  API balance, fetched from each provider and detected automatically. Usage windows show the share\n  used and when they reset; credit balances show what is left and how many days that buys.\n- **Live sessions** — what is running right now, with its cost so far, spend per hour, cache hit\n  rate and an estimated output speed.\n- **Menu bar** — today's spend (or spend per hour, cache hit rate, quota) beside the icon; the panel\n  shows today, the sessions running now and every quota.\n- **CLI for scripts** — `mytoken` prints today's and this month's cost; `mytoken daily` prints a\n  ccusage-style table with each cache class in its own column.\n- **Native, small, fast** — built with [MyGo](https://github.com/egoist/mygo)'s native UI package:\n  no Electron, no WebView, no cgo. A full first scan of this machine's logs takes seconds.\n\n## Screenshots\n\n| Overview | Sessions |\n| --- | --- |\n| ![Overview: today's spend, sessions running now, this month vs last month with a forecast, plan quotas and credit balances](docs/screenshots/overview.png) | ![Sessions: virtual list, cumulative cost and every request of one session](docs/screenshots/sessions.png) |\n\n| Ranking | Menu bar panel |\n| --- | --- |\n| ![Ranking: a year of daily spend and cost by tool, model or provider](docs/screenshots/ranking.png) | ![Menu bar panel: today's spend, quotas and the sessions running now](docs/screenshots/tray.png) |\n\n| CLI | Settings |\n| --- | --- |\n| ![mytoken summary in a terminal](docs/screenshots/cli.png) | ![Settings: detected tools, each with an on/off switch and an optional folder](docs/screenshots/settings.png) |\n\n## Install\n\n### macOS (disk image)\n\nDownload `mytoken-<version>-darwin-universal.dmg` from [Releases](https://github.com/zzstar101/mytoken/releases), open it and drag **MyToken!!!!!**\ninto *Applications*. The bundle is ad-hoc signed rather than notarized, so the first launch needs\nright-click → *Open* (or `xattr -dr com.apple.quarantine /Applications/mytoken.app`). The app's file\nname is `mytoken.app`; Finder and the menu bar show `MyToken!!!!!`.\n\n### Windows (installer)\n\nDownload `mytoken-<version>-windows-amd64-setup.exe` (or `-arm64-`) and run it. The installer is unsigned, so SmartScreen asks\nfor *More info* → *Run anyway* the first time. It installs `mytoken.exe`, a Start Menu entry and the\nuninstaller.\n\n### Linux (install script)\n\n```sh\nv=0.5.2 arch=amd64   # or arm64\ncurl -fLO https://github.com/zzstar101/mytoken/releases/download/v$v/mytoken-$v-linux-$arch.tar.gz\ncurl -fLO https://github.com/zzstar101/mytoken/releases/download/v$v/install.sh\nsh install.sh mytoken-$v-linux-$arch.tar.gz\n```\n\nInstalls per user, without root: the app in `~/.local/mytoken.app`, the `mytoken` command in\n`~/.local/bin` and an entry in the applications menu. `sh install.sh --uninstall` removes it and\nkeeps your data.\n\n### Linux (Debian package)\n\n```sh\nsudo apt install ./mytoken_<version>_amd64.deb\n```\n\nInstalls `/opt/mytoken`, the `/usr/bin/mytoken` command and a desktop entry. It depends on GTK 3,\nWebKitGTK 4.1 and libayatana-appindicator3 (the tray icon).\n\n### With the Go toolchain\n\n```sh\ngo install github.com/zzstar101/mytoken@latest\n```\n\nBuilds the same binary the bundles carry, including the CLI, into `$(go env GOPATH)/bin/mytoken`.\n\n## Supported tools\n\nMyToken!!!!! reads the logs each tool already keeps. Nothing is written back: the readers are\nread-only and store only numbers plus a session title (the first 60 characters of the first user\nmessage). A dash in the quota column means the tool has no plan quota MyToken can read — its usage\nstill counts toward spend.\n\n| Tool | ID | Plan quota |\n| --- | --- | --- |\n| Claude Code | `claude-code` | Claude |\n| Codex CLI | `codex` | ChatGPT |\n| DSH — DeepSeek Harness | `dsh` | DeepSeek balance |\n| pi / OMP / OMO-senpi | `pi` | — |\n| Gemini CLI | `gemini` | — |\n| opencode | `opencode` | — |\n| Crush | `crush` | — |\n| Cline | `cline` | — |\n| Roo Code | `roo` | — |\n| Kilo Code | `kilo` | — |\n| Claude Desktop | `claude-desktop` | — |\n| WorkBuddy | `workbuddy` | WorkBuddy |\n| CodeBuddy | `codebuddy` | — |\n| Hermes | `hermes` | — |\n| Qwen Code | `qwen` | — |\n| Kimi / Kimi Code | `kimi` | — |\n| OpenClaude | `openclaude` | — |\n| Grok | `grok` | — |\n| OpenClaw | `openclaw` | — |\n| Droid | `droid` | — |\n| Goose | `goose` | — |\n| Forge | `forge` | — |\n| Amp | `amp` | — |\n| Kiro | `kiro` | — |\n| Zed | `zed` | — |\n| Antigravity | `antigravity` | — |\n| Codebuff | `codebuff` | — |\n| Mux | `mux` | — |\n| ZCode | `zcode` | — |\n| MiniMax Code | `minimax-code` | — |\n| MiMo Code | `mimo-code` | — |\n| Step Code | `step-code` | — |\n\nCursor, Trae, GitHub Copilot, GLM and Qoder are quota sources without a session-log reader: their\nlocal formats either report no usable tokens (Cursor's per-message `tokenCount` is always zero,\nQoder carries credits rather than tokens) or are encrypted (Trae CN). See\n[Plan quotas](#plan-quotas).\n\n<details>\n<summary>Where the logs live</summary>\n\n| Tool | ID | Where the logs live |\n| --- | --- | --- |\n| Claude Code | `claude-code` | `~/.claude/projects/**/*.jsonl` (`$CLAUDE_CONFIG_DIR/projects`), plus `~/.config/claude/projects` when it exists |\n| Codex CLI | `codex` | `$CODEX_HOME/sessions` and `$CODEX_HOME/archived_sessions` (`~/.codex` by default) |\n| DSH — DeepSeek Harness | `dsh` | `$DSH_HOME/sessions` (`~/.dsh/sessions` by default) |\n| pi / OMP / OMO-senpi | `pi` | `$PI_HOME/sessions` when set; otherwise `~/.pi/agent/sessions` plus detected OMP and OMO/senpi agent roots |\n| Gemini CLI | `gemini` | `$GEMINI_CLI_HOME/tmp` (`~/.gemini/tmp` by default) |\n| opencode | `opencode` | `$OPENCODE_DATA_HOME`, else `$XDG_DATA_HOME/opencode`, else `~/.local/share/opencode` |\n| Crush | `crush` | `$CRUSH_GLOBAL_DATA`, else `$XDG_DATA_HOME/crush`, else `~/.local/share/crush` |\n| Cline | `cline` | `…/globalStorage/saoudrizwan.claude-dev/tasks`, plus `~/.cline/data/tasks` and `~/.cline/data/sessions` |\n| Roo Code | `roo` | `…/globalStorage/rooveterinaryinc.roo-cline/tasks` |\n| Kilo Code | `kilo` | `…/globalStorage/kilocode.kilo-code/tasks` |\n| Claude Desktop | `claude-desktop` | `…/Claude/local-agent-mode-sessions` and its `Claude-3p` sibling (macOS: `~/Library/Application Support`, Windows: `%APPDATA%`), plus the Cowork usage ledger |\n| WorkBuddy | `workbuddy` | `$WORKBUDDY_HOME/projects` (`~/.workbuddy/projects` by default) |\n| CodeBuddy | `codebuddy` | `$CODEBUDDY_HOME/projects` (`~/.codebuddy/projects` by default) |\n| Hermes | `hermes` | `$HERMES_HOME` (`~/.hermes` by default), SQLite |\n| Qwen Code | `qwen` | `$QWEN_DATA_DIR/projects` (`~/.qwen/projects` by default) |\n| Kimi / Kimi Code | `kimi` | Legacy `$KIMI_SHARE_DIR/sessions` (`~/.kimi/sessions`) plus `$KIMI_CODE_HOME/sessions` (`~/.kimi-code/sessions`) |\n| OpenClaude | `openclaude` | `$CODEBURN_OPENCLAUDE_DIR/projects`, else `~/.openclaude/projects` |\n| Grok | `grok` | `$GROK_HOME` (`~/.grok` by default) |\n| OpenClaw | `openclaw` | `~/.openclaw/agents`, plus the `~/.moltbot`, `~/.moldbot` and `~/.clawdbot` spellings |\n| Droid | `droid` | `$FACTORY_DIR` (`~/.factory` by default) |\n| Goose | `goose` | `$GOOSE_PATH_ROOT/…`, else `~/.local/share/goose/sessions` (Windows: `%APPDATA%\\Block\\goose\\sessions`), SQLite |\n| Forge | `forge` | `~/.forge` by default, SQLite |\n| Amp | `amp` | `$AMP_DATA_DIR` (comma-separated), else `~/.local/share/amp` |\n| Kiro | `kiro` | `$KIRO_HOME` (`~/.kiro` by default), plus the platform Kiro `globalStorage` agent directory |\n| Zed | `zed` | `…/Zed/threads/threads.db` (macOS: `~/Library/Application Support`, Windows: `%LOCALAPPDATA%`, Linux: `~/.local/share/zed`), SQLite |\n| Antigravity | `antigravity` | `$GEMINI_CLI_HOME/antigravity{,-cli,-ide}/conversations` and the matching `implicit` dirs (`~/.gemini` by default), only `*.db` |\n| Codebuff | `codebuff` | `$CODEBUFF_DATA_DIR`, else `~/.config/manicode`, `~/.config/manicode-dev` and `~/.config/manicode-staging` |\n| Mux | `mux` | `$CODEBURN_MUX_DIR` or `$MUX_ROOT`, else `~/.mux`, `~/.mux-dev` and `~/.cmux` |\n| ZCode | `zcode` | `$MYTOKEN_ZCODE_DIRS`, else `~/.zcode/cli/db/db.sqlite`, query-only SQLite |\n| MiniMax Code | `minimax-code` | `$MINIMAX_DATA_DIR` / `$MAVIS_DATA_DIR`, else `~/.minimax/v2/sqlite/runtime-state.sqlite` (legacy `~/.mavis`) |\n| MiMo Code | `mimo-code` | `$MIMOCODE_HOME/data`; otherwise `$XDG_DATA_HOME/mimocode` or `~/.local/share/mimocode` on every OS, query-only SQLite |\n| Step Code | `step-code` | `$STEP_CODING_AGENT_SESSION_DIR`, `$STEP_CODING_AGENT_DIR/sessions`, else `~/.stepcode/agent/sessions` |\n\nFor the VS Code family extensions, `…/globalStorage` is resolved per platform and per editor —\neditors: VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, Trae; platforms:\n`~/Library/Application Support/<editor>/User/globalStorage` on macOS,\n`~/.config/<editor>/User/globalStorage` (or `$XDG_CONFIG_HOME/…`) on Linux, and\n`%APPDATA%\\<editor>\\User\\globalStorage` on Windows.\n\nEvery reader can be pointed somewhere else for non-default installs, containers and archived logs:\n\n| Variable | Effect |\n| --- | --- |\n| `MYTOKEN_HOME` | Where the index lives (all platforms) |\n| `CLAUDE_CONFIG_DIR` | Claude Code config dir instead of `~/.claude` |\n| `CODEX_HOME` | Codex data dir instead of `~/.codex` |\n| `DSH_HOME` | DSH data dir instead of `~/.dsh` |\n| `PI_HOME`, `MYTOKEN_PI_DIRS` | pi data dir, or explicit pi-compatible session roots (path list) |\n| `PI_CODING_AGENT_DIR`, `OMP_PROFILE`, `PI_PROFILE`, `PI_CONFIG_DIR` | OMP agent/profile roots reused by the `pi` reader |\n| `OMO_CODING_AGENT_DIR`, `SENPI_CODING_AGENT_DIR` | OMO/senpi agent roots reused by the `pi` reader |\n| `GEMINI_CLI_HOME`, `MYTOKEN_GEMINI_DIRS` | Gemini CLI data dir, or explicit dirs (path list) |\n| `OPENCODE_DATA_HOME`, `MYTOKEN_OPENCODE_DIRS` | opencode data dir, or explicit dirs (path list) |\n| `CRUSH_GLOBAL_DATA`, `MYTOKEN_CRUSH_DIRS` | Crush data dir, or explicit dirs (path list) |\n| `CLINE_DIR`, `CLINE_DATA_DIR`, `CLINE_SESSION_DATA_DIR` | Cline data dirs |\n| `MYTOKEN_CLINE_DIRS`, `MYTOKEN_ROO_DIRS`, `MYTOKEN_KILO_DIRS` | Explicit Cline / Roo / Kilo dirs (path list) |\n| `MYTOKEN_CLAUDEDESKTOP_DIRS` | Explicit Claude Desktop session dirs (path list) |\n| `WORKBUDDY_HOME`, `CODEBUDDY_HOME` | WorkBuddy / CodeBuddy home dir |\n| `HERMES_HOME` | Hermes home dir instead of `~/.hermes` |\n| `QWEN_DATA_DIR`, `MYTOKEN_QWEN_DIRS` | Qwen Code data dir, or explicit dirs (path list) |\n| `KIMI_SHARE_DIR`, `KIMI_CODE_HOME`, `MYTOKEN_KIMI_DIRS` | Kimi / Kimi Code data dirs, or explicit dirs (path list) |\n| `CODEBURN_OPENCLAUDE_DIR`, `MYTOKEN_OPENCLAUDE_DIRS` | OpenClaude data dir, or explicit dirs (path list) |\n| `GROK_HOME`, `MYTOKEN_GROK_DIRS` | Grok home dir, or explicit dirs (path list) |\n| `MYTOKEN_OPENCLAW_DIRS` | Explicit OpenClaw agent dirs (path list) |\n| `FACTORY_DIR`, `MYTOKEN_DROID_DIRS` | Droid home dir, or explicit dirs (path list) |\n| `GOOSE_PATH_ROOT`, `MYTOKEN_GOOSE_DIRS` | Goose data root, or explicit dirs (path list) |\n| `MYTOKEN_FORGE_DIRS` | Explicit Forge dirs (path list) |\n| `AMP_DATA_DIR`, `MYTOKEN_AMP_DIRS` | Amp data dirs (comma-separated), or explicit dirs (path list) |\n| `KIRO_HOME`, `MYTOKEN_KIRO_DIRS` | Kiro home dir, or explicit dirs (path list) |\n| `MYTOKEN_ZED_DIRS` | Explicit Zed threads dirs (path list) |\n| `MYTOKEN_ANTIGRAVITY_DIRS` | Explicit Antigravity conversation dirs (path list) |\n| `CODEBUFF_DATA_DIR`, `MYTOKEN_CODEBUFF_DIRS` | Codebuff data dir, or explicit dirs (path list) |\n| `CODEBURN_MUX_DIR`, `MUX_ROOT`, `MYTOKEN_MUX_DIRS` | Mux data dir, or explicit dirs (path list) |\n| `MYTOKEN_ZCODE_DIRS` | Explicit ZCode database files or containing dirs (path list) |\n| `MINIMAX_DATA_DIR`, `MAVIS_DATA_DIR`, `MYTOKEN_MINIMAX_DIRS` | MiniMax Code data root, legacy root, or explicit roots (path list) |\n| `MIMOCODE_HOME`, `MIMOCODE_DB`, `MYTOKEN_MIMO_CODE_DIRS` | MiMo Code data root, exact database, or explicit roots (path list) |\n| `STEP_CODING_AGENT_SESSION_DIR`, `STEP_CODING_AGENT_DIR`, `MYTOKEN_STEP_CODE_DIRS` | Step Code session root, agent root, or explicit roots (path list) |\n\n</details>\n\nWhich readers have been checked against real logs, and which are conformance-only, is tracked in\n[Harness coverage status](docs/ARCHITECTURE.md#harness-coverage-status).\n\n## Plan quotas\n\nPlan quota is the one thing MyToken fetches from the network, and it always asks the provider's own\nserver with the login that tool already stored on disk. It never refreshes, rewrites or copies that\nlogin, and it never derives a quota from local usage.\n\n| Source | What you get |\n| --- | --- |\n| Codex | ChatGPT plan usage windows, from the Codex sign-in |\n| Claude | Claude plan usage windows, from the Claude Code sign-in |\n| Cursor | Cursor plan usage, from the Cursor app login |\n| GitHub Copilot | Copilot usage, from the Copilot sign-in |\n| GLM | Z.ai / BigModel Coding Plan limits, from `Z_AI_API_KEY` or `BIGMODEL_API_KEY` |\n| Trae (CN / Global) | Trae plan usage, from the app login |\n| WorkBuddy | WorkBuddy plan usage, from the app login |\n| Qoder | Qoder plan usage, from the app login |\n| DeepSeek | API account balance, from the DeepSeek Harness credential or `DEEPSEEK_API_KEY` |\n\nA quota card only appears for a provider whose credential MyToken finds. Percentage windows show\nused share and reset time; credit balances show what remains, the daily burn and the runway in days.\nWhen a fetch fails the last good snapshot stays visible and the next attempt backs off; no local\nnumber is substituted.\n\n## Pricing\n\n- Prices come from [models.dev](https://models.dev), with LiteLLM's\n  [`model_prices_and_context_window.json`](https://github.com/BerriAI/litellm) as the fallback and a\n  bundled offline snapshot for the first run. The table is cached on disk for 24 hours and the app\n  works entirely offline with the cached copy.\n- Costs are **API-equivalent**: what the same tokens would cost at official list price. Each of the\n  five token classes is priced separately; reasoning tokens fall back to the output rate.\n- **Custom prices and mappings.** When a plan, gateway or negotiated rate differs, set USD prices\n  per million tokens (input, output, cache read, cache write) for a model in *Settings → Prices*.\n  Model names your own config invented can be mapped to the real model and an optional provider, so\n  they are priced and merge into the rankings. There are no provider multipliers or inferred\n  discounts.\n- The 1-hour part of a cache write costs twice the input rate; the rest costs the catalog's\n  cache-write price, or 1.25× input when the catalog has none.\n- A cost recorded in the log itself always wins over the computed one, and requests that no price\n  can be found for are reported as *unpriced* instead of silently costing nothing.\n- When a log does not name the account or gateway, the provider is resolved from the log itself,\n  then cc-switch's read-only request log, then the base URL recorded in the tool's config at the\n  time of the request, then the model name — and your own rules win.\n\n## Privacy\n\n- **Local only.** The index, the price cache and the settings never leave your machine. There is no\n  telemetry, no analytics, no crash reporting, no account and no sync.\n- **The complete network list:** the price table (models.dev, falling back to LiteLLM), a daily\n  update check against github.com on builds that ship the desktop updater (never the CLI), and\n  plan-quota fetches against the provider's own service when that tool's credential is already on\n  disk. Nothing else is contacted.\n- **Read-only readers.** Tool logs are opened for reading; the index is a separate SQLite file\n  that you can delete at any time to start over.\n- **No conversation content.** Only numbers and metadata are stored. The single exception is the\n  session title: the first 60 characters of the first user message, so the session list is readable.\n\n| Platform | Index directory |\n| --- | --- |\n| macOS | `~/Library/Application Support/MyToken` |\n| Windows | `%APPDATA%\\MyToken` |\n| Linux | `$XDG_DATA_HOME/mytoken` (usually `~/.local/share/mytoken`) |\n\nThe database is `mytoken.db` inside it. Set `MYTOKEN_HOME` to keep it elsewhere (handy for trying\nthe app against a scratch index); delete the directory to reset.\n\n## Command line\n\nThe app binary is also the CLI. A bare `mytoken` in a terminal prints the read-only cost summary;\nfrom Finder, Explorer or a launcher it is the app, and `mytoken gui` always opens the window (the\nlogin item uses `--hidden`). The full reference is in [docs/CLI.md](docs/CLI.md).\n\n```sh\nmytoken                                        # today and this month, API-equivalent cost\nmytoken daily                                  # one row per day, last 30 days\nmytoken daily --days 7 --json                  # scripting\nmytoken quota                                  # plan quota fetched from the providers' servers\nmytoken scan                                   # re-index now\nmytoken statusline                             # one-line status for a shell prompt\nmytoken doctor                                 # check index, sources and schema, read-only\nmytoken version\n```\n\n`summary`, `daily`, `quota`, `statusline` and `doctor` open the index read-only: they never migrate,\nreprice or write to it. Run `mytoken scan` once after an upgrade to migrate and reprice the index.\n\n## Contributing\n\nBug fixes, new harnesses, new quota sources and translations are welcome as a pull request. For a\nnew feature or a UI change, open an issue first. [CONTRIBUTING.md](CONTRIBUTING.md) covers the\ndevelopment setup, tests, the conformance suite and the checklists for adding a harness or a quota\nprovider.\n\n## Credits\n\n- [tokscale](https://github.com/junhoyeo/tokscale) documented many of the parsing rules MyToken\n  follows; no code was copied.\n- [codeburn](https://github.com/nerv-builds/codeburn) is the source of several readers (Qwen, Kimi,\n  OpenClaude, Claude Desktop, Grok, OpenClaw, Droid, Goose, Forge) — see\n  [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).\n- [MyGo](https://github.com/egoist/mygo) is the native UI package.\n- [models.dev](https://models.dev) and [LiteLLM](https://github.com/BerriAI/litellm) provide the\n  price tables.\n- [cc-switch](https://github.com/farion1231/cc-switch) defines the pricing import format and the\n  provider request log used by attribution.\n\n## Disclaimer\n\nMyToken!!!!! is an unofficial fan tribute to the band MyGO!!!!!. The name, palette and decorations\nare affectionate references; the project is not affiliated with or endorsed by the band or its\nrights holders, and contains no official artwork. All trademarks belong to their owners.\n\n## License\n\nMIT ? 2026 zzstar101. See [LICENSE](LICENSE).\n",
-      "commits": [
-        {
-          "sha": "34da684ab50fbb3e8786ba4a5953418502b163b7",
-          "message": "app: open the GUI when launched from Finder (check for a real terminal, not a character device) (0.5.3)",
-          "author": "zzstar101",
-          "date": "2026-10-19T17:48:37Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/34da684ab50fbb3e8786ba4a5953418502b163b7"
-        },
-        {
-          "sha": "9aa968dbab99292b0e453d3ccfa5578d04a1c0bc",
-          "message": "readme: rewrite with new hero and screenshots in English and Chinese",
-          "author": "zzstar101",
-          "date": "2026-10-19T17:37:22Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/9aa968dbab99292b0e453d3ccfa5578d04a1c0bc"
-        },
-        {
-          "sha": "0204be60c89db2005752b1db8bad6ce64c905e02",
-          "message": "gui: demo build for real-window screenshots; English singulars",
-          "author": "zzstar101",
-          "date": "2026-10-19T17:37:22Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/0204be60c89db2005752b1db8bad6ce64c905e02"
-        },
-        {
-          "sha": "16109a1d502d0a1f04d8d2b11f4fbcf5f261ee0c",
-          "message": "docs: ARCHITECTURE, CONTRIBUTING and AGENTS; drop research notes",
-          "author": "zzstar101",
-          "date": "2026-10-19T17:37:22Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/16109a1d502d0a1f04d8d2b11f4fbcf5f261ee0c"
-        },
-        {
-          "sha": "a482b94fab4259a24ed9298fa14663fe87570467",
-          "message": "quota: one snapshot decoder (fetched time kept, non-api cache rows skipped and pruned), balances printed as amounts, shared PlanLabel",
-          "author": "zzstar101",
-          "date": "2026-10-19T16:55:41Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/a482b94fab4259a24ed9298fa14663fe87570467"
-        },
-        {
-          "sha": "c353e81e7c644bfee144d0929eb2b54f3e1c82ca",
-          "message": "quota: always fetch from the provider (Codex via wham/usage), DeepSeek balance; gui: quota tiles fixed, sign-in notice, orb kept with softer highlight, TPS on running sessions",
-          "author": "zzstar101",
-          "date": "2026-10-19T16:42:06Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/c353e81e7c644bfee144d0929eb2b54f3e1c82ca"
-        },
-        {
-          "sha": "b332ec3d8e700c365f1f17be16b5bd3ef2864f56",
-          "message": "gui: token usage card above spend, calmer running card (ripple mark + request beats), live markers in sessions, dial labels outside, sources list only found tools + install others, new tool icons; language follows system again; breathing heatmap; wide screens; tokens include cache reads (0.5.2)",
-          "author": "zzstar101",
-          "date": "2026-10-19T15:59:42Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/b332ec3d8e700c365f1f17be16b5bd3ef2864f56"
-        },
-        {
-          "sha": "167751ca727cba99ecfcefcbb57a2d9ab7084c50",
-          "message": "0.5.1: HTTP clients use the OS proxy (macOS scutil, Windows Internet Settings; env vars still win); changelog for the update fixes",
-          "author": "zzstar101",
-          "date": "2026-10-19T15:13:24Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/167751ca727cba99ecfcefcbb57a2d9ab7084c50"
-        },
-        {
-          "sha": "af740f9a33b1b1993e8770d9800461c05ed118a1",
-          "message": "updates: bring back Check for Updates (settings + menu) and the automatic-check switch lost in 0.5.0; releases also publish update-darwin-arm64/amd64.json pointing at the universal update, so single-arch Mac builds find it",
-          "author": "zzstar101",
-          "date": "2026-10-19T14:39:39Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/af740f9a33b1b1993e8770d9800461c05ed118a1"
-        },
-        {
-          "sha": "8c3c3c7b93bb107019385feef3bdee6aecd28a1e",
-          "message": "test: Windows CI �� set USERPROFILE with HOME in minimax/stepcode root tests; skip Unix-only XDG redirect (Oh My Pi gates it to linux/darwin) and chmod-unreadable WAL on Windows",
-          "author": "zzstar101",
-          "date": "2026-10-19T14:09:10Z",
-          "url": "https://github.com/xiaomai1011/mytoken/commit/8c3c3c7b93bb107019385feef3bdee6aecd28a1e"
-        }
-      ],
-      "releases": [],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        10,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "id": 1437503588,
-      "name": "seekdb-amd-600072",
-      "fullName": "xiaomai1011/seekdb-amd-600072",
-      "description": "The AI-Native Search Database. Best for agent storage, it unifies vector, text, structured, and semi-structured data into a single engine. This all-in-one database makes agents smarter, easier to run, and more stable.",
-      "url": "https://github.com/xiaomai1011/seekdb-amd-600072",
-      "homepage": "https://seekdb.ai",
-      "language": "",
-      "languages": {
-        "C++": 91732090,
-        "C": 2816846,
-        "PLpgSQL": 1528786,
-        "Python": 1114232,
-        "Rust": 670366,
-        "Yacc": 633507,
-        "Starlark": 611997,
-        "JavaScript": 102616,
-        "Shell": 87262,
-        "Lex": 86600,
-        "Swift": 46785,
-        "BitBake": 24618,
-        "PLSQL": 20032,
-        "GDB": 16922,
-        "Perl": 11417,
-        "Smarty": 10429,
-        "HTML": 10254,
-        "CSS": 7536,
-        "NASL": 1159,
-        "Pascal": 490,
-        "Dockerfile": 417,
-        "Tape": 367
-      },
-      "topics": [],
-      "tags": [
-        "Fork",
-        "数据库",
-        "AI"
-      ],
-      "stars": 0,
-      "forks": 0,
-      "openIssues": 0,
-      "sizeKB": 296222,
-      "license": "Apache-2.0",
-      "defaultBranch": "master",
-      "private": false,
-      "fork": true,
-      "archived": false,
-      "createdAt": "2026-10-28T18:52:30Z",
-      "updatedAt": "2026-10-28T18:52:30Z",
-      "pushedAt": "2026-10-28T18:52:39Z",
-      "stage": "paused",
-      "notes": "AMD 活动用 fork（600072），上游 OceanBase seekdb；保留作为评测环境参考，不主动维护。",
-      "nextStep": "记录 AMD 环境复现步骤与结论，方便下次直接复用。",
-      "pinned": false,
-      "readme": "<div align=\"center\">\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://mdn.alipayobjects.com/huamei_ytl0i7/afts/img/A*pKqtRILxGioAAAAAQLAAAAgAejCYAQ/original\" width=\"420\">\n  <source media=\"(prefers-color-scheme: light)\" srcset=\"https://mdn.alipayobjects.com/huamei_ytl0i7/afts/img/A*6BO4Q6D78GQAAAAAQFAAAAgAejCYAQ/original\" width=\"420\">\n  <img alt=\"seekdb logo\" src=\"images/logo.svg\" width=\"420\">\n</picture>\n\n# **Write. Search. Fork. The State Store for AI Agents.**\n\n<p>\n    <a href=\"https://github.com/oceanbase/seekdb/stargazers\">\n        <img alt=\"GitHub Stars\" src=\"https://img.shields.io/github/stars/oceanbase/seekdb?style=flat-square&logo=github&color=yellow\" />\n    </a>\n    <a href=\"https://github.com/oceanbase/seekdb/releases\">\n        <img alt=\"Latest Release\" src=\"https://img.shields.io/github/v/release/oceanbase/seekdb?style=flat-square&color=blue\" />\n    </a>\n    <a href=\"https://github.com/oceanbase/seekdb/commits\">\n        <img alt=\"Commit Activity\" src=\"https://img.shields.io/github/commit-activity/m/oceanbase/seekdb?style=flat-square&color=green\" />\n    </a>\n    <a href=\"https://github.com/oceanbase/seekdb/graphs/contributors\">\n        <img alt=\"Contributors\" src=\"https://img.shields.io/github/contributors/oceanbase/seekdb?style=flat-square&color=orange\" />\n    </a>\n    <a href=\"https://github.com/oceanbase/seekdb/issues\">\n        <img alt=\"Issues\" src=\"https://img.shields.io/github/issues/oceanbase/seekdb?style=flat-square\" />\n    </a>\n    <a href=\"https://github.com/oceanbase/seekdb/blob/HEAD/LICENSE\">\n        <img alt=\"License\" src=\"https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square\" />\n    </a>\n    <a href=\"https://pepy.tech/projects/pyseekdb\">\n        <img alt=\"Downloads\" src=\"https://static.pepy.tech/badge/pyseekdb\" />\n    </a>\n    <a href=\"https://discord.gg/74cF8vbNEs\">\n        <img alt=\"Join Discord\" src=\"https://img.shields.io/badge/Discord-Join%20Chat-5865F2?logo=discord&style=flat-square\" />\n    </a>\n    <a href=\"https://docs.seekdb.ai/\">\n        <img alt=\"Documentation\" src=\"https://img.shields.io/badge/Docs-seekdb.ai-4285F4?style=flat-square&logo=read-the-docs&logoColor=white\" />\n    </a>\n    <a href=\"https://deepwiki.com/oceanbase/seekdb\">\n        <img alt=\"Ask DeepWiki\" src=\"https://deepwiki.com/badge.svg\" />\n    </a>\n    <a href=\"https://www.linkedin.com/company/oceanbase\" target=\"_blank\" rel=\"noopener noreferrer\">\n        <img src=\"https://custom-icon-badges.demolab.com/badge/LinkedIn-0A66C2?logo=linkedin-white&logoColor=fff\" alt=\"follow on LinkedIn\">\n    </a>\n    <a href=\"https://www.youtube.com/@OceanBaseDB\">\n        <img alt=\"YouTube\" src=\"https://img.shields.io/badge/YouTube-red?logo=youtube\">\n    </a>\n</p>\n\nMySQL-compatible · Embedded or Server · Hybrid Vector + Full-text Search · COW Sandbox\n\n? 1,523 QPS streaming write+search (10× Milvus, 3× Elasticsearch)<br>\n?? FORK/MERGE sandboxes for safe agent exploration<br>\n?? Vector + full-text + scalar in one SQL query<br>\n?? Full ACID, MySQL protocol, works with LangChain/LlamaIndex/Dify\n\n**English** | [中文版](README_CN.md) | [日本語](README_JP.md)\n\n[30-Second Try](#30-second-try) · [Quick Start](#quick-start) · [Embedded SDKs](#embedded-sdks) · [Why seekdb](#why-seekdb-for-agents) · [Ecosystem](#ecosystem--integrations) · [Contributing](#development)\n\n<sub>If you find seekdb useful, consider giving it a <a href=\"https://github.com/oceanbase/seekdb/stargazers\">star</a> — it helps others discover the project.</sub>\n\n---\n\n</div>\n\n## ? Performance at a Glance\n\n<div align=\"center\">\n  <img src=\"images/benchmark.svg\" alt=\"seekdb benchmark: 10.7× the QPS of Milvus, 3.2× of Elasticsearch\" width=\"720\" />\n</div>\n\n> ?? [Read the launch blog →](docs/blog/launch_blog_en.md) · ?? [Reproduce the benchmark →](https://github.com/oceanbase/vdb-streambench)\n\n---\n\n<a id=\"30-second-try\"></a>\n\n## ?? 30-Second Try\n\n<div align=\"center\">\n  <img src=\"images/demo.gif\" alt=\"seekdb 30-second demo\" width=\"720\" />\n</div>\n\n```bash\npip install -U pyseekdb   # pyseekdb is the Python SDK for seekdb\n```\n\n> ?? [View demo.py source →](images/demo.py)\n\nNo manual server deployment, schema definition, or embedding setup for this Python demo. [Run a local database with Python, JavaScript, or Go →](#embedded-sdks)\n\n---\n\n<a id=\"why-seekdb-for-agents\"></a>\n\n## ? Why seekdb for Agents?\n\n### ?? Streaming Write + Concurrent Search, Without the P99 Spike\n\nAgent workloads are continuous write + millisecond-later read. seekdb's\n**async index pipeline (Change Stream)** decouples DML from index build,\nand its **two-level HNSW** (incremental + snapshot) makes newly-written\nvectors immediately searchable.\n\n<div align=\"center\">\n  <img src=\"images/architecture.svg\" alt=\"seekdb async index pipeline architecture\" width=\"720\" />\n</div>\n\nThe write path commits and returns *without waiting* on index construction.\nThe Change Stream pipeline consumes the redo log asynchronously and updates\nthe delta HNSW. Queries hit both delta and snapshot indexes with fine-grained\nread locks — **this is why P99 stays flat under concurrency.**\n\n> **The result: 1,523 QPS with 21.7 ms concurrent P99 — 10.7× the QPS of\n> Milvus, and P99 jitter of just 1.1× when concurrency rises (vs ~10×\n> for ES / Milvus on the same workload).**\n\n<sub>Source: [`src/observer/change_stream/`](src/observer/change_stream/) · [`src/observer/vector_index/`](src/observer/vector_index/)</sub>\n\n### ?? Copy-on-Write Sandboxes for Agent Exploration\n\n`FORK DATABASE` snapshots an entire database in seconds — no data copy.\nAgents experiment freely (write, query, even break tables); then `MERGE TABLE`\ncommits the work back, or `DROP DATABASE` discards it. Kernel-level COW,\nnot application-layer save/restore.\n\n```sql\n-- Snapshot in seconds, no data copy\nFORK DATABASE agent_state TO agent_sandbox_42;\n\n-- Agent reads/writes freely on the sandbox...\nUSE agent_sandbox_42;\nINSERT INTO memory (session_id, embedding, content) VALUES (...);\n\n-- Accept the work back to mainline (strategies: FAIL / THEIRS / OURS)\nMERGE TABLE agent_sandbox_42.memory INTO agent_state.memory STRATEGY THEIRS;\n-- ...or throw it away:\nDROP DATABASE agent_sandbox_42;\n```\n\n<sub>Source: [`tools/deploy/mysql_test/test_suite/fork_table/`](tools/deploy/mysql_test/test_suite/fork_table/)</sub>\n\n### ?? Hybrid Search in a Single SQL\n\nVector + full-text + scalar filter pushed into one execution plan.\nNo N+1 client-side merging, no glue code to combine results.\n\n```sql\nSELECT id, title, l2_distance(emb, '[0.12,0.34,...]') AS dist\nFROM docs\nWHERE MATCH(content) AGAINST('quarterly report')\n  AND author_id = 42\n  AND created_at > '2026-01-01'\nORDER BY dist APPROXIMATE LIMIT 10;\n```\n\n### ?? MySQL-Compatible, ACID, Embeddable\n\nBuilt on the proven OceanBase SQL engine. Works as an embedded library,\na single-node server, or in the OceanBase distributed cluster. Full ACID,\nreal-time writes, and the entire MySQL ecosystem out of the box.\n\n---\n\n<a id=\"quick-start\"></a>\n\n## ?? Quick Start\n\n<a id=\"embedded-sdks\"></a>\n\n### Embedded use\n\nUse a local seekdb database from Python, Node.js, or Go without deploying a database service yourself. Data is stored in a local directory and remains available when you reopen it.\n\n<details open>\n<summary><b>?? Python</b></summary>\n\nUse [pylibseekdb](https://pypi.org/project/pylibseekdb/) to start a local seekdb database, then execute SQL with PyMySQL. Requires Python 3.11 or newer.\n\n```bash\npython3 -m pip install -U pylibseekdb pymysql\n```\n\nSave the following as `example.py`. It gets the connection arguments from `connection_options()` and passes them to PyMySQL. The context managers close the cursor and SQL connection before releasing the runtime handle:\n\n```python\nfrom contextlib import closing\n\nimport pylibseekdb\nimport pymysql\n\nwith closing(pylibseekdb.open(\"./seekdb.db\")) as db:\n    options = db.connection_options()\n    with pymysql.connect(\n        database=\"test\",\n        autocommit=True,\n        cursorclass=pymysql.cursors.DictCursor,\n        **options,\n    ) as connection:\n        with connection.cursor() as cursor:\n            cursor.execute(\"SELECT 1 AS value\")\n            print(cursor.fetchall())\n```\n\nRun it; the result is `[{'value': 1}]`:\n\n```bash\npython3 example.py\n```\n\n[Full usage guide](https://github.com/oceanbase/seekdb-bindings/blob/main/python/README.md) · [Supported platforms and requirements](https://pypi.org/project/pylibseekdb/#requirements)\n\nFor a higher-level Collection API with text embedding and hybrid search, see [pyseekdb](https://github.com/oceanbase/pyseekdb).\n\n</details>\n\n<details open>\n<summary><b>?? JavaScript / TypeScript (Node.js)</b></summary>\n\nUse [@oceanbase/seekdb-node](https://www.npmjs.com/package/@oceanbase/seekdb-node) to start a local seekdb database, then execute SQL with `mysql2`. Requires Node.js 22 or newer and supports both JavaScript and TypeScript.\n\n```bash\nnpm install @oceanbase/seekdb-node mysql2\n```\n\nKeep npm optional dependencies enabled so npm installs the matching native runtime. The binding manages a separate local seekdb process; close SQL connections before releasing its runtime handle.\n\nSave the following as `example.mjs` (ES modules; TypeScript declarations are also included):\n\n```javascript\nimport { seekdb } from \"@oceanbase/seekdb-node\";\nimport mysql from \"mysql2/promise\";\n\nconst db = await seekdb.open(\"./seekdb.db\");\nlet connection;\ntry {\n  const endpoint = db.connectionOptions();\n  const location = endpoint.transport === \"tcp\"\n    ? { host: endpoint.host, port: endpoint.port }\n    : { socketPath: endpoint.transport === \"unix_socket\"\n        ? endpoint.unixSocket : endpoint.namedPipe };\n  connection = await mysql.createConnection({\n    ...location,\n    user: endpoint.user,\n    password: \"\",\n    database: \"test\",\n  });\n  const [rows] = await connection.query(\"SELECT 1 AS value\");\n  console.log(rows);\n} finally {\n  try {\n    if (connection) await connection.end();\n  } finally {\n    db.close();\n  }\n}\n```\n\nRun it; the result is `[ { value: 1 } ]`:\n\n```bash\nnode example.mjs\n```\n\n[Full usage guide and supported platforms](https://www.npmjs.com/package/@oceanbase/seekdb-node)\n\nFor a higher-level JavaScript Collection API, see [seekdb-js](https://github.com/oceanbase/seekdb-js).\n\n</details>\n\n<details open>\n<summary><b>?? Go</b></summary>\n\nUse [seekdb-go](https://github.com/oceanbase/seekdb-go) to start a local seekdb database, then execute SQL with `go-sql-driver/mysql`. This example requires Go 1.24 or newer, `CGO_ENABLED=1`, and a C compiler.\n\n```bash\nmkdir seekdb-go-example\ncd seekdb-go-example\ngo mod init example.com/seekdb-demo\n```\n\nSave the following as `main.go`. It uses the endpoint returned by `ConnectionOptions` and closes the SQL connections before releasing the runtime handle:\n\n```go\npackage main\n\nimport (\n\t\"database/sql\"\n\t\"fmt\"\n\t\"log\"\n\t\"net\"\n\n\t\"github.com/go-sql-driver/mysql\"\n\tseekdb \"github.com/oceanbase/seekdb-go\"\n)\n\nfunc main() {\n\tif err := run(); err != nil {\n\t\tlog.Fatal(err)\n\t}\n}\n\nfunc run() error {\n\tdb, err := seekdb.Open(\"./seekdb.db\")\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer db.Close()\n\n\tendpoint, err := db.ConnectionOptions()\n\tif err != nil {\n\t\treturn err\n\t}\n\tcfg := mysql.NewConfig()\n\tcfg.User, cfg.DBName = endpoint.User, \"test\"\n\tswitch endpoint.Transport {\n\tcase \"unix_socket\":\n\t\tcfg.Net, cfg.Addr = \"unix\", endpoint.UnixSocket\n\tcase \"tcp\":\n\t\tcfg.Net, cfg.Addr = \"tcp\", net.JoinHostPort(endpoint.Host, fmt.Sprint(endpoint.Port))\n\tdefault:\n\t\treturn fmt.Errorf(\"unsupported transport %q\", endpoint.Transport)\n\t}\n\tconnection, err := sql.Open(\"mysql\", cfg.FormatDSN())\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer connection.Close()\n\n\tvar value int\n\tif err := connection.QueryRow(\"SELECT 1 AS value\").Scan(&value); err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(value)\n\treturn nil\n}\n```\n\nRun it; Go resolves the dependencies and downloads the native bundle for your current platform. The result is `1`:\n\n```bash\ngo run -mod=mod .\n```\n\nA regular `go get` for seekdb-go or `go mod tidy` may download bundles for all supported platforms.\n\n[Full usage guide](https://github.com/oceanbase/seekdb-go#install) · [Supported platforms and requirements](https://github.com/oceanbase/seekdb-go/blob/main/docs/support.md)\n\n</details>\n\nThese examples store data in `./seekdb.db` and can be rerun. The path is a database directory. Initializing a new directory can take longer than subsequent opens.\n\n### Server deployments\n\n<details open>\n<summary><b>?? Cloud (Zero Install)</b></summary>\n\nOne curl, a running database — no signup, no credit card.\n\n```bash\ncurl -X POST https://d0.seekdb.ai/api/v1/instances\n```\n\nFree for 7 days. [Learn more →](https://d0.seekdb.ai)\n\n</details>\n\n<details>\n<summary><b>?? Docker (Quick Testing)</b></summary>\n\n```bash\ndocker run -d \\\n  --name seekdb \\\n  -p 2881:2881 \\\n  -p 2886:2886 \\\n  -v ./data:/var/lib/oceanbase \\\n  oceanbase/seekdb:latest\n```\nPlease refer to the [document](https://github.com/oceanbase/docker-images/blob/main/seekdb/README.md) of this docker image for details.\n\n</details>\n\n<details>\n<summary><b>?? Binary (Standalone)</b></summary>\n\n```bash\n# Linux (one-line install, may need sudo)\ncurl -fsSL https://obportal.s3.ap-southeast-1.amazonaws.com/download-center/opensource/seekdb/seekdb_install.sh | bash\n\n# macOS (Homebrew)\nbrew tap oceanbase/seekdb\nbrew install seekdb\n```\n\nSee [deployment docs](https://docs.seekdb.ai/seekdb/deploy-by-systemd/) for DEB/RPM offline install and configuration details.\n\n</details>\n\n<a id=\"more-examples\"></a>\n\n### ?? More Examples\n\nStart with the runnable [Python, JavaScript, and Go examples](#embedded-sdks) above. The following application pattern assumes an existing agent implementation.\n\n<details>\n<summary><b>?? Agent Memory Pattern (continuous write + immediate retrieval)</b></summary>\n\nThe canonical agent loop: write an observation, retrieve relevant context\nmilliseconds later, repeat. seekdb's async index pipeline keeps both\nsides fast under sustained concurrency.\n\n```python\nimport pyseekdb\n\nclient = pyseekdb.Client(path=\"./agent_state.db\")\nmemory = client.get_or_create_collection(name=\"episodic\")\n\nfor step in agent.run():\n    # Persist the observation\n    memory.upsert(ids=[step.id], documents=[step.observation])\n\n    # Retrieve relevant context — milliseconds after the write,\n    # served by the incremental HNSW (no waiting on a background rebuild)\n    relevant = memory.query(query_texts=step.next_query, n_results=5)\n\n    agent.act(relevant)\n```\n\n</details>\n\n<details>\n<summary><b>??? SQL — Schema + Hybrid Search</b></summary>\n\n```sql\n-- Table with vector column, full-text index, and HNSW vector index\nCREATE TABLE articles (\n  id        INT PRIMARY KEY,\n  title     TEXT,\n  content   TEXT,\n  embedding VECTOR(384),\n  FULLTEXT INDEX idx_fts (content) WITH PARSER ik,\n  VECTOR   INDEX idx_vec (embedding) WITH (DISTANCE=l2, TYPE=hnsw, LIB=vsag)\n) ORGANIZATION = HEAP;\n\n-- Hybrid search: vector similarity + full-text match in one query\nSELECT id, title,\n       l2_distance(embedding, '[0.12, 0.34, ...]') AS dist\nFROM articles\nWHERE MATCH(content) AGAINST('quarterly report')\nORDER BY dist APPROXIMATE\nLIMIT 10;\n```\n\nPython developers can access this via SQLAlchemy or any MySQL driver.\n\n</details>\n\n\n## ?? Use Cases\n\n<details open>\n<summary><b>?? Agentic AI — Memory, Sandbox & State</b></summary>\n\nAgents need a state store that handles continuous memory writes,\nmillisecond-later retrieval, branching for exploration, and rollback when\nthings go wrong. seekdb is built for exactly this:\n\n- **Streaming-friendly storage** — write a memory, query it in the next ms\n- **COW sandboxes** — `FORK DATABASE` for safe experimentation, `MERGE` to accept, `DROP` to roll back\n- **Hybrid retrieval** — vector + full-text + relational in one SQL\n- **MySQL protocol** — works with LangChain, LlamaIndex, Dify out of the box\n\nPersonal assistants · Enterprise automation · Vertical agents · Agent platforms\n\n</details>\n\n<details>\n<summary><b>?? Other Use Cases</b></summary>\n\nseekdb's hybrid retrieval + multi-model engine also fits classic AI workloads:\n\n- **?? RAG & Knowledge Retrieval** — vector + full-text + scalar filters with multi-level access control. *Enterprise QA, customer support, industry insights, personal knowledge bases.*\n- **?? Semantic Search** — embedding-based search across text, images, and other modalities. *Product search, text-to-image, image-to-product.*\n- **?? AI-Assisted Coding** — semantic code search, multi-project isolation, time-travel queries for IDE plugins and code agents. *Local IDEs, web IDEs, design-to-web.*\n- **?? Enterprise Application Intelligence** — MySQL-compatible AI layer for legacy systems, with row/column hybrid storage. *Document intelligence, business insights, finance systems.*\n- **?? On-Device & Edge AI** — embedded / micro-server modes for resource-constrained devices. *In-vehicle systems, AI education, companion robots, healthcare devices.*\n\n</details>\n\n---\n\n<a id=\"ecosystem--integrations\"></a>\n\n## ?? Ecosystem & Integrations\n\n<div align=\"center\">\n\n<p>\n    <a href=\"https://github.com/langchain-ai/langchain/pulls?q=is%3Apr+is%3Aclosed+oceanbase\">\n        <img src=\"https://img.shields.io/badge/LangChain-?-00A67E?style=flat-square&logo=langchain\" alt=\"LangChain\" />\n    </a>\n    <a href=\"https://github.com/run-llama/llama_index/pulls?q=is%3Apr+is%3Aclosed+oceanbase\">\n        <img src=\"https://img.shields.io/badge/LlamaIndex-?-00A67E?style=flat-square&logo=llama\" alt=\"LlamaIndex\" />\n    </a>\n    <a href=\"https://github.com/langgenius/dify/pulls?q=is%3Apr+is%3Aclosed+oceanbase\">\n        <img src=\"https://img.shields.io/badge/Dify-?-00A67E?style=flat-square&logo=dify\" alt=\"Dify\" />\n    </a>\n    <a href=\"https://github.com/langchain-ai/langchain/pulls?q=is%3Apr+is%3Aclosed+oceanbase\">\n        <img src=\"https://img.shields.io/badge/LangGraph-?-00A67E?style=flat-square&logo=langgraph\" alt=\"LangGraph\" />\n    </a>\n    <a href=\"https://github.com/coze-dev/coze-studio/pulls?q=is%3Apr+oceanbase+is%3Aclosed\">\n        <img src=\"https://img.shields.io/badge/Coze-?-00A67E?style=flat-square&logo=coze\" alt=\"Coze\" />\n    </a>\n    <a href=\"https://huggingface.co\">\n        <img src=\"https://img.shields.io/badge/HuggingFace-?-00A67E?style=flat-square&logo=huggingface\" alt=\"HuggingFace\" />\n    </a>\n</p>\n\n<sub>+ Camel-AI · DB-GPT · FastGPT · Firecrawl · Spring-AI-Alibaba · Cloudflare Workers AI · Jina AI · Ragas · Instructor · Baseten — see [User Guide](https://docs.seekdb.ai/seekdb/seekdb-overview) for the full list.</sub>\n\n</div>\n\n---\n\n## ?? Next Steps & Community\n\n- ?? **[Read the docs →](https://docs.seekdb.ai/)** — Quickstart, API reference, integration guides\n- ?? **[Launch blog →](docs/blog/launch_blog_en.md)** — The architecture behind 10.7× the QPS of Milvus\n- ?? **[Open an issue →](https://github.com/oceanbase/seekdb/issues)** — Report bugs, request features\n- ?? **[Contribute →](CONTRIBUTING.md)** — Help build the agent-era state store\n\n<div align=\"center\">\n\n<p>\n    <a href=\"https://discord.gg/74cF8vbNEs\">\n        <img src=\"https://img.shields.io/badge/Discord-Join%20Chat-5865F2?style=for-the-badge&logo=discord&logoColor=white\" alt=\"Discord\" />\n    </a>\n    <a href=\"https://github.com/oceanbase/seekdb/discussions\">\n        <img src=\"https://img.shields.io/badge/GitHub%20Discussion-181717?style=for-the-badge&logo=github&logoColor=white\" alt=\"GitHub Discussion\" />\n    </a>\n    <a href=\"https://ask.oceanbase.com/\">\n        <img src=\"https://img.shields.io/badge/Forum-Chinese%20Community-FF6900?style=for-the-badge\" alt=\"Forum\" />\n    </a>\n</p>\n\n</div>\n\n---\n\n<a id=\"development\"></a>\n\n## ??? Development\n\n### Build from Source\n\nBefore building, please install the required toolchain and dependencies for your operating system. See [Install Toolchain](docs/developer-guide/en/toolchain.md) for detailed instructions.\n\n```bash\n# Clone the repository\ngit clone https://github.com/oceanbase/seekdb.git\ncd seekdb\n./build.py init\n./build.py build seekdb\nmkdir -p ~/seekdb/bin\ncp build/bin/src/observer/seekdb ~/seekdb/bin\ncd ~/seekdb\n./bin/seekdb\n```\n\nIn this example, the working directory is $HOME/seekdb, please use a fresh directory for testing. Please see the [Developer Guide](docs/developer-guide/en/README.md) for detailed instructions.\n\n### Contributing\n\nWe welcome contributions! See our [Contributing Guide](CONTRIBUTING.md) to get started.\n\n<a href=\"https://github.com/oceanbase/seekdb/graphs/contributors\">\n  <img src=\"https://contrib.rocks/image?repo=oceanbase/seekdb&max=400\" alt=\"Contributors\" />\n</a>\n\n---\n\n## ?? Star History\n\n<a href=\"https://star-history.com/#oceanbase/seekdb&Date\">\n  <img alt=\"Star History Chart\" src=\"https://api.star-history.com/svg?repos=oceanbase/seekdb&type=Date\" width=\"720\" />\n</a>\n\nIf seekdb is useful to you, **a star helps others find it.** ?\n\n---\n\n## ?? License\n\nseekdb is built by the [OceanBase](https://en.oceanbase.com/) team — the same database engine running in production at Alipay, Taobao, DiDi, Xiaomi, and more. Fully open-source under the [Apache License, Version 2.0](LICENSE).\n",
-      "commits": [
-        {
-          "sha": "ab7bc71f5da2e09ad23e86a158201e055b8bd37e",
-          "message": "refactor: remove unused settings, virtual tables, FILES and callback (#2035)",
-          "author": "hnwyllmm",
-          "date": "2026-10-28T11:37:19Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/ab7bc71f5da2e09ad23e86a158201e055b8bd37e"
-        },
-        {
-          "sha": "d69f2dc3e2077ddffa465d5c10f645a52e02bbe3",
-          "message": "feat(sql): replace ICU regex with Rust fancy-regex (#1966)",
-          "author": "hnwyllmm",
-          "date": "2026-10-28T06:10:07Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/d69f2dc3e2077ddffa465d5c10f645a52e02bbe3"
-        },
-        {
-          "sha": "a80b788bc08a18d7105615da5459c14cabc8a2ad",
-          "message": "fix(sql): generate UUID v1 with random nodes in Rust (#2038)",
-          "author": "hnwyllmm",
-          "date": "2026-10-28T04:03:50Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/a80b788bc08a18d7105615da5459c14cabc8a2ad"
-        },
-        {
-          "sha": "21dc26d1a97c8d0129f4f7c50741ebc802162e7d",
-          "message": "refactor: remove obmalloc and duplicate item type definitions (#1563)",
-          "author": "hnwyllmm",
-          "date": "2026-10-28T03:55:18Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/21dc26d1a97c8d0129f4f7c50741ebc802162e7d"
-        },
-        {
-          "sha": "f176e8d788da25b04508f222b9a92290c9c79c10",
-          "message": "fix(security): harden protocol parsing and privileged SQL paths (#1939)",
-          "author": "hnwyllmm",
-          "date": "2026-10-27T13:14:32Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/f176e8d788da25b04508f222b9a92290c9c79c10"
-        },
-        {
-          "sha": "eec664002ac04730153645242459fe4d53f3b195",
-          "message": "build: remove OBD from the development workflow (#1860)",
-          "author": "hnwyllmm",
-          "date": "2026-10-27T13:12:04Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/eec664002ac04730153645242459fe4d53f3b195"
-        },
-        {
-          "sha": "e56b915ea06e17f06309cb60af3e879adbbd9ae8",
-          "message": "fix(windows): release hash container synchronization handles (#1532)",
-          "author": "cms-cms",
-          "date": "2026-10-27T13:00:11Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/e56b915ea06e17f06309cb60af3e879adbbd9ae8"
-        },
-        {
-          "sha": "d5a779cdad5e0c40c4d527ed15c893bfeda9737a",
-          "message": "build: improve Bazel parallelism and unify Rust/C++ interfaces (#1938)",
-          "author": "footka",
-          "date": "2026-10-27T11:43:30Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/d5a779cdad5e0c40c4d527ed15c893bfeda9737a"
-        },
-        {
-          "sha": "4b28bcbff0a476b25f2f668c2560a1b77b2095e5",
-          "message": "fix(sql): preserve result types when eliminating double negation (#1586)",
-          "author": "czm-dev",
-          "date": "2026-10-27T02:42:31Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/4b28bcbff0a476b25f2f668c2560a1b77b2095e5"
-        },
-        {
-          "sha": "2d6a63248d14b65ae0ea959a7dc266512094d7c5",
-          "message": "perf(config): disable defensive checks by default (#1640)",
-          "author": "wangyunlai-seekdb",
-          "date": "2026-10-26T13:44:45Z",
-          "url": "https://github.com/xiaomai1011/seekdb-amd-600072/commit/2d6a63248d14b65ae0ea959a7dc266512094d7c5"
-        }
-      ],
-      "releases": [],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        10,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "id": 1408869185,
-      "name": "GZIST-Hotspot",
-      "fullName": "xiaomai1011/GZIST-Hotspot",
-      "description": "校园网有线转热点：一键开关 / 自动防断网 / 网卡自适应 / 含 Wi-Fi Direct 幻影设备实战排障手册（广州理工学院实测可用）",
-      "url": "https://github.com/xiaomai1011/GZIST-Hotspot",
+      "id": 8800000000000003,
+      "name": "demo-pebble-cadence",
+      "fullName": "vibedeck-example/demo-pebble-cadence",
+      "description": "把虚构的潮汐观测记录整理成一周的实验排班。",
+      "url": "https://example.invalid/vibedeck-example/demo-pebble-cadence",
       "homepage": "",
       "language": "Go",
-      "languages": {
-        "Go": 88769,
-        "PowerShell": 7383
-      },
-      "topics": [
-        "campus-network",
-        "clash",
-        "hotspot",
-        "powershell",
-        "wifi-direct",
-        "windows"
+      "languages": {"Go": 26624, "HTML": 6144},
+      "topics": ["scheduling", "csv"],
+      "tags": ["维护", "数据整理"],
+      "stars": 19,
+      "forks": 3,
+      "openIssues": 2,
+      "sizeKB": 46,
+      "license": "Apache-2.0",
+      "defaultBranch": "main",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "createdAt": "2026-02-14T00:00:00Z",
+      "updatedAt": "2026-11-10T11:00:00Z",
+      "pushedAt": "2026-11-10T11:00:00Z",
+      "stage": "maintaining",
+      "notes": "示例笔记：维护重点是旧版表格的导入兼容性。",
+      "nextStep": "为只有表头的观测表补一条回归测试。",
+      "pinned": false,
+      "readme": "# Pebble Cadence\n\n这是 VibeDeck 的虚构示例。三个观测站的水位、风向和开工时段来自手写练习表，可以用来试验跨天排班。\n\n## 表格约定\n\n- 每行只写一个观测时段。\n- 缺测时段留空，并在下一行记录恢复时间。\n- 导出前检查周末跨日的观测班次。\n",
+      "commits": [
+        {"sha": "e030002e0300", "message": "示例：兼容缺少观测记录的表格", "author": "VibeDeck 示例", "date": "2026-11-10T11:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-pebble-cadence/commit/e030002e0300"},
+        {"sha": "e030001e0300", "message": "示例：统一跨日排班的显示顺序", "author": "VibeDeck 示例", "date": "2026-11-01T10:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-pebble-cadence/commit/e030001e0300"}
       ],
-      "tags": [
-        "校园工具",
-        "网络",
-        "Go",
-        "MyGo"
+      "releases": [
+        {"tag": "v0.9.2", "name": "示例 · 跨日排班", "publishedAt": "2026-11-10T11:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-pebble-cadence/releases/v0.9.2"}
       ],
-      "stars": 4,
+      "activity": [2, 0, 1, 1, 1, 0, 1, 0, 2, 1, 0, 0],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "confirmed", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
+    },
+    {
+      "id": 8800000000000004,
+      "name": "demo-kite-pantry",
+      "fullName": "vibedeck-example/demo-kite-pantry",
+      "description": "用小卡片为虚构的飞行野餐规划补给和配料。",
+      "url": "https://example.invalid/vibedeck-example/demo-kite-pantry",
+      "homepage": "https://example.invalid/vibedeck-example/demo-kite-pantry/guide",
+      "language": "TypeScript",
+      "languages": {"TypeScript": 14848, "CSS": 5632},
+      "topics": ["planning", "cards"],
+      "tags": ["设计", "原型"],
+      "stars": 3,
+      "forks": 1,
+      "openIssues": 7,
+      "sizeKB": 31,
+      "license": "",
+      "defaultBranch": "main",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "createdAt": "2026-07-19T00:00:00Z",
+      "updatedAt": "2026-10-23T06:00:00Z",
+      "pushedAt": "2026-10-23T06:00:00Z",
+      "stage": "prototype",
+      "notes": "示例笔记：目前只验证了补给卡片的手动排序。",
+      "nextStep": "将保温瓶归到饮料组后试排不含坚果的菜单。",
+      "pinned": false,
+      "readme": "# Kite Pantry\n\n这是 VibeDeck 的虚构示例。风筝观测队准备一场云端野餐，每张补给卡记录份数、容器和需要避开的配料。\n\n## 原型范围\n\n先排序再核对容量。可以把苹果片移到备用区，观察餐袋汇总如何变化。预览里的配料、容量和人数都是练习数据。\n",
+      "commits": [
+        {"sha": "e040001e0400", "message": "示例：为补给卡片增加容量摘要", "author": "VibeDeck 示例", "date": "2026-10-23T06:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-kite-pantry/commit/e040001e0400"}
+      ],
+      "releases": null,
+      "activity": [0, 0, 0, 1, 0, 2, 0, 1, 0, 0, 0, 0],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "unknown", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
+    },
+    {
+      "id": 8800000000000005,
+      "name": "demo-wick-ledger",
+      "fullName": "vibedeck-example/demo-wick-ledger",
+      "description": "记录虚构灯塔每次换灯芯和补充燃料的构想。",
+      "url": "https://example.invalid/vibedeck-example/demo-wick-ledger",
+      "homepage": "",
+      "language": "",
+      "languages": {},
+      "topics": [],
+      "tags": ["构思"],
+      "stars": 0,
+      "forks": 0,
+      "openIssues": 0,
+      "sizeKB": 1,
+      "license": "",
+      "defaultBranch": "main",
+      "private": true,
+      "fork": false,
+      "archived": false,
+      "createdAt": "2026-10-03T08:00:00Z",
+      "updatedAt": "2026-10-03T08:00:00Z",
+      "pushedAt": "2026-10-03T08:00:00Z",
+      "stage": "idea",
+      "notes": "示例笔记：先画纸质登记表，再挑一种录入方式。",
+      "nextStep": "写下三条带补给间隔的练习记录。",
+      "pinned": false,
+      "readme": "# Wick Ledger\n\n这是 VibeDeck 的虚构示例。先列出灯塔补给表需要的三列。\n",
+      "commits": [],
+      "releases": [],
+      "activity": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "confirmed", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
+    },
+    {
+      "id": 8800000000000006,
+      "name": "demo-birch-relay",
+      "fullName": "vibedeck-example/demo-birch-relay",
+      "description": "把虚构森林巡逻队的纸条转交过程变成桌面模拟。",
+      "url": "https://example.invalid/vibedeck-example/demo-birch-relay",
+      "homepage": "",
+      "language": "Rust",
+      "languages": {"Rust": 22336, "TOML": 1536},
+      "topics": ["simulation"],
+      "tags": ["暂停", "实验"],
+      "stars": 1,
       "forks": 0,
       "openIssues": 1,
-      "sizeKB": 666,
+      "sizeKB": 29,
+      "license": "",
+      "defaultBranch": "main",
+      "private": false,
+      "fork": false,
+      "archived": true,
+      "createdAt": "2025-11-13T00:00:00Z",
+      "updatedAt": "2026-04-15T02:00:00Z",
+      "pushedAt": "2026-04-15T02:00:00Z",
+      "stage": "paused",
+      "notes": "示例笔记：林地模拟已归档，保留最后一轮交接记录。",
+      "nextStep": "恢复实验时先检查中转站跳过纸条的规则。",
+      "pinned": false,
+      "readme": "# Birch Relay\n\n这是 VibeDeck 的虚构示例。最后一轮模拟里，桦树站将两张纸条交给石桥站。\n",
+      "commits": [
+        {"sha": "e060001e0600", "message": "示例：记录石桥站的最后一轮交接", "author": "VibeDeck 示例", "date": "2026-04-15T02:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-birch-relay/commit/e060001e0600"}
+      ],
+      "releases": [],
+      "activity": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "confirmed", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
+    },
+    {
+      "id": 8800000000000007,
+      "name": "demo-comet-spool",
+      "fullName": "vibedeck-example/demo-comet-spool",
+      "description": "将纸质彗星观测日记编成附有索引的文本册。",
+      "url": "https://example.invalid/vibedeck-example/demo-comet-spool",
+      "homepage": "https://example.invalid/vibedeck-example/demo-comet-spool/guide",
+      "language": "Python",
+      "languages": {"Python": 18432, "Makefile": 2048},
+      "topics": ["text-processing", "indexing"],
+      "tags": ["数据整理", "命令行"],
+      "stars": 7,
+      "forks": 1,
+      "openIssues": 0,
+      "sizeKB": 32,
       "license": "MIT",
       "defaultBranch": "main",
       "private": false,
       "fork": false,
       "archived": false,
-      "createdAt": "2026-10-07T13:51:16Z",
-      "updatedAt": "2026-10-14T06:03:10Z",
-      "pushedAt": "2026-10-22T03:09:07Z",
-      "stage": "released",
-      "notes": "一键有线转热点，含 Wi-Fi Direct 幻影设备排障；4★，适合继续补 issue 与兼容性说明。",
-      "nextStep": "整理 open issue 的兼容性反馈，补一张故障排查表。",
-      "pinned": true,
-      "readme": "<div align=\"center\">\n\n<img src=\"resources/icon.png\" width=\"128\" alt=\"GZIST Hotspot\">\n\n# GZIST Hotspot\n\n**广州理工学院校园网 · 有线网一键转 WiFi 热点客户端**\n\n[![Release](https://img.shields.io/github/v/release/xiaomai1011/GZIST-Hotspot?color=77DD77&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/xiaomai1011/GZIST-Hotspot/releases/latest)\n[![Downloads](https://img.shields.io/github/downloads/xiaomai1011/GZIST-Hotspot/total?color=77BBDD&label=%E4%B8%8B%E8%BD%BD)](https://github.com/xiaomai1011/GZIST-Hotspot/releases)\n[![License](https://img.shields.io/github/license/xiaomai1011/GZIST-Hotspot?color=7777AA)](LICENSE)\n<br>\n![Windows](https://img.shields.io/badge/Windows-10%201809%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)\n![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)\n[![MyGo](https://img.shields.io/badge/built%20with-MyGo-77DD77)](https://github.com/egoist/mygo)\n\n**[?? 下载](https://github.com/xiaomai1011/GZIST-Hotspot/releases/latest)** · [安装](#-安装) · [快速上手](#-快速上手) · [日常使用](#-日常使用) · [常见问题](#-常见问题)\n\n</div>\n\n---\n\n填一次热点名称和密码，之后它就待在托盘里，**点一下「开热点」，1~2 分钟内把电脑的有线网变成 WiFi**，手机 / 平板 / 笔记本连上就能上网——校园网自始至终只看到这一台电脑，完美绕开「一账号一设备」的互踢。\n\n<p align=\"center\">\n  <img src=\"docs/screenshots/main.png\" width=\"380\" alt=\"主窗口\">\n  &nbsp;&nbsp;\n  <img src=\"docs/screenshots/tray-states.png\" width=\"240\" alt=\"托盘图标状态\">\n</p>\n<p align=\"center\"><sub>左：主窗口　右：托盘图标随状态变化（绿色星星是本程序的标识，和校园网保活 GZIST-NetKeeper 的蓝色星区分开）</sub></p>\n\n## ? 适合谁用\n\n**适合你，如果：**\n\n- 校园网（或公司/宿舍网）是**「一账号一设备」**——新设备登录会把已在线的设备踢下线，两台设备互相踢\n- 你有一台**带有线网口且能上网**的电脑（台式机插网线最典型；笔记本插网线同样行，轻薄本没网口加个转接头即可）\n- 你想给手机 / 平板 / 其他笔记本共享网络，但**不想买第二个路由器、不想一直开手机热点、不想碰命令行**\n- 你用的是 Windows 10（1809+）或 Windows 11\n\n**帮不了你，如果：**\n\n- 电脑的无线网卡**不支持 Wi-Fi Direct** 且你不想换卡（下面常见问题里有 10 秒自查命令和选购指南，先查再下结论——很多近几年的内置网卡其实支持）\n- 电脑**没有可用的有线网络**（本工具的唯一上行就是网线；纯 WiFi 环境请直接用系统自带「移动热点」连 WiFi 源）\n- 你在用 macOS / Linux（本工具是 Windows 专属）\n- 你的学校明令禁止网络共享且你不想承担风险（技术上一台主机共享完全可行，但请先了解并遵守学校规定）\n\n## ?? 安装\n\n到 **[Releases 页面](https://github.com/xiaomai1011/GZIST-Hotspot/releases/latest)** 下载文件：\n\n| 文件 | 怎么用 |\n|---|---|\n| `GZIST-Hotspot-x.y.z.exe` | 绿色单文件，放到任意文件夹**双击即用**，删除即卸载 |\n| `GZIST-Hotspot-x.y.z-Setup.exe` | 安装器，双击安装并创建开始菜单快捷方式 |\n\n两种方式**都不需要管理员权限**，也不会写注册表（绿色版零残留；安装版卸载走「设置 → 应用」）。\n\n### 第一次打开被系统拦住？\n\n安装包没有购买商业代码签名证书，第一次打开时 Windows 会弹「Windows 已保护你的电脑」——点 **更多信息 → 仍要运行**，只需要做一次。\n\n## ?? 快速上手\n\n1. **打开 GZIST Hotspot**，第一次运行会自动弹出主窗口。\n2. 在 **热点设置** 卡片里填写 **热点名称** 和 **密码**（至少 8 位），点 **保存**。密码会存进 Windows 凭据管理器，之后一直显示在框里；**清空再保存 = 删除密码**。\n3. 确认主机有线网能上网，点 **开热点**，等 1~2 分钟。状态卡变成「热点开启中」就说明成功了，手机搜到热点名连上即可。\n\n完成后就可以把窗口关掉了。**关闭窗口不会退出程序**，它会继续在托盘里待命；托盘图标左键单击直接打开主窗口，右键有菜单。\n\n> ?? 主机在用 Clash 的注意：**TUN 模式和热点互斥**（开着 TUN 开热点会整机断网）。程序会自动经 mihomo 管道关闭 TUN 并验证直连，热点期间 TUN 保持关闭是正常现象——需要代理的设备请各自配置，主机用 Clash「系统代理」模式，关热点后再手动开回 TUN。\n\n## ?? 日常使用\n\n### 看托盘图标就够了\n\n| 图标 | 含义 |\n|---|---|\n| ★ 实心绿星 | 热点已开启 |\n| ☆ 空心绿星 | 热点关闭 |\n| 星里有圆点 | 正在开启 / 关闭 |\n| 星里有「!」 | 操作失败，打开主窗口看日志找原因 |\n\n### 托盘菜单\n\n右键托盘图标：\n\n- **状态**：当前热点状态（开启中还会显示已连接设备数）\n- **开热点 / 关热点**\n- **打开主窗口**\n- **开机自启**：打勾表示开启（登录系统后自动在托盘待命，**不会自动开热点**）\n- **退出**：彻底退出程序（已开启的热点不受影响，可用系统设置关闭）\n\n### 主窗口\n\n| 区域 | 作用 |\n|---|---|\n| **状态卡** | 热点状态大字 + 网卡 / 上行 / SSID / 客户端数 / Clash TUN / 联网检测六项明细，以及 **开热点 / 关热点 / 刷新** 三个按钮 |\n| **热点设置** | 修改热点名称和密码，保存后即时生效（下次开热点用新配置）。密码框带**小眼睛**：点「?? 显示」看明文，再点变回掩码；框内始终回显当前密码，**清空再保存 = 删除密码** |\n| **设置** | 开机自启开关 |\n| **日志（乐奈的吉他盒）** | 最近 200 条记录，每一步（STEP1~STEP5）的进度和结果都在这里；点 **日志文件** 打开完整日志文件 |\n\n### 开热点时程序做了什么\n\n1. **STEP1** 经 mihomo/Clash 的命名管道 API 关闭 TUN，等 6 秒验证直连还活着（失败会自动恢复 TUN 并中止，绝不让你断网）\n2. **STEP2** 把热点名称和密码写入系统热点配置\n3. **STEP3** 启动移动热点，最长等 45 秒，用**三重信号**交叉验证（tethering 状态 / WFD 虚拟适配器 / SSID 实际广播），防止状态滞后误报；失败自动回滚清理\n4. **STEP4** 验证 SSID 已广播、直连可用\n5. **STEP5** TUN 保持关闭（TUN 与热点互斥，绝不自动恢复），完成\n\n任何一步失败都会自动清理半开状态、恢复现场，网络始终活着。\n\n## ? 常见问题\n\n<details>\n<summary><b>热点怎么都开不起来 / 点了没反应</b></summary>\n\n九成是网卡不支持 **Wi-Fi Direct（WFD）**——Windows 移动热点走 WFD，不是老式软AP，对网卡有硬性要求。\n\n**10 秒自查**（下单买卡前先跑这条）：\n\n```powershell\nnetsh wlan show wirelesscapabilities\n```\n\n在你的无线网卡段落里，这三行**必须全是「支持」**：\n\n```\nWi-Fi Direct 设备   : 支持\nWi-Fi Direct GO     : 支持\nWi-Fi Direct 客户端 : 支持\n```\n\n**实测对照**：\n\n| 网卡 | 结果 | 说明 |\n|---|---|---|\n| MediaTek MT7922（Wi-Fi 6E，内置） | ? 完美 | 本项目主力实测卡：热点吞吐 257 Mbps+，可带 8 客户端 |\n| Realtek RTL8811CU（USB，WiFi 5，绿联 CM496 等） | ? 不可用 | 只支持老式软AP，WFD 三项全「不支持」——**我们真实买错的卡** |\n| Intel AX200 / AX210 等（Wi-Fi 6/6E，内置） | ? 通常支持 | 理论兼容，仍以自查命令的实际输出为准 |\n\n**经验规律**：2019 年之后的**内置**网卡（Intel AX 系列、MT7922/MT7925 等）基本都支持 WFD——先查机器自带的网卡，大概率不用花钱。廉价 **USB 迷你网卡是重灾区**：商家说「支持开热点」往往指软AP。网卡不支持 WFD = 热点永远开不起来且往往是静默失败，任何工具都绕不过去。\n\n**要买的话，按这个优先级买**：\n\n| 方案 | 推荐型号 | 参考价 | 说明 |\n|---|---|---|---|\n| **台式机首选** | **Intel AX210 PCIe 套装**（自带 2 根外置天线） | ￥60~90 | Intel 卡对 WFD 的支持没有悬念；Wi-Fi 6E；天线伸出金属机箱，信号好 |\n| 台式机预算款 | Intel AX200 PCIe 套装（带天线） | ￥40~60 | Wi-Fi 6，同样稳，够用 |\n| 笔记本换内置卡 | Intel AX210 M.2 版（2230 规格） | ￥50~70 | 仅适合愿意拆机、且机器无网卡 BIOS 白名单的情况 |\n| USB 网卡 | **没有可靠型号可推荐** | — | Realtek 系大概率不支持 WFD；真要买，选支持 7 天无理由退货的店，收货第一件事跑自查命令 |\n\n**避雷清单**：Realtek 系 USB 迷你棒——**RTL8811CU / RTL8821CU / RTL8822BU** 等（常见于绿联、COMFAST 等品牌的入门款），多数只支持老式软AP，对这个用途完全无用（本项目作者就是买了绿联 8811CU 才转向内置卡的真实案例）。\n\n**买前三问**：① 芯片是不是 Intel（AX200/AX210）？② PCIe 套装**是否带外置天线**（藏进金属机箱信号很差）？③ 不支持能否 7 天无理由退货？\n</details>\n\n<details>\n<summary><b>网卡支持 WFD，热点还是开不起来</b></summary>\n\n十有八九是 Windows 的「Microsoft Wi-Fi Direct Virtual Adapter」设备节点**幻影化**（重启 / 网络重置 / DISM+SFC 都修不好），症状是热点怎么开都失败、事件日志零记录。\n\n完整修复配方（管理员 `pnputil` 删幻影节点 + 重初始化物理网卡，实战验证 5 分钟可修好）见 [`powershell-legacy` 分支的排障手册](https://github.com/xiaomai1011/GZIST-Hotspot/blob/powershell-legacy/重启后操作清单.md)。\n</details>\n\n<details>\n<summary><b>开着 Clash / VPN 时开热点，网断了</b></summary>\n\n**TUN 模式（虚拟网卡）和热点互斥**，双向实测都会整机断网。程序已经自动处理：开热点前经 mihomo 管道关闭 TUN、验证直连、热点期间保持 TUN 关闭、失败自动恢复。你要做的只有一件事：热点期间用 Clash 的「**系统代理**」模式，关热点之后再手动开回 TUN。建议开热点前先在 Clash 界面把 TUN 开关关一下（让界面记住「关」，避免 Clash 重载时把 TUN 写回来引发冲突）。\n</details>\n\n<details>\n<summary><b>手机连上热点了但上不了网</b></summary>\n\n按顺序检查：① 主机自己的有线网还通吗（主窗口「联网检测」一项是 OK 还是 FAIL）；② 状态卡里「上行」一项显示的是不是你的有线网络；③ 如果校园网刚认证完不久，等 30 秒再刷新试试；④ 客户端需要访问国际网络时，请在客户端自己配代理——热点出口是直连，不会自动带代理。\n</details>\n\n<details>\n<summary><b>密码存在哪里，安全吗？</b></summary>\n\n密码存在 **Windows 凭据管理器** 里；如果系统凭据服务不可用，会退回到数据目录下一个仅本人可读（0600）的文件，界面上会提示。密码不进命令行、不明文落盘、不上传任何数据。程序只与 Windows 系统热点 API 和 Clash 的本机管道通信。\n</details>\n\n<details>\n<summary><b>想改热点名称或密码</b></summary>\n\n在 **热点设置** 卡片里改，点 **保存**。密码框一直显示当前密码；**清空密码再保存 = 删除密码**。改完重新点「开热点」生效。\n</details>\n\n<details>\n<summary><b>从 PowerShell 脚本版（v1.x）升级</b></summary>\n\n把旧文件夹里的 `hotspot_config.json` 放到新 exe 旁边，首次启动**自动导入**热点名和密码，之后可删除该文件。旧版的 bat 脚本和文档完整保留在 [`powershell-legacy` 分支](https://github.com/xiaomai1011/GZIST-Hotspot/tree/powershell-legacy)，两版可共存。\n</details>\n\n## ??? 卸载\n\n- **绿色版**：托盘右键 **退出**，然后删掉 exe 就行（数据在 `C:\\Users\\<你>\\AppData\\Roaming\\GZIST Hotspot\\`，一并删掉即彻底清除；凭据在 Windows 凭据管理器里，想清理就搜「GZIST」删除）\n- **安装版**：托盘退出后，设置 → 应用 → 找到 GZIST Hotspot → 卸载\n\n## ??? 开发者\n\n<details>\n<summary>展开</summary>\n\n使用 Go 1.27 以上和 [MyGo](https://github.com/egoist/mygo) 原生 UI（GPU 自绘，无 webview / Node）编写。WinRT 热点 API 没有纯 Go 绑定，程序以 `go:embed` 内嵌 PowerShell 5.1 引擎（请求经环境变量传 JSON，凭据不进命令行），保持单文件发布。\n\n```sh\ngo tool mygo dev                     # 开发模式：改代码后自动重启\ngo vet ./... && go test ./...        # 静态检查 + 单元测试（含假引擎注入与界面测试）\ngo tool mygo build                   # 打包当前平台（输出到 build/）\ngo run ./tools/genicon               # 重新生成 resources/icon.png\nGZIST Hotspot.exe -selftest          # 只读自检：打印配置 / TUN / 热点发现结果，绝不动热点\n```\n\n| 路径 | 内容 |\n|---|---|\n| `main.go` | 应用装配：托盘、窗口、开机自启、休眠唤醒、旧配置导入、`-selftest` |\n| `view.go` | 主窗口界面（MyGO!!!!! 主题、明暗双主题） |\n| `internal/hotspot` | 热点状态机：STEP1~STEP5 流程、回滚、TUN 互斥 |\n| `internal/engine` | 内嵌 PowerShell 引擎桥：discover / configure / start-try / stop-wait |\n| `internal/clash` | mihomo 命名管道发现与 TUN 读写 |\n| `internal/netcheck` | 直连联网检测（HTTPS 证书校验，防认证页劫持误判） |\n| `internal/settings` | 设置与 Windows 凭据管理器（回退 0600 文件），旧版配置解析 |\n| `internal/art` | 程序绘制的图标（托盘四态、应用图标） |\n\n**发布**：修改 `mygo.json` 的 `version` → `go tool mygo build` → `git tag v2.0.0 && git push origin main v2.0.0` → `gh release create` 上传 exe 与 SHA-256。\n</details>\n\n## 声明与致谢\n\n- 本工具只适配广州理工学院校园网环境，仅供学习交流和个人使用，请遵守学校的网络使用规定，自行评估共享政策风险。\n- UI 与架构参照 [xiaomai1011/GZIST-NetKeeper](https://github.com/xiaomai1011/GZIST-NetKeeper)（校园网自动登录保活，同为 MyGo 框架客户端）设计；框架来自 [egoist/mygo](https://github.com/egoist/mygo)。\n- 托盘图标用**绿色星星**与 NetKeeper 的蓝色星星区分，主题同属 MyGO!!!!! 配色。\n\n## License\n\n[MIT](LICENSE)\n",
+      "createdAt": "2026-01-18T00:00:00Z",
+      "updatedAt": "2026-09-09T08:00:00Z",
+      "pushedAt": "2026-09-09T08:00:00Z",
+      "stage": "maintaining",
+      "notes": "示例笔记：秋季的手写观测索引已经整理，下一版要对齐页码。",
+      "nextStep": "加入当天没有看见彗星的练习页。",
+      "pinned": false,
+      "readme": "# Comet Spool\n\n这是 VibeDeck 的虚构示例。书册使用人造的观测日期、云量和方向。空白观测页会排进索引，留出补记位置。\n\n## 检查样册\n\n先按日期排序，再比较卷首索引与每页页码。若同一天有两份练习稿，将较早的一份排在前面。\n",
       "commits": [
-        {
-          "sha": "eced7b025ebc3d16a8c355d593b26a2d7d119b4c",
-          "message": "docs: the eye toggle and the renamed log area in the README",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T11:05:17Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/eced7b025ebc3d16a8c355d593b26a2d7d119b4c"
-        },
-        {
-          "sha": "875b867540ca7bf4b2546383ae5253e36bdf03db",
-          "message": "ui: eye toggle on the passkey field (plain text ? bullets)",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T08:51:09Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/875b867540ca7bf4b2546383ae5253e36bdf03db"
-        },
-        {
-          "sha": "f387969c59aee058d1013ae64002edb96a0711c9",
-          "message": "docs: real-machine screenshot (green theme, hotspot on)",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T08:17:07Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/f387969c59aee058d1013ae64002edb96a0711c9"
-        },
-        {
-          "sha": "4f7423d49fa888f3664572bbad268f7c4316bb13",
-          "message": "ui: Rana green theme across the window (header/accent/cards/log area)",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T07:45:25Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/4f7423d49fa888f3664572bbad268f7c4316bb13"
-        },
-        {
-          "sha": "dd71b5fd99df921cb2aa906ca62be3c4805a02c8",
-          "message": "ui: green app icon; docs: README in the NetKeeper style with screenshots and audience section",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T05:10:30Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/dd71b5fd99df921cb2aa906ca62be3c4805a02c8"
-        },
-        {
-          "sha": "88ea7e8ceb990e436fc5e45b3c000e27da1b3068",
-          "message": "docs: rewrite README for the Go GUI release (v2.0.0) with an explicit audience section",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T04:54:35Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/88ea7e8ceb990e436fc5e45b3c000e27da1b3068"
-        },
-        {
-          "sha": "093d2d3ce42334265631520dc56efb201246bd39",
-          "message": "ui: plain filled green star, no waves",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T04:42:47Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/093d2d3ce42334265631520dc56efb201246bd39"
-        },
-        {
-          "sha": "04f0d447c5138b3781fbdfceb952b2eb14495e51",
-          "message": "ui: green tray star (Rana's color) to stand apart from the blue-star app",
-          "author": "xiaomai1011",
-          "date": "2026-10-09T04:36:39Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/commit/04f0d447c5138b3781fbdfceb952b2eb14495e51"
-        }
+        {"sha": "e070001e0700", "message": "示例：登记空白观测页的页码", "author": "VibeDeck 示例", "date": "2026-09-09T08:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-comet-spool/commit/e070001e0700"}
       ],
       "releases": [
-        {
-          "tag": "v2.0.0",
-          "name": "v2.0.0 �� Go ͼ�ν���棨��ɫ��ʶ��",
-          "publishedAt": "2026-10-09T05:19:00Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/releases/tag/v2.0.0"
-        },
-        {
-          "tag": "v1.0.3",
-          "name": "v1.0.3",
-          "publishedAt": "2026-10-08T10:09:27Z",
-          "url": "https://github.com/xiaomai1011/GZIST-Hotspot/releases/tag/v1.0.3"
-        }
+        {"tag": "v1.0.1", "name": "示例 · 观测索引", "publishedAt": "2026-09-09T08:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-comet-spool/releases/v1.0.1"}
       ],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        8,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
+      "activity": [2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "confirmed", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
     },
     {
-      "id": 1375337464,
-      "name": "GZIST-NetKeeper",
-      "fullName": "xiaomai1011/GZIST-NetKeeper",
-      "description": "广州理工学院校园网自动登录保活工具 | 适配 2026-09 学校认证系统升级后的新接口（Dr.COM/eportal），掉线自动重连、开机自启、后台运行",
-      "url": "https://github.com/xiaomai1011/GZIST-NetKeeper",
-      "homepage": "https://xiaomai1011.github.io/GZIST-NetKeeper/",
-      "language": "Go",
-      "languages": {
-        "Go": 211209,
-        "HTML": 5211
-      },
-      "topics": [
-        "auto-login",
-        "campus-network",
-        "drcom",
-        "eportal",
-        "guangzhou",
-        "gzist",
-        "keepalive",
-        "network-tools",
-        "powershell",
-        "windows"
-      ],
-      "tags": [
-        "校园工具",
-        "网络",
-        "Go",
-        "MyGo"
-      ],
-      "stars": 10,
-      "forks": 1,
-      "openIssues": 3,
-      "sizeKB": 688,
-      "license": "",
+      "id": 8800000000000008,
+      "name": "demo-slate-window",
+      "fullName": "vibedeck-example/demo-slate-window",
+      "description": "为虚构山间站台制作能放大字号的时刻牌原型。",
+      "url": "https://example.invalid/vibedeck-example/demo-slate-window",
+      "homepage": "",
+      "language": "Lua",
+      "languages": {"Lua": 16384, "Shell": 4096},
+      "topics": ["typography", "prototype"],
+      "tags": ["设计", "实验"],
+      "stars": 5,
+      "forks": 2,
+      "openIssues": 2,
+      "sizeKB": 37,
+      "license": "MIT",
       "defaultBranch": "main",
       "private": false,
-      "fork": false,
+      "fork": true,
       "archived": false,
-      "createdAt": "2026-09-18T03:50:03Z",
-      "updatedAt": "2026-11-14T02:24:47Z",
-      "pushedAt": "2026-10-22T03:08:40Z",
-      "stage": "maintaining",
-      "notes": "10★、1 fork、3 open issues；跨平台托盘保活，是账号里声量最高的项目，优先处理 issue。",
-      "nextStep": "优先回复并推进 3 个 open issues，发一个 patch 版本。",
+      "createdAt": "2026-09-25T00:00:00Z",
+      "updatedAt": "2026-11-17T12:00:00Z",
+      "pushedAt": "2026-11-17T12:00:00Z",
+      "stage": "prototype",
+      "notes": "示例笔记：这是一个虚构分支，先核对大字模式与站台标识。",
+      "nextStep": "用两班同站台的练习列车检查大字模式。",
       "pinned": true,
-      "readme": "<div align=\"center\">\n\n<img src=\"resources/icon.png\" width=\"128\" alt=\"GZIST NetKeeper\">\n\n# GZIST NetKeeper\n\n**广州理工学院校园网 · 自动登录 & 掉线保活客户端**\n\n[![Release](https://img.shields.io/github/v/release/xiaomai1011/GZIST-NetKeeper?color=3388BB&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/xiaomai1011/GZIST-NetKeeper/releases/latest)\n[![Downloads](https://img.shields.io/github/downloads/xiaomai1011/GZIST-NetKeeper/total?color=77BBDD&label=%E4%B8%8B%E8%BD%BD)](https://github.com/xiaomai1011/GZIST-NetKeeper/releases)\n[![Build](https://img.shields.io/github/actions/workflow/status/xiaomai1011/GZIST-NetKeeper/release.yml?label=%E6%9E%84%E5%BB%BA)](https://github.com/xiaomai1011/GZIST-NetKeeper/actions/workflows/release.yml)\n[![License](https://img.shields.io/github/license/xiaomai1011/GZIST-NetKeeper?color=7777AA)](LICENSE)\n<br>\n![macOS](https://img.shields.io/badge/macOS-arm64%20%7C%20x64-000?logo=apple&logoColor=white)\n![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-0078D4?logo=windows&logoColor=white)\n![Linux](https://img.shields.io/badge/Linux-x64%20%7C%20arm64-FCC624?logo=linux&logoColor=black)\n![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)\n[![MyGo](https://img.shields.io/badge/built%20with-MyGo-3388BB)](https://github.com/egoist/mygo)\n\n**[?? 下载](https://dl2.nerv-base.com/)** · [GitHub 备用](https://github.com/xiaomai1011/GZIST-NetKeeper/releases/latest) · [安装](#-安装) · [快速上手](#-快速上手) · [日常使用](#-日常使用) · [常见问题](#-常见问题)\n\n</div>\n\n---\n\n填一次学号和密码，之后它就待在托盘（macOS 是菜单栏）里，**每 10 秒检查一次网络，掉线就自动重新认证**。\n重启电脑、休眠唤醒、拔插网线、被服务器踢下线，通常半分钟内就能恢复，不用再打开浏览器手动登录。\n\n<p align=\"center\">\n  <img src=\"docs/screenshots/main.png\" width=\"380\" alt=\"主窗口\">\n  &nbsp;&nbsp;\n  <img src=\"docs/screenshots/tray.png\" width=\"300\" alt=\"托盘菜单\">\n</p>\n<p align=\"center\"><sub>左：主窗口　右：菜单栏 / 托盘菜单（macOS 实机截图，IP 与 MAC 已打码）</sub></p>\n\n## ?? 安装\n\n到 **[下载站](https://dl2.nerv-base.com/)** 下载对应系统的文件，也可使用 [GitHub Releases 备用入口](https://github.com/xiaomai1011/GZIST-NetKeeper/releases/latest)。文件名里的 `x64` / `amd64` 是常见的 Intel、AMD 电脑，`arm64` 是 Apple M 系列芯片和 ARM 电脑：\n\n| 系统 | 选哪个文件 | 怎么装 |\n|---|---|---|\n| **Windows 10 / 11** | `GZIST-NetKeeper-x.y.z-windows-x64-setup.exe`（骁龙等 ARM 电脑选 `arm64`） | 双击安装，**不需要管理员权限** |\n| **macOS** | `GZIST-NetKeeper-x.y.z-macos-arm64.dmg`（M 系列芯片）/ `-macos-x64.dmg`（Intel） | 打开 dmg，把 App 拖进「应用程序」 |\n| **Linux（Debian / Ubuntu）** | `gzist-netkeeper_x.y.z_amd64.deb`（ARM 选 `arm64`） | `sudo apt install ./gzist-netkeeper_*.deb` |\n| **Linux（其他发行版）** | 下载匹配架构的 `.tar.gz` 及 `install.sh`，核对来源与校验和 | `sh install.sh ./对应架构.tar.gz` |\n\n### GitHub 在校内下载困难？\n\n使用维护者控制的 **[dl2.nerv-base.com 下载站](https://dl2.nerv-base.com/)**，由 R2 + EdgeOne 提供文件，不依赖 GitHub API 获取下载列表。GitHub 保留为备用；下载速度与校园网可达性仍需当地实测，不保证服务可用性。\n\n**从 v2.0.2 起包含本次登录错误处理修复，并使用新更新源。** 原版 v2.0.1 仍内置 GitHub 地址；旧客户端须获得一次过渡更新或手动安装 v2.0.2 及更新版本后才能迁移。免费计划限制、维护与发布流程见 [下载源说明](<docs/release-mirror.md>)。勿使用来源不明的公共代理安装客户端。\n\n### 第一次打开被系统拦住？\n\n安装包没有购买商业代码签名证书，第一次打开时系统会弹出安全提示，按下面操作放行即可，只需要做一次：\n\n- **Windows**：出现「Windows 已保护你的电脑」时，点 **更多信息 → 仍要运行**。\n- **macOS**：提示「无法打开」时，打开 **系统设置 → 隐私与安全性**，在页面底部点 **仍要打开**。\n  如果仍然打不开，可以在终端执行：\n  ```sh\n  xattr -dr com.apple.quarantine \"/Applications/GZIST NetKeeper.app\"\n  ```\n- **Linux**：托盘图标需要 `libayatana-appindicator3`。deb 包会自动安装它；用 install.sh 安装时需要手动装：\n  ```sh\n  sudo apt install libayatana-appindicator3-1        # Debian / Ubuntu\n  sudo dnf install libayatana-appindicator-gtk3      # Fedora\n  ```\n  缺少这个库也能用，只是没有托盘图标。这时程序会直接显示主窗口，关掉窗口后仍在后台保活，再次打开程序就能找回窗口。\n\n## ?? 快速上手\n\n1. **打开 GZIST NetKeeper**，第一次运行会自动弹出主窗口。\n2. 在 **账号** 卡片里填写 **学号** 和 **校园网密码**，点 **保存**。程序会检查网络：已经在线则只监测保活，不重复提交登录；离线才尝试认证。保存账号后，后续掉线时才能自动恢复。\n3. 在 **设置** 卡片里打开 **开机自启**。以后开机后它会在后台静默运行，不弹窗口。\n\n完成后就可以把窗口关掉了。**关闭窗口不会退出程序**，它会继续在托盘里工作。\n\n> ?? 想确认自动重连是否有效：点 **注销** 把自己踢下线，再点 **立即登录**，或者打开自动保活等十几秒，看状态是否恢复为「在线」。\n\n## ?? 日常使用\n\n### 看托盘图标就够了\n\n| 图标 | 含义 |\n|---|---|\n| ★ 实心星 | 在线 |\n| ☆ 空心星 | 离线（开着自动保活时会自动重连） |\n| 星里有圆点 | 正在登录 |\n| 星里有「!」 | 需要你处理，打开主窗口查看原因 |\n\n> Windows / Linux 上的托盘图标是彩色的。macOS 菜单栏图标会自动跟随系统的深色 / 浅色外观。\n\n### 托盘菜单\n\n点击托盘图标（Windows 上左键单击会直接打开主窗口，右键弹出菜单）：\n\n- **状态**：当前是否在线，以及本机 IP\n- **立即登录 / 注销**：手动登录或下线\n- **打开主窗口**\n- **开机自启**：打勾表示开启\n- **重启以更新**：有新版本下载好时才会出现\n- **退出**：彻底退出程序，退出后就不再保活\n\n### 主窗口\n\n| 区域 | 作用 |\n|---|---|\n| **状态卡** | 在线状态、本机 IP / MAC、上次登录时间；还有 **立即登录**、**注销**、**诊断** 三个按钮 |\n| **账号** | 修改学号或密码。密码框留空表示不修改已保存的密码 |\n| **设置 · 自动保活** | 每 10 秒检测一次，掉线自动重登。关闭后只在你手动点登录时才登录 |\n| **设置 · 开机自启** | 登录系统后自动在后台运行 |\n| **日志** | 最近 200 条记录。点 **复制脱敏日志** 可复制学号、IP、MAC 已打码的日志；点 **日志文件** 可以打开完整日志 |\n\n### 自动保活是怎么工作的\n\n- **已在线就只监测、不重复登录**：启动、保存账号和手动点「立即登录」都会先判断在线状态；确认在线时不提交账号密码，也不改写「上次登录时间」。没有保存账号也能监测当前连接，但掉线后的自动恢复仍需账号密码。\n- 在线探测使用直连、证书校验的 HTTPS，不使用系统代理。遇到特定的 TLS 握手失败时，会在原超时预算内尝试 TLS 1.2 兼容探测；**不会忽略证书错误、降到明文 HTTP 或仅凭能打开认证页就判在线**。这是外网连通性判断，不是读取学校后台的账号会话；如果只有代理浏览器能上网，仍可能与程序判断不同。\n- 检测到掉线后会立即登录。如果登录失败，会依次等待 **10 秒 → 30 秒 → 1 分钟 → 2 分钟** 后再重试，不会一直刷服务器。\n- 电脑从休眠中唤醒后会马上检测一次，不用等下一个 10 秒。\n- 你手动点了 **注销** 之后，自动保活会暂停，直到你再次点 **立即登录**，免得刚注销就被自动登录回去。\n- 如果服务器明确拒绝登录（学号或密码错误、账号已在其他设备在线，或 `ret_code=2` / `8`，原因见下方常见问题），重试也解决不了，所以程序会 **暂停自动重试** 并弹出通知，不会再拿错误的密码反复尝试。状态卡里会给出处理建议，处理完后点 **立即登录**（改了密码则点 **保存**）。\n- 服务器已回复「认证成功」但外网还没放通时，程序会等待生效，不会重复提交登录。\n- 连不上认证服务器（比如不在校园网）时，程序会快速放弃这一轮，不再逐个尝试参数组合，按上面的间隔稍后再试。\n\n### 自动更新\n\n程序会在联网后检查新版本，之后每 6 小时检查一次。新版本会在后台下载好，然后在托盘菜单和主窗口中提示 **重启以更新**，点一下就会完成更新。\n通过 deb 等包管理器安装、或安装位置不可写的版本不会自行覆盖安装，也不保证有内置更新通知；请用包管理器或重新下载 deb 来升级。自动更新地址在构建时确定；后续构建使用 `https://dl2.nerv-base.com`，已发布的原版 v2.0.1 仍使用 GitHub。\n\n## ? 常见问题\n\n<details>\n<summary><b>提示 ret_code=8，自动重试被暂停了</b></summary>\n\n通常是 **密码错误**，或者网关登记的 IP / MAC 和本机对不上。按顺序试试：\n\n1. 确认学号和密码正确（可以在 **账号** 里重新填写并保存）；\n2. 用手机连接校园网，浏览器打开 `10.0.10.252`，把这台电脑注销；\n3. 电脑断开 Wi-Fi 后重新连接（或者拔插网线），让它重新获取 IP；\n4. 回到程序点 **立即登录**。\n</details>\n\n<details>\n<summary><b>提示 ret_code=2</b></summary>\n\n这个账号已经在其他设备上登录了。先在那台设备上注销，或者按上一条的方法用手机打开 `10.0.10.252` 注销，然后点 **立即登录**。\n</details>\n\n<details>\n<summary><b>开着 VPN / 代理时检测不准，掉线后不重连</b></summary>\n\nTUN 模式（虚拟网卡）的 VPN 会接管系统路由，网关的认证跳转和在线检测都会失真。使用校园网认证时请先关闭 VPN，或者把 `10.0.10.252` 和校园网网段设置为直连。\n</details>\n\n<details>\n<summary><b>不知道哪里出了问题</b></summary>\n\n点状态卡里的 **诊断**。它会依次检查 **网卡 → 网关跳转 → 认证服务器 → 外网**，每一步的结果都写在日志里。提 Issue 时请点日志卡片上的 **复制脱敏日志** 再粘贴：密码始终隐藏为 `***`，学号、校园网 IP、MAC 也会打码（如 `2023***001`、`10.20.*.*`、`AA-BB-CC-**-**-**`）。本机的日志文件保留原始内容。\n</details>\n\n<details>\n<summary><b>改了校园网密码</b></summary>\n\n在 **账号** 卡片里填写新密码，点 **保存**，程序会用新密码重新登录。\n</details>\n\n<details>\n<summary><b>密码存在哪里，安全吗？</b></summary>\n\n密码保存在系统自带的凭据库里：macOS 是 **钥匙串**，Windows 是 **凭据管理器**，Linux 是 **Secret Service**（GNOME Keyring、KWallet 等）。\n如果系统里没有可用的凭据库（常见于没有桌面环境的 Linux），会退回到数据目录下的一个仅本人可读（`0600`）的文件，界面上会提示这一点。\n登录信息只发送给学校认证服务器；网络检测会访问百度、QQ，检查更新会访问构建时配置的下载源（新构建为 `dl2.nerv-base.com`，旧版为 GitHub）。不会向下载源发送校园网账号、密码或诊断日志。\n\n需要注意：Dr.COM 认证页本身是通过 HTTP（`http://10.0.10.252:801`）明文提交学号和密码的，网页登录也一样。系统凭据库只保护密码在本机的存储，无法改变校园认证链路自身的明文传输属性。\n</details>\n\n<details>\n<summary><b>学校又升级了认证系统，登录不上</b></summary>\n\n请 [提交 Issue](https://github.com/xiaomai1011/GZIST-NetKeeper/issues)，附上 **诊断** 后 **复制脱敏日志** 的内容，以及浏览器 F12 → Network 中网页登录请求的完整 URL（记得把密码打码）。\n</details>\n\n## ??? 卸载\n\n先在 **设置** 里关闭 **开机自启**，再点托盘菜单的 **退出**，然后：\n\n- **Windows**：设置 → 应用 → 找到 GZIST NetKeeper → 卸载\n- **macOS**：把「应用程序」里的 GZIST NetKeeper 拖进废纸篓\n- **Linux**：`sudo apt remove gzist-netkeeper`，或 `sh install.sh --uninstall`\n\n## ?? 从旧版（PowerShell 脚本版）升级\n\n1. 在旧版文件夹里双击 **`卸载开机自启.bat`**，停掉旧的守护进程和计划任务；\n2. 删除旧文件夹；\n3. 安装新版，重新填写一次学号和密码。旧的 `campusnet_config.json` 不会被迁移。\n\n旧版代码保留在标签 [`v1-powershell-final`](https://github.com/xiaomai1011/GZIST-NetKeeper/tree/v1-powershell-final)。\n\n<details>\n<summary><h2>??? 开发者</h2></summary>\n\n使用 Go 1.27 以上和 [MyGo](https://github.com/egoist/mygo) 原生 UI 编写，不依赖 cgo、webview 或 Node。\n\n```sh\ngo tool mygo dev                     # 开发模式：改代码后自动重启\nCGO_ENABLED=0 go test ./...          # 单元测试（含假门户服务器与界面测试）\ngo tool mygo vet .                   # MyGo 静态检查\ngo tool mygo build                   # 打包当前平台\ngo tool mygo build -platform windows/amd64,linux/amd64   # 交叉打包\ngo run ./tools/genicon               # 重新生成 resources/icon.png\n```\n\n| 路径 | 内容 |\n|---|---|\n| `main.go` | 应用装配：托盘、窗口、开机自启、休眠唤醒、自动更新 |\n| `view.go` | 主窗口界面 |\n| `internal/portal` | ePortal 协议：在线检测、302 参数捕获、登录、注销、诊断 |\n| `internal/keeper` | 保活状态机：探测、退避、暂停 |\n| `internal/store` | 设置与系统凭据库 |\n| `internal/applog` | 内存日志与轮转日志文件 |\n| `internal/art` | 程序绘制的图标 |\n\n**登录流程**：未认证时，访问 HTTP 网站会被网关 302 跳转到认证页，跳转地址里带有 `wlanuserip / wlanusermac / wlanacip`。程序捕获这次跳转后，立刻带着这些参数请求 `/eportal/?c=ACSetting&a=Login`。登录前会先用 1.5 秒的 TCP 连接确认认证服务器可达，不可达就直接放弃。服务器的回复（`msga`）会被分类：**认证成功** 立即算作成功；**账号或密码错误**、**账号已在线** 立即停止，不再换参数重试；只有 **参数不匹配** 才继续尝试「学号带或不带 `,0,` 前缀 × AC 候选地址 × 两种 MAC 写法」的其他组合；无法识别的回复再靠外网探测判断。认证页 URL 参数先进行 URL 解码和地址校验；当前网关重定向提供的 AC 优先，其次是 Portal 根页动态发现结果，最后才是默认候选。根页发现支持最终跳转地址和页面内认证链接。发现结果只用于本轮登录，不写回共享候选列表；上次成功的组合仅在不冲突于本轮 AC、IP/MAC 时优先使用，避免换网后旧参数抢先。全部失败后再用旧接口 `Portal&a=login` 兜底。注销时优先使用上次登录成功时的 IP / MAC / AC。在线判断依靠 `www.baidu.com` 和 `www.qq.com` 的 HTTPS 证书校验，网关劫持返回的假页面无法通过这一校验。\n\n**发布**：所有安装包都由 GitHub Actions 构建，不从本机上传。流程如下：\n\n1. 修改 `mygo.json` 中的 `version`，提交后打标签并推送，例如 `git tag v2.0.1 && git push origin main v2.0.1`；\n2. [release.yml](.github/workflows/release.yml) 会先检查标签和 `version` 是否一致并跑测试，然后构建 6 个目标、签名，给安装包加上架构后缀，再上传到同名的 Release 草稿；\n3. CI 只允许高于当前下载源版本的稳定版，并拒绝覆盖已公开 Release。构建后核验六平台资产及归档签名、保存静态源 artifact，先上传 R2 版本化包并验证 EdgeOne 公网字节，再发布更新清单；全部公网校验通过后才公开 GitHub Release。缺少签名密钥、R2 配置、资产或验证失败都会停止发布。新构建从 `dl2.nerv-base.com` 读取更新清单；迁移、费用限制及失败恢复见 [下载源说明](<docs/release-mirror.md>)。\n\n更新签名使用 `mygo.json` 里 `updates.publicKey` 对应的私钥，私钥保存在仓库 Secret `MYGO_UPDATER_PRIVATE_KEY` 中。**私钥丢失后，已安装的客户端将无法再自动更新**，请妥善备份。\n\n</details>\n\n## 声明与致谢\n\n- 本工具只适配广州理工学院校园网，主要面向学习交流与校园便利场景，请遵守学校的网络使用规定。作者不对商业使用提供支持，但这不限制 MIT 许可证授予的任何权利。\n- 登录协议的血缘链：[gzist_tool](https://github.com/gzist-tool) 的[广州理工校园网自动登录脚本](https://github.com/gzist-tool/gzist_CAN)（原仓库已失效）→ [YT-O5](https://github.com/YT-O5) 的 [GZIST_CampusNet_AutoLogin](https://github.com/YT-O5/GZIST_CampusNet_AutoLogin) → GZIST-NetKeeper v1（xiaomai1011，适配 2026-09 新接口的 PowerShell 版）→ GZIST-NetKeeper v2（zzstar101，MyGo 三端重写）。最早那份源码的疑似原作者是 [CMJNB](https://github.com/CMJNB)，源码存档于[上游仓库的 `Source code/gzist/`](https://github.com/YT-O5/GZIST_CampusNet_AutoLogin/tree/main/Source%20code/gzist)；感谢沿途每一位作者，完整的版权与归属声明见 [NOTICE](NOTICE)。\n\n## License\n\n[MIT](LICENSE)\n",
+      "readme": "# Slate Window\n\n这是 VibeDeck 的虚构示例。时刻牌按虚构山间站台的发车时间排序，可切换大字布局。\n\n## 核对内容\n\n在大字模式下选中两班同时发车的练习列车，检查站名是否折行，再缩小窗口测试站台编号是否仍可见。\n",
       "commits": [
-        {
-          "sha": "9a7708ba60a5d3168cd9e6cb660e716d14c1ba93",
-          "message": "docs: README ֱ����������Դ��Ĵ浵��ַ",
-          "author": "xiaomai1011",
-          "date": "2026-10-12T10:33:33Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/9a7708ba60a5d3168cd9e6cb660e716d14c1ba93"
-        },
-        {
-          "sha": "04b288144c50d76d78825ca756a39cac9d40f957",
-          "message": "docs: README ȥ������Ĵ��ɱ�ע",
-          "author": "xiaomai1011",
-          "date": "2026-10-12T10:32:43Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/04b288144c50d76d78825ca756a39cac9d40f957"
-        },
-        {
-          "sha": "5a7ed01b8fa71eac42e63314e3e6034f6f59b280",
-          "message": "docs: README ѪԵ������������������ CMJNB",
-          "author": "xiaomai1011",
-          "date": "2026-10-12T10:31:14Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/5a7ed01b8fa71eac42e63314e3e6034f6f59b280"
-        },
-        {
-          "sha": "d85550b519437b5f2cad07f563b61051035346de",
-          "message": "docs: �����ν���淶ѪԵ���ø�ʽ",
-          "author": "xiaomai1011",
-          "date": "2026-10-12T10:19:33Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/d85550b519437b5f2cad07f563b61051035346de"
-        },
-        {
-          "sha": "cd20a84fc512a08b44a3e3520795d31fb1a7cf7c",
-          "message": "fix(portal): decode AC discovery and prioritize current gateway for v2.1.3",
-          "author": "xiaomai1011",
-          "date": "2026-10-10T16:10:32Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/cd20a84fc512a08b44a3e3520795d31fb1a7cf7c"
-        },
-        {
-          "sha": "19a33b6187ba7c76961ebef71548714fc28999fe",
-          "message": "portal: the discovered AC must outrank the hijack-redirect one in params",
-          "author": "xiaomai1011",
-          "date": "2026-10-10T13:36:12Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/19a33b6187ba7c76961ebef71548714fc28999fe"
-        },
-        {
-          "sha": "60e3307aa353cdb6b9fab67cf50204bcb3a296d5",
-          "message": "portal: discover the caller's AC dynamically from the Dr.COM root page",
-          "author": "xiaomai1011",
-          "date": "2026-10-10T13:15:50Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/60e3307aa353cdb6b9fab67cf50204bcb3a296d5"
-        },
-        {
-          "sha": "dee792abe6ec80996a63453ba99329f9212a7609",
-          "message": "chore: bump version to 2.1.1",
-          "author": "xiaomai1011",
-          "date": "2026-10-10T13:06:00Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/dee792abe6ec80996a63453ba99329f9212a7609"
-        },
-        {
-          "sha": "84335fd853e6a10a3376317cc685d99677ce2084",
-          "message": "portal: add AC 10.128.255.142 to the candidate list",
-          "author": "xiaomai1011",
-          "date": "2026-10-10T13:05:39Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/84335fd853e6a10a3376317cc685d99677ce2084"
-        },
-        {
-          "sha": "9f2bf4becb9a739f6b9e8ba2455eb95238570bd6",
-          "message": "feat: keep already-online clients connected without repeated login (v2.1.0)",
-          "author": "zzstar101",
-          "date": "2026-10-10T11:37:04Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/commit/9f2bf4becb9a739f6b9e8ba2455eb95238570bd6"
-        }
+        {"sha": "e080002e0800", "message": "示例：让长站名在大字模式下折行", "author": "VibeDeck 示例", "date": "2026-11-17T12:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-slate-window/commit/e080002e0800"},
+        {"sha": "e080001e0800", "message": "示例：添加同站台同时发车的两趟练习列车", "author": "VibeDeck 示例", "date": "2026-11-06T09:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-slate-window/commit/e080001e0800"}
       ],
-      "releases": [
-        {
-          "tag": "v2.1.3",
-          "name": "GZIST NetKeeper v2.1.3",
-          "publishedAt": "2026-10-10T16:18:59Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/releases/tag/v2.1.3"
-        },
-        {
-          "tag": "v2.1.2",
-          "name": "GZIST NetKeeper v2.1.2",
-          "publishedAt": "2026-10-10T13:41:14Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/releases/tag/v2.1.2"
-        },
-        {
-          "tag": "v2.1.1",
-          "name": "GZIST NetKeeper v2.1.1",
-          "publishedAt": "2026-10-10T13:12:30Z",
-          "url": "https://github.com/xiaomai1011/GZIST-NetKeeper/releases/tag/v2.1.1"
-        }
-      ],
-      "activity": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        6,
-        4,
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
+      "releases": [],
+      "activity": [0, 0, 0, 0, 1, 0, 2, 0, 1, 0, 1, 2],
+      "fields": {
+        "repo": {"quality": "confirmed", "applicable": true},
+        "readme": {"quality": "confirmed", "applicable": true},
+        "commits": {"quality": "confirmed", "applicable": true},
+        "releases": {"quality": "confirmed", "applicable": true},
+        "languages": {"quality": "confirmed", "applicable": true}
+      }
     }
   ]
 }
