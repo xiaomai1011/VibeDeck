@@ -45,11 +45,20 @@ export const ORBIT_RADII: Record<OrbitTier, number> = {
 };
 
 export const ORBIT_NAMES: Record<OrbitTier, string> = {
-  0: "聚焦轨",
-  1: "7日活跃",
-  2: "30日常规",
-  3: "外缘沉寂",
+  0: "优先",
+  1: "7日",
+  2: "30日",
+  3: "沉寂",
 };
+
+export function matchesLegend(meta: StarOrbitMeta, filter: LegendFilter): boolean {
+  if (!filter) return true;
+  if (filter === "inner") return meta.tier === 0;
+  if (filter === "blocked") return meta.stalled || meta.moonDirty || meta.moonError;
+  if (filter === "local") return meta.hasMoon;
+  if (filter === "unverified") return meta.hollow;
+  return true;
+}
 
 function hashString(input: string): number {
   let h = 2166136261;
@@ -373,15 +382,6 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
   ro?.observe(canvas);
   resize();
 
-  function matchesLegend(meta: StarOrbitMeta, filter: LegendFilter): boolean {
-    if (!filter) return true;
-    if (filter === "inner") return meta.tier === 0;
-    if (filter === "blocked") return meta.stalled || meta.moonDirty || meta.moonError;
-    if (filter === "local") return meta.hasMoon;
-    if (filter === "unverified") return meta.hollow;
-    return true;
-  }
-
   function findStarAt(px: number, py: number): RenderedStar | null {
     let best: RenderedStar | null = null;
     let bestDist = 20;
@@ -541,7 +541,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       const y = baseY;
       const color = dark ? meta.colorDark : meta.colorLight;
       const highlight = matchesLegend(meta, legendFilter);
-      const dimmed = Boolean(legendFilter && !highlight && !isSelected);
+      const dimmed = Boolean(legendFilter && !highlight);
       const radius = meta.magnitude * (isFocused ? 1.18 : 0.96);
       const isFocusStar = Boolean(project.focus || project.pinned);
       const bodyReach = Math.max(
@@ -577,8 +577,9 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
 
     ([0, 1, 2, 3] as OrbitTier[]).forEach((tier) => {
       const r = maxR * ORBIT_RADII[tier];
-      const highlightRing =
-        (selectedMeta && selectedMeta.tier === tier) || (legendFilter === "inner" && tier === 0);
+      const highlightRing = legendFilter
+        ? legendFilter === "inner" && tier === 0
+        : Boolean(selectedMeta && selectedMeta.tier === tier);
       ctx!.beginPath();
       ctx!.arc(cx, cy, r, 0, Math.PI * 2);
       ctx!.strokeStyle = highlightRing
@@ -659,28 +660,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       renderedStars[0] ??
       null;
 
-    // 7. Constellation links between the active star and sibling repos sharing primary language or tag
-    if (activeStar) {
-      const activeLang = (activeStar.project.language || "").toLowerCase();
-      const activeTags = new Set(activeStar.project.tags.map((t) => t.toLowerCase()));
-      ctx!.save();
-      ctx!.setLineDash([3, 4]);
-      ctx!.lineWidth = 1;
-      for (const other of renderedStars) {
-        if (other.project.id === activeStar.project.id) continue;
-        const sameLang = Boolean(activeLang && (other.project.language || "").toLowerCase() === activeLang);
-        const sharedTag = other.project.tags.some((t) => activeTags.has(t.toLowerCase()));
-        if (!sameLang && !sharedTag) continue;
-        ctx!.strokeStyle = dark ? "rgba(186, 208, 242, 0.24)" : "rgba(28, 108, 161, 0.24)";
-        ctx!.beginPath();
-        ctx!.moveTo(activeStar.x, activeStar.y);
-        ctx!.lineTo(other.x, other.y);
-        ctx!.stroke();
-      }
-      ctx!.restore();
-    }
-
-    // 8. Center Polaris 4-point astrolabe anchor (echoes the Maisei Planetarium emblem)
+    // 7. Center Polaris 4-point astrolabe anchor (echoes the Maisei Planetarium emblem)
     ctx!.save();
     ctx!.translate(cx, cy);
     ctx!.fillStyle = dark ? "rgba(238, 242, 250, 0.86)" : "rgba(16, 27, 43, 0.82)";
@@ -701,10 +681,11 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     ctx!.fill();
     ctx!.restore();
 
-    // 9. Draw stars & local-Git orbiting moons
+    // 8. Draw stars & local-Git orbiting moons
+    const dimmedAlpha = dark ? 0.28 : 0.42;
     for (const s of renderedStars) {
       const { isSelected, isHovered, dimmed, radius, isFocusStar } = s;
-      const starAlpha = dimmed ? 0.22 : s.meta.remoteMissing ? 0.66 : 1;
+      const starAlpha = dimmed ? dimmedAlpha : s.meta.remoteMissing ? 0.66 : 1;
 
       ctx!.save();
       ctx!.globalAlpha = starAlpha;
@@ -887,6 +868,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       }
       const reticleR = activeStar.meta.magnitude + 11;
       ctx!.save();
+      if (activeStar.dimmed) ctx!.globalAlpha = 0.55;
       ctx!.translate(lockX, lockY);
       ctx!.rotate(reducedMotion ? 0.35 : elapsed * 0.65);
       ctx!.strokeStyle = reticleColor;
@@ -1055,7 +1037,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       placedBoxes.push(chosen.rect);
 
       ctx!.save();
-      if (s.dimmed) ctx!.globalAlpha = 0.22;
+      if (s.dimmed) ctx!.globalAlpha = dimmedAlpha;
       else if (s.meta.remoteMissing) ctx!.globalAlpha = 0.72;
       ctx!.textAlign = chosen.align;
       ctx!.lineWidth = 4;

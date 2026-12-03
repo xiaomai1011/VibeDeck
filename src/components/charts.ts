@@ -358,9 +358,15 @@ export function remoteMissingNoticeHTML(
   const count = snapshot.stats.remoteMissing ?? snapshot.projects.filter((p) => p.remoteMissing).length;
   if (count <= 0) return "";
   const canRemove = Boolean(snapshot.canManageLocal) && !snapshot.readOnlyReason;
+  const publicOnly = snapshot.settings.tokenHint === "";
+  const canEnableToken = publicOnly && snapshot.settings.canConfigureToken && !snapshot.readOnlyReason;
+  const copy = publicOnly
+    ? `同步列表未返回 ${count} 个仓库，已保留本地记录。当前仅同步公开仓库，转为私有的仓库需要令牌才能读取。`
+    : `同步列表未返回 ${count} 个仓库，已保留本地记录。`;
   return `<div class="notice notice-warn remote-missing-notice" role="status">
     ${icon("alert", 16)}
-    <p>有 ${count} 个仓库在远端已缺失（已保留本地记录）。</p>
+    <p>${copy}</p>
+    ${canEnableToken ? `<a class="notice-link" href="#/settings">去启用令牌</a>` : ""}
     ${options.showFilterLink ? `<button class="notice-link" type="button" data-action="filter-missing">查看缺失项目</button>` : ""}
     ${canRemove ? `<button class="notice-link is-danger-link" type="button" data-action="remove-missing-projects">批量移除…</button>` : ""}
   </div>`;

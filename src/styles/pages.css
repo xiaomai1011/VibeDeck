@@ -94,20 +94,68 @@
   display: block;
 }
 
+/* Floating Legend Help Popover (Overlay inside canvas, zero layout shift) */
+.planet-help-popover {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: min(268px, calc(100% - 28px));
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  z-index: 6;
+}
+
+:root[data-theme="light"] .planet-help-popover {
+  box-shadow: 0 10px 24px rgba(16, 27, 43, 0.14);
+}
+
+.planet-help-popover[hidden] {
+  display: none;
+}
+
+.planet-help-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.planet-help-row strong {
+  color: var(--fg);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
 /* Interactive Astronomical Legend Strip */
 .planet-legend {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 8px 14px;
   padding: 0;
+}
+
+.planet-legend-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .legend-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 8px;
+  gap: 6px;
+  padding: 4px 9px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
@@ -121,6 +169,90 @@
   color: var(--fg);
   border-color: var(--primary-border);
   background: var(--primary-soft);
+}
+
+.legend-chip.is-on {
+  font-weight: 600;
+}
+
+.legend-chip-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.legend-chip.is-on .legend-chip-count {
+  opacity: 1;
+  color: var(--primary-ink);
+}
+
+.planet-legend-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.planet-git-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.planet-git-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.planet-git-key i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.planet-git-key i.is-clean {
+  background: var(--mygo-rana);
+}
+
+.planet-git-key i.is-ahead {
+  background: var(--mygo-soyo);
+}
+
+.planet-git-key i.is-dirty {
+  background: var(--danger);
+}
+
+.planet-help-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.planet-help-btn:hover,
+.planet-help-btn.is-on {
+  color: var(--fg);
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+
+@media (max-width: 640px) {
+  .planet-git-key {
+    display: none;
+  }
 }
 
 .lg-icon.is-reticle {
@@ -220,6 +352,18 @@
 
 .focus-meta-item {
   color: var(--fg-muted);
+}
+
+.focus-meta-reason {
+  font-weight: 600;
+}
+
+.focus-meta-reason.is-danger {
+  color: var(--danger-ink);
+}
+
+.focus-meta-reason.is-warn {
+  color: var(--warn-ink);
 }
 
 .focus-meta-stale {

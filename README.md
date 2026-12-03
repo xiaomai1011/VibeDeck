@@ -179,68 +179,44 @@ if ($LASTEXITCODE -ne 0) { throw 'MyGo build failed' }
 ## 🧪 测试
 
 ```bash
-# Go：解析、评分、种子、存储、README 清洗
-go test ./...
+# Go：解析、评分、种子、存储、同步与 README 清洗
+go test -tags headless ./...
 
 # 前端类型检查与生产构建
 npm run typecheck
 npm run build:web
+
+# 桌面宿主策略和退出守卫测试
+node --test electron/host-policy.test.cjs electron/exit-guard.test.cjs
 ```
 
-Windows 的 A 阶段冒烟脚本使用合成工作区验证原生首启、实例隔离、锁、迁移、README 和编辑草稿。选择器脚本在隔离进程中验证原生导入、导出及只读导出。[A 阶段冒烟](scripts/smoke-stage-a.ps1) · [选择器回归](scripts/smoke-workspace-dialogs.ps1)
-
-```powershell
-$env:GOFLAGS = '-tags=e2e'
-go tool mygo build -debug -platform windows/amd64 -skip-installer -o build/stage-a-smoke
-Remove-Item Env:GOFLAGS
-.\scripts\smoke-stage-a.ps1
-.\scripts\smoke-workspace-dialogs.ps1
-```
-
-如果自动化进程无法向 Explorer 注册托盘图标，可用 `-AllowTraySimulation` 验证登记失败时的提示，以及模拟登记后的真实窗口恢复和退出。托盘图标的可见性由普通 Windows 桌面验证。
-
-需要截图时，可用同一测试构建打开单独的示例目录。
-
-```powershell
-$env:VIBEDECK_DATA_DIR = Join-Path (Get-Location) 'build/stage-a-smoke/screenshot-demo'
-$env:MYGO_AUTOMATION = 'tcp:127.0.0.1:9000'
-.\build\stage-a-smoke\windows-amd64\VibeDeck.exe
-```
-
-另开一个终端把截图输出到本地 `shots` 目录。
-
-```bash
-node scripts/capture.mjs '#/overview' 'shots/stage-a-overview.png' dark
-```
+在安装了 Edge 且相邻 `StudyNext` 工作区已安装 `playwright-core` 的 Windows 环境，可用 `node scripts/test-readme-sanitizer.mjs` 复查浏览器内的 README 清洗。WASM 冒烟测试接受包含 `backend.wasm` 和 `wasm_exec.cjs` 的构建目录，见上方 Windows Electron 本地预览说明。
 
 ## 📁 项目结构
 
 ```text
-main.go                  应用入口、窗口、数据目录与单实例隔离
-service.go               绑定给前端的服务：快照、详情、保存、同步、导出
-store.go / migrate.go    JSON v2 原子持久化、种子数据、恢复与规范化
-github.go                GitHub REST 客户端、ETag/304、D7 Contents 探测、并发同步
-local_repo.go            本地 Git 绑定、origin 自动匹配、只读巡检
-local_tools.go           本地默认编辑器与终端偏好校验及持久化
-local_launch_windows.go  Windows 目录/终端/编辑器启动器
-model.go                 前后端共享的数据结构
-score.go                 维护状态、健康度与统计
-render.go                README Markdown 渲染、Unicode 锚点与 HTML 清洗
-token.go                 Token 解析（系统凭据 / 环境变量 / gh CLI）
+main.go                  原生 MyGo 桌面入口
+main_electron.go         WebAssembly 后端入口（供 Windows 桌面宿主调用）
+assets.go                嵌入默认示例种子与托盘图标资源
+internal/deck/           Go 后端与测试（工作区、同步、存储、本地 Git、评分、README 渲染）
 src/                     前端（无框架模块化 TypeScript + Vite）
   app.ts                 路由、草稿/退出守卫、事件与状态协调
   bridge.ts / mygo.ts    前后端桥接与类型定义
   state.ts / format.ts   筛选排序、聚焦队列与格式化工具
-  components/            导轨/顶栏、迷跡波声波/徽章、Ctrl+K 命令面板
+  components/            导轨/顶栏、迷星星盘、迷跡波声波/徽章、本地匹配与移除弹框、Ctrl+K 命令面板
   pages/                 总览、全部项目、项目详情、节奏洞察、设置、异常空态
-  styles/                7 层 CSS（MyGO!!!!! 双主题 Token、基础、壳层、组件、页面、Markdown、响应式）
+  styles/                双主题 Token、基础、壳层、组件、页面、Markdown、响应式样式
   assets/fonts/          离线自托管变量 WOFF2 字体（M PLUS 2 + JetBrains Mono）
+electron/                桌面宿主策略白名单（host-policy.cjs）与离线预览壳
+scripts/                 Windows WebView2/托盘桌面宿主、快捷方式构建、图标生成与安全测试脚本
 DESIGN.md                MyGO!!!!! 主题设计系统与 Token 规范
 PRODUCT.md               产品定位、运行约束与安全原则
 seed/repos.json          首次启动的合成示例快照
+docs/PROJECT.md          项目简介与阶段路线图
 docs/screenshots/        README 实机截图
-scripts/                 MyGO!!!!! 图标生成、冒烟脚本与本地构建脚本
 ```
+
+`build/`、`dist/`、`node_modules/` 和 `userdata/` 分别用于本地构建、前端产物、依赖和工作区数据，均已由 Git 忽略。
 
 ## 🗺️ 接下来
 
@@ -251,7 +227,7 @@ VibeDeck 现在解决「看清楚」，下一步补「处理」：
 - **目标 / 周计划**：给项目加目标、里程碑和本周聚焦，避免同时推进太多
 - **Fork 上游追踪**：显示领先 / 落后上游多少，避免把 fork 误判成自己的活跃项目
 
-v1.1 的当前候选、逐项证据和待签收事项见 [A-FIX 修复报告](docs/A-FIX-REPORT-v1.1.md)、[R2 复测修复报告](docs/A-FIX-R2-REPORT-v1.1.md) 与[开发交接](docs/HANDOFF-v1.1.md)。保存替换的正式风险记录见 [RA-TOCTOU-001](docs/RA-TOCTOU-001.md)，开发方技术确认见[技术确认](docs/RA-TOCTOU-001-TECHNICAL-CONFIRMATION.md)。历史版本节奏和产品范围见[项目简介](docs/PROJECT.md)。
+历史版本节奏和产品范围见[项目简介](docs/PROJECT.md)。
 
 ## ⚠️ 说明与限制
 

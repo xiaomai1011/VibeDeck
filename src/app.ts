@@ -434,6 +434,22 @@ function selectStarInPlace(id: number, pulse = false): void {
   }
 }
 
+function setPlanetHelpOpen(open: boolean): void {
+  const pop = document.querySelector<HTMLElement>("#planet-help-popover");
+  const btn = document.querySelector<HTMLButtonElement>("#planet-help-btn");
+  if (!pop || !btn) return;
+  pop.hidden = !open;
+  btn.classList.toggle("is-on", open);
+  btn.setAttribute("aria-expanded", String(open));
+}
+
+function closePlanetHelpIfOpen(): boolean {
+  const pop = document.querySelector<HTMLElement>("#planet-help-popover");
+  if (!pop || pop.hidden) return false;
+  setPlanetHelpOpen(false);
+  return true;
+}
+
 function updateLegendChipsUI(): void {
   document.querySelectorAll<HTMLElement>("[data-legend-filter]").forEach((btn) => {
     btn.classList.toggle("is-on", btn.dataset.legendFilter === state.legendHighlight && state.legendHighlight !== "");
@@ -701,6 +717,16 @@ function onDocumentClick(event: MouseEvent): void {
     event.preventDefault();
     void navigateTo(route.hash);
     return;
+  }
+
+  const helpBtn = target.closest<HTMLElement>('[data-action="toggle-planet-help"]');
+  if (helpBtn) {
+    const pop = document.querySelector<HTMLElement>("#planet-help-popover");
+    setPlanetHelpOpen(Boolean(pop && pop.hidden));
+    return;
+  }
+  if (!target.closest("#planet-help-popover")) {
+    closePlanetHelpIfOpen();
   }
 
   const legendBtn = target.closest<HTMLElement>("[data-legend-filter]");
@@ -1107,6 +1133,10 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     return;
   }
   if (event.key === "Escape") {
+    if (closePlanetHelpIfOpen()) {
+      event.preventDefault();
+      return;
+    }
     if (state.inlineEditId !== null) {
       state.inlineEditId = null;
       render();

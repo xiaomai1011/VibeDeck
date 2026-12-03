@@ -338,6 +338,24 @@
   opacity: 0.92;
 }
 
+.remote-missing-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .remote-missing-banner {
+    flex-wrap: wrap;
+  }
+
+  .remote-missing-copy {
+    flex-basis: calc(100% - 28px);
+  }
+}
+
 .inline-warning {
   display: flex;
   align-items: flex-start;

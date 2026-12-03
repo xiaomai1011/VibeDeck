@@ -49,6 +49,13 @@ export function detailPage(ctx: DetailRenderContext): string {
   const canManageLocal = Boolean(state.snapshot?.canManageLocal);
   const ro = Boolean(readOnlyReason());
   const canRemove = canManageLocal && !ro;
+  const settings = state.snapshot?.settings;
+  const publicOnly = settings?.tokenHint === "";
+  const canEnableToken = publicOnly && settings.canConfigureToken && !ro;
+  const missingNotice = publicOnly
+    ? "当前仅同步公开仓库。若仓库已转为私有，配置有访问权限的 GitHub 令牌后重新同步即可恢复。本地笔记与绑定已保留。"
+    : detail.remoteNotice || project.remoteNotice ||
+      "GitHub 列表未返回该仓库，可能已删除、转为私有或当前令牌无权限。本地笔记与绑定已保留。";
 
   const hasPreview = Boolean(detail.readmeHTML);
   const previewNotice = detail.readmePreviewNotice;
@@ -92,10 +99,13 @@ export function detailPage(ctx: DetailRenderContext): string {
         ? `<div class="notice notice-warn remote-missing-banner" role="status">
             ${icon("alert", 16)}
             <div class="remote-missing-copy">
-              <strong>这个仓库在远端已缺失</strong>
-              <p>${escapeHTML(detail.remoteNotice || project.remoteNotice || "GitHub 完整列表未返回该仓库，可能已在远端删除、转为私有或当前令牌无权限；本地笔记与绑定已保留。")}</p>
+              <strong>同步列表未返回此仓库</strong>
+              <p>${escapeHTML(missingNotice)}</p>
             </div>
-            ${canRemove ? `<button class="btn btn-danger btn-small" type="button" data-action="remove-project" data-id="${project.id}">${icon("trash", 14)} 从工作区移除</button>` : ""}
+            ${canEnableToken || canRemove ? `<div class="remote-missing-actions">
+              ${canEnableToken ? `<a class="btn btn-primary btn-small" href="#/settings">去启用令牌</a>` : ""}
+              ${canRemove ? `<button class="btn btn-danger btn-small" type="button" data-action="remove-project" data-id="${project.id}">${icon("trash", 14)} 从工作区移除</button>` : ""}
+            </div>` : ""}
           </div>`
         : ""
     }

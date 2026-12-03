@@ -16,7 +16,7 @@ import {
   remoteMissingNoticeHTML,
   stageBadge,
 } from "../components/charts";
-import { computeStarMap, type StarOrbitMeta } from "../components/planetarium";
+import { computeStarMap, matchesLegend, type StarOrbitMeta } from "../components/planetarium";
 import {
   countLocalBound,
   countLocalDirty,
@@ -75,6 +75,18 @@ export function renderLockedStarDock(
   const isStale = project.repoQuality === "stale";
   const remoteMissing = Boolean(project.remoteMissing);
   const canRemove = canManageLocal && !readOnly;
+  const orbitTag = meta ? `${meta.tierLabel}轨` : "星轨";
+  const statusReason = meta?.stalled
+    ? { text: "阻塞中", cls: "is-danger" }
+    : meta?.moonDirty
+      ? { text: "本地有未提交改动", cls: "is-danger" }
+      : meta?.moonError
+        ? { text: "本地目录异常", cls: "is-danger" }
+        : meta?.moonAhead
+          ? { text: "本地与上游有差异", cls: "is-warn" }
+          : meta?.hollow
+            ? { text: "提交待核验", cls: "is-warn" }
+            : null;
 
   return `<article class="focus-slot ${isBlocked ? "is-blocked" : ""} ${explicit ? "is-explicit" : ""}" data-locked-id="${project.id}">
     <div class="focus-slot-top">
@@ -82,14 +94,15 @@ export function renderLockedStarDock(
       <div class="focus-slot-title">
         <button class="project-title-btn" type="button" data-action="open-project" data-id="${project.id}">${escapeHTML(project.name)}</button>
         <div class="focus-meta-row">
-          <span class="focus-orbit-tag">${escapeHTML(meta?.tierLabel ?? "星轨")}</span>
+          <span class="focus-orbit-tag">${escapeHTML(orbitTag)}</span>
           ${
             project.language
               ? `<span class="meta-lang"><i style="background:${languageColor(project.language)}"></i>${escapeHTML(project.language)}</span>`
               : ""
           }
+          ${statusReason ? `<span class="focus-meta-reason ${statusReason.cls}">${escapeHTML(statusReason.text)}</span>` : ""}
           <span class="focus-meta-item">${escapeHTML(projectPushLabel(project, false))}</span>
-          ${isStale ? `<span class="focus-meta-stale">旧快照</span>` : ""}
+          ${isStale && !remoteMissing ? `<span class="focus-meta-stale">旧快照</span>` : ""}
           ${remoteMissing ? `<span class="badge badge-missing" title="${escapeHTML(project.remoteNotice ?? "")}">远端已缺失</span>` : ""}
         </div>
       </div>
@@ -221,6 +234,14 @@ export function overviewPage(): string {
     { key: "local", label: "本地", count: localBound },
   ];
 
+  const metas = Array.from(starMap.values());
+  const legendCounts = {
+    inner: metas.filter((m) => matchesLegend(m, "inner")).length,
+    blocked: metas.filter((m) => matchesLegend(m, "blocked")).length,
+    local: metas.filter((m) => matchesLegend(m, "local")).length,
+    unverified: metas.filter((m) => matchesLegend(m, "unverified")).length,
+  };
+
   return `<div class="page overview-page planetarium-page">
     ${noticeHTML(snapshot)}
     ${remoteMissingNoticeHTML(snapshot, { showFilterLink: true })}
@@ -246,21 +267,36 @@ export function overviewPage(): string {
 
         <div class="planet-canvas-wrap">
           <canvas id="planetarium-canvas" class="planet-canvas" aria-label="仓库星轨星盘交互画布"></canvas>
+          <div class="planet-help-popover" id="planet-help-popover" role="region" aria-label="星盘图例说明" hidden>
+            <div class="planet-help-row"><strong>轨道</strong><span>越靠中心越优先（优先 → 7日 → 30日 → 沉寂）</span></div>
+            <div class="planet-help-row"><strong>形状</strong><span>四角星＝聚焦或置顶 · 空心＝提交与健康度待核验</span></div>
+            <div class="planet-help-row"><strong>小点</strong><span>本地 Git：绿干净 · 黄与上游有差异 · 红未提交 · 红圈目录异常 · 灰待巡检</span></div>
+          </div>
         </div>
 
-        <div class="planet-legend" aria-label="星盘视觉编码说明">
-          <button type="button" class="legend-chip ${state.legendHighlight === "inner" ? "is-on" : ""}" data-legend-filter="inner" title="内圈到外圈依次代表：聚焦/未提交 → 7日活跃 → 30日常规 → 沉寂归档">
-            ${icon("legend-orbit", 14, "lg-icon is-reticle")}<span>内轨聚焦</span>
-          </button>
-          <button type="button" class="legend-chip ${state.legendHighlight === "blocked" ? "is-on" : ""}" data-legend-filter="blocked" title="绯红且停滞微颤＝阻塞或本地未提交；青＝开发；绿＝发布；金＝原型；紫＝维护">
-            ${icon("legend-alert", 14, "lg-icon is-rose")}<span>绯红阻塞</span>
-          </button>
-          <button type="button" class="legend-chip ${state.legendHighlight === "local" ? "is-on" : ""}" data-legend-filter="local" title="星体旁有微小绕行伴星表示已绑定本机 Git 目录，伴星发红脉冲表示有未提交改动">
-            ${icon("legend-moon", 14, "lg-icon is-tomori")}<span>伴星本地</span>
-          </button>
-          <button type="button" class="legend-chip ${state.legendHighlight === "unverified" ? "is-on" : ""}" data-legend-filter="unverified" title="实心大星＝已核验高活跃；空心环＝尚未同步测绘或零提交">
-            ${icon("legend-survey", 14, "lg-icon is-muted")}<span>空心待测</span>
-          </button>
+        <div class="planet-legend" aria-label="星盘筛选与图例">
+          <div class="planet-legend-chips">
+            <button type="button" class="legend-chip ${state.legendHighlight === "inner" ? "is-on" : ""}" data-legend-filter="inner" title="最内圈：聚焦、阻塞、本地有未提交改动或目录异常">
+              ${icon("legend-orbit", 14, "lg-icon is-reticle")}<span>优先处理</span><span class="legend-chip-count">${legendCounts.inner}</span>
+            </button>
+            <button type="button" class="legend-chip ${state.legendHighlight === "blocked" ? "is-on" : ""}" data-legend-filter="blocked" title="红色警示：被标记阻塞，或本地 Git 有未提交改动/目录异常">
+              ${icon("legend-alert", 14, "lg-icon is-rose")}<span>未提交 / 阻塞</span><span class="legend-chip-count">${legendCounts.blocked}</span>
+            </button>
+            <button type="button" class="legend-chip ${state.legendHighlight === "local" ? "is-on" : ""}" data-legend-filter="local" title="星旁小圆点表示已绑定本机目录">
+              ${icon("legend-moon", 14, "lg-icon is-tomori")}<span>本地仓库</span><span class="legend-chip-count">${legendCounts.local}</span>
+            </button>
+            <button type="button" class="legend-chip ${state.legendHighlight === "unverified" ? "is-on" : ""}" data-legend-filter="unverified" title="空心环表示提交与健康度待核验">
+              ${icon("legend-survey", 14, "lg-icon is-muted")}<span>待核验</span><span class="legend-chip-count">${legendCounts.unverified}</span>
+            </button>
+          </div>
+          <div class="planet-legend-right">
+            <div class="planet-git-key" aria-label="本地小圆点状态">
+              <span><i class="is-clean"></i>干净</span>
+              <span><i class="is-ahead"></i>与上游有差异</span>
+              <span><i class="is-dirty"></i>未提交</span>
+            </div>
+            <button type="button" class="planet-help-btn" id="planet-help-btn" data-action="toggle-planet-help" title="查看星盘编码说明" aria-label="查看星盘编码说明" aria-expanded="false" aria-controls="planet-help-popover">?</button>
+          </div>
         </div>
 
         <div class="focus-dock" id="locked-star-dock">
