@@ -27,13 +27,13 @@
 界面使用简体中文，基于 **Go + [MyGo](https://github.com/egoist/mygo)**；前端是运行在系统 WebView2 里的无框架模块化 TypeScript + 7 层 CSS（离线自托管 `M PLUS 2` + `JetBrains Mono` 字体），无云端依赖。
 
 <p align="center">
-  <img src="docs/screenshots/overview.png" width="760" alt="VibeDeck 天文馆深色总览">
+  <img src="docs/screenshots/overview.png" width="760" alt="VibeDeck 深色迷星星盘、仓库索引和选中项目的下一步">
 </p>
-<p align="center"><sub>总览（天文馆深色）：工作区脉冲账本、今日伴走 3 槽聚焦行动坞（高松灯横线歌词本速记 + 爱音创可贴阻塞提示 + 本地 Git 分支脏态 + 迷跡波声波）以及待跟进脉络。</sub></p>
+<p align="center"><sub>当前版本的迷星星盘（天文馆深色），使用内置的 8 个虚构仓库。</sub></p>
 
 ## 🧭 能做什么
 
-- **工作台总览 & 今日伴走聚焦坞**：4 栏脉冲账本一目了然呈现近 30 天活跃、阻塞与滞后、本地 Git 脏态、完整测绘覆盖；3 槽「今日伴走」聚焦行动坞支持原地速记下一步/阶段、醒目展示阻塞原因、查看本地分支状态并一键拉起目录、终端或编辑器。
+- **迷星星盘**：按处理优先级和最近推送时间把仓库放到不同轨道，用图例高亮阻塞、本地有改动或待核验的仓库。点选星体或右侧索引，可速记下一步、绑定本地仓库或进入项目详情。
 - **全部项目高密度档案**：支持名称/简介/下一步/标签/本地分支全文检索（`/` 聚焦、`Esc` 清空），按全部 / 聚焦 / 置顶 / 阻塞 / 已绑本地 / 本地有改动 / 公开 / 私有 / Fork、阶段与标签多维筛选，按最近推送、维护状态、健康度、Star、名称排序；每行固定列对齐展示 12 周对称「迷跡波」声波与维护分。
 - **项目详情 & 安全 README 阅览**：支持 GitHub 风格中文/Unicode 锚点跳转与 UTF-16BE 自动解码，双层消毒零自动外联资源（受信图片按需点击加载）；内置一键复制结构化 Markdown 上下文给 AI 编程助手；右侧「整理与决策」维护阶段、下一步、标签、聚焦（上限 3）、置顶、阻塞原因与横线笔记，离开或退出前具备未保存草稿冲突保护。
 - **本地 Git 工作区联动**：支持单仓库绑定与代码总目录自动按 `origin` 扫描匹配（深度 2 层、不覆盖已有绑定），只读巡检分支、暂存/未暂存/未跟踪与领先落后提交数，支持在设置页自定义默认编辑器（VS Code / Cursor / Windsurf / Antigravity / Trae）与默认终端（Windows Terminal / PowerShell 7 / Windows PowerShell / CMD），窗口切回焦点自动静默刷新；导出工作区备份时自动剥离本机路径与工具偏好。
@@ -41,13 +41,13 @@
 - **整理同步 & D7 严格核验**：ETag / 304 增量验证，README 返回 404 时通过 Contents API 严格核验无文档并标记 `已确认无文档` 不再拖累同步完整度；按仓库 ID 合并，绝不覆盖手写策展字段。
 - **本地优先 & 双主题**：碧天浅色 / 池袋天文馆深色 / 跟随系统切换、`Ctrl K` 全局命令面板、JSON v2 原子持久化与便携导入/导出；Token 仅存入操作系统凭据库，绝不写入数据文件。
 
-| 项目档案 | 项目详情 |
+| 全部项目 | 项目详情 |
 |:---:|:---:|
-| ![项目档案](docs/screenshots/projects.png) | ![项目详情](docs/screenshots/detail.png) |
+| ![全部项目的搜索、筛选与仓库列表](docs/screenshots/projects.png) | ![项目详情的 README 和整理表单](docs/screenshots/detail.png) |
 
-| 洞察 | 设置 |
+| 节奏洞察 | 同步与设置 |
 |:---:|:---:|
-| ![洞察](docs/screenshots/insights.png) | ![设置](docs/screenshots/settings.png) |
+| ![节奏洞察的提交趋势和语言分布](docs/screenshots/insights.png) | ![同步与设置中的本地 Git 绑定和 GitHub 连接](docs/screenshots/settings.png) |
 
 ## 🚀 快速开始
 
@@ -238,8 +238,8 @@ VibeDeck 现在解决「看清楚」，下一步补「处理」：
 - 默认构建没有代码签名，也还没有自动更新；发布新版本需要重新构建。
 
 <p align="center">
-  <img src="docs/screenshots/overview-light.png" width="760" alt="VibeDeck 碧天浅色主题">
+  <img src="docs/screenshots/overview-light.png" width="760" alt="VibeDeck 碧天浅色主题的迷星星盘和仓库索引">
 </p>
-<p align="center"><sub>碧天浅色主题：阳光城深蓝导轨配清透碧天纸底与高松灯暖米横线笔记区。</sub></p>
+<p align="center"><sub>同一组示例仓库的碧天浅色星盘。</sub></p>
 
 MIT © 2026 xiaomai1011
