@@ -561,6 +561,14 @@
   font-weight: 600;
 }
 
+.star-row.is-missing .star-row-name {
+  color: var(--warn-ink);
+}
+
+.star-row.is-missing .star-glyph-slot {
+  opacity: 0.72;
+}
+
 .star-row-state.is-local {
   color: var(--ok-ink);
 }
@@ -1316,6 +1324,14 @@
 
 .project-row.is-blocked {
   background: color-mix(in srgb, var(--danger-soft) 36%, transparent);
+}
+
+.project-row.is-missing {
+  background: color-mix(in srgb, var(--warn-soft) 40%, transparent);
+}
+
+.project-row.is-missing:hover {
+  background: color-mix(in srgb, var(--warn-soft) 68%, var(--surface));
 }
 
 .project-row.is-archived {

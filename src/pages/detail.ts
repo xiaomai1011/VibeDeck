@@ -48,6 +48,7 @@ export function detailPage(ctx: DetailRenderContext): string {
   const hasLocal = Boolean(project.localPath?.trim());
   const canManageLocal = Boolean(state.snapshot?.canManageLocal);
   const ro = Boolean(readOnlyReason());
+  const canRemove = canManageLocal && !ro;
 
   const hasPreview = Boolean(detail.readmeHTML);
   const previewNotice = detail.readmePreviewNotice;
@@ -82,8 +83,22 @@ export function detailPage(ctx: DetailRenderContext): string {
         <button class="btn btn-ghost btn-small ${project.focus ? "is-active-btn" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" ${ro ? "disabled" : ""}>${icon("focus", 14)} ${project.focus ? "已聚焦" : "加入聚焦"}</button>
         ${iconButton("pin", project.pinned ? "取消置顶" : "置顶项目", "pin-project", `data-id="${project.id}"`, `pin-toggle detail-pin ${project.pinned ? "is-pinned" : ""}`)}
         ${externalLink(project.url, "GitHub 原页", "btn btn-ghost btn-small")}
+        ${canRemove && !project.remoteMissing ? `<button class="btn btn-ghost btn-small is-danger-btn" type="button" data-action="remove-project" data-id="${project.id}" title="仅从 VibeDeck 移除记录，不删除 GitHub 仓库或本地文件">${icon("trash", 14)} 从工作区移除</button>` : ""}
       </div>
     </div>
+
+    ${
+      project.remoteMissing
+        ? `<div class="notice notice-warn remote-missing-banner" role="status">
+            ${icon("alert", 16)}
+            <div class="remote-missing-copy">
+              <strong>这个仓库在远端已缺失</strong>
+              <p>${escapeHTML(detail.remoteNotice || project.remoteNotice || "GitHub 完整列表未返回该仓库，可能已在远端删除、转为私有或当前令牌无权限；本地笔记与绑定已保留。")}</p>
+            </div>
+            ${canRemove ? `<button class="btn btn-danger btn-small" type="button" data-action="remove-project" data-id="${project.id}">${icon("trash", 14)} 从工作区移除</button>` : ""}
+          </div>`
+        : ""
+    }
 
     <header class="detail-head">
       <span class="detail-glyph-slot">${celestialRepoGlyph(project, local, { size: 42 })}</span>
@@ -99,6 +114,7 @@ export function detailPage(ctx: DetailRenderContext): string {
           ${project.private ? '<span class="badge badge-private">私有</span>' : '<span class="badge">公开</span>'}
           ${project.fork ? '<span class="badge">Fork</span>' : ""}
           ${project.archived ? '<span class="badge badge-archived">已归档</span>' : ""}
+          ${project.remoteMissing ? '<span class="badge badge-missing">远端已缺失</span>' : ""}
           ${project.license ? `<span class="badge badge-mono">${escapeHTML(project.license)}</span>` : ""}
           ${project.tags.map((tag) => `<button type="button" class="inline-tag" data-action="filter-tag" data-tag="${escapeHTML(tag)}">#${escapeHTML(tag)}</button>`).join("")}
         </div>

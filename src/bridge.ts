@@ -118,6 +118,8 @@ export type ProjectCardEx = ProjectCard & {
   blocked?: boolean;
   blockerNote?: string;
   localPath?: string;
+  remoteMissing?: boolean;
+  remoteNotice?: string;
   readmeQuality?: DataQuality;
   readmeAbsentConfirmed?: boolean;
   releasesQuality?: DataQuality;
@@ -134,6 +136,7 @@ export type StatsEx = Stats & {
   focused?: number;
   blocked?: number;
   localBound?: number;
+  remoteMissing?: number;
 };
 
 export type SnapshotEx = Omit<Snapshot, "projects" | "stats" | "settings"> & {
@@ -166,6 +169,8 @@ type ServiceExtensions = {
   openLocalTarget?: (projectId: number, target: LocalOpenTarget) => Promise<void>;
   setLocalTools?: (editor: string, terminal: string) => Promise<SettingsView>;
   setCloseAction?: (action: string) => Promise<SettingsView>;
+  removeProject?: (projectId: number) => Promise<Snapshot>;
+  removeMissingProjects?: () => Promise<Snapshot>;
 };
 
 const serviceExt = Service as unknown as typeof Service & ServiceExtensions;
@@ -255,4 +260,18 @@ export async function setCloseActionSafe(action: CloseAction): Promise<SettingsV
     return snap.settings;
   }
   throw new Error("当前运行环境不支持切换关闭行为。");
+}
+
+export async function removeProjectSafe(projectId: number): Promise<SnapshotEx> {
+  if (typeof serviceExt.removeProject !== "function") {
+    throw new Error("当前运行环境不支持从工作区移除项目。");
+  }
+  return (await serviceExt.removeProject(projectId)) as SnapshotEx;
+}
+
+export async function removeMissingProjectsSafe(): Promise<SnapshotEx> {
+  if (typeof serviceExt.removeMissingProjects !== "function") {
+    throw new Error("当前运行环境不支持批量移除缺失项目。");
+  }
+  return (await serviceExt.removeMissingProjects()) as SnapshotEx;
 }

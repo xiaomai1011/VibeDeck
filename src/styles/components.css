@@ -26,6 +26,32 @@
   border-color: var(--primary-hover);
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: var(--fg-inverse);
+  border-color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 84%, #000);
+  border-color: color-mix(in srgb, var(--danger) 84%, #000);
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+}
+
+.btn-ghost.is-danger-btn {
+  color: var(--danger-ink);
+  border-color: color-mix(in srgb, var(--danger-border) 65%, transparent);
+}
+
+.btn-ghost.is-danger-btn:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-ink);
+}
+
 .btn-ghost {
   background: var(--surface);
   color: var(--fg);
@@ -124,6 +150,11 @@
   background: color-mix(in srgb, var(--fg) 8%, transparent);
   border-color: transparent;
   color: var(--fg);
+}
+
+.icon-btn.is-ghost-icon.is-danger-icon:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
 }
 
 .repo-glyph {
@@ -271,6 +302,40 @@
 
 .notice-link:hover {
   border-bottom-color: currentColor;
+}
+
+.notice-link.is-danger-link {
+  color: var(--danger-ink);
+}
+
+.remote-missing-notice {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.remote-missing-banner {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.remote-missing-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.remote-missing-copy strong {
+  font-size: 13px;
+}
+
+.remote-missing-copy p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: inherit;
+  opacity: 0.92;
 }
 
 .inline-warning {
@@ -421,6 +486,13 @@
   border-color: var(--danger-border);
   color: var(--danger-ink);
   font-weight: 650;
+}
+
+.badge-missing {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn-ink);
+  font-weight: 600;
 }
 
 .badge-archived {

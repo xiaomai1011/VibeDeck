@@ -66,6 +66,7 @@ export function renderShell(): string {
     <div id="palette-root"></div>
     <div id="onboarding-root"></div>
     <div id="discover-root"></div>
+    <div id="remove-root"></div>
     <div id="toast-root"></div>
   </div>`;
 }

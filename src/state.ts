@@ -3,7 +3,7 @@ import type { IconName } from "./icons";
 import { deriveMaintenanceStatus, healthScore, maintenanceMeta, projectTimestamp } from "./format";
 
 export type PageName = "overview" | "projects" | "insights" | "settings";
-export type Visibility = "all" | "focus" | "pinned" | "blocked" | "local" | "dirty" | "public" | "private" | "fork";
+export type Visibility = "all" | "focus" | "pinned" | "blocked" | "local" | "dirty" | "missing" | "public" | "private" | "fork";
 export type SortKey = "pushed" | "maintenance" | "health" | "stars" | "name";
 export type Theme = "auto" | "light" | "dark";
 export type Tone = "default" | "error" | "success";
@@ -159,6 +159,10 @@ export function countLocalBound(projects: ProjectCardEx[]): number {
   return projects.filter((p) => Boolean(p.localPath?.trim())).length;
 }
 
+export function countRemoteMissing(projects: ProjectCardEx[]): number {
+  return projects.filter((p) => Boolean(p.remoteMissing)).length;
+}
+
 export function countLocalDirty(projects: ProjectCardEx[]): number {
   let count = 0;
   for (const p of projects) {
@@ -196,6 +200,7 @@ export function filteredProjects(): ProjectCardEx[] {
         return false;
       }
     }
+    if (state.visibility === "missing" && !project.remoteMissing) return false;
     if (state.visibility === "public" && project.private) return false;
     if (state.visibility === "private" && !project.private) return false;
     if (state.visibility === "fork" && !project.fork) return false;

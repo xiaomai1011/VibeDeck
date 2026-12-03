@@ -16,6 +16,7 @@ import {
   maintenanceBadge,
   noticeHTML,
   projectScoreCell,
+  remoteMissingNoticeHTML,
   stageBadge,
 } from "../components/charts";
 import {
@@ -35,6 +36,7 @@ export function projectsPage(): string {
   const snapshot = state.snapshot;
   if (!snapshot) return loadingPage();
   const ro = Boolean(readOnlyReason());
+  const remoteMissingCount = snapshot.stats.remoteMissing ?? 0;
 
   return `<div class="page projects-page">
     <header class="desk-head">
@@ -52,6 +54,7 @@ export function projectsPage(): string {
     </header>
 
     ${noticeHTML(snapshot)}
+    ${remoteMissingNoticeHTML(snapshot)}
 
     <section class="filter-bar" aria-label="筛选与排序">
       <div class="filter-top-row">
@@ -80,6 +83,7 @@ export function projectsPage(): string {
         ${visibilityChip("blocked", "阻塞")}
         ${visibilityChip("local", "已绑本地")}
         ${visibilityChip("dirty", "有改动")}
+        ${remoteMissingCount > 0 ? visibilityChip("missing", `远端缺失 ${remoteMissingCount}`) : ""}
         <span class="scope-divider" aria-hidden="true"></span>
         ${visibilityChip("pinned", "置顶")}
         ${visibilityChip("public", "公开")}
@@ -210,11 +214,12 @@ function projectRow(project: ProjectCardEx): string {
   const local = localStatusFor(project.id);
   const hasLocal = Boolean(project.localPath?.trim());
   const ro = Boolean(readOnlyReason());
+  const canRemove = Boolean(state.snapshot?.canManageLocal) && !ro;
   const maint = deriveMaintenanceStatus(project);
   const showMaint = maint === "blocked" || maint === "drifting" || maint === "paused";
   const desc = project.description?.trim() ?? "";
 
-  return `<article class="project-row ${project.archived ? "is-archived" : ""} ${project.blocked ? "is-blocked" : ""} ${project.focus ? "is-focused" : ""}" role="listitem">
+  return `<article class="project-row ${project.archived ? "is-archived" : ""} ${project.blocked ? "is-blocked" : ""} ${project.focus ? "is-focused" : ""} ${project.remoteMissing ? "is-missing" : ""}" role="listitem">
     <div class="row-identity">
       <span class="row-glyph-slot">${celestialRepoGlyph(project, local, { size: 26 })}</span>
       <div class="row-main">
@@ -224,6 +229,7 @@ function projectRow(project: ProjectCardEx): string {
           ${project.private ? `<span class="badge badge-private">私有</span>` : ""}
           ${project.fork ? `<span class="badge">Fork</span>` : ""}
           ${project.archived ? `<span class="badge badge-archived">已归档</span>` : ""}
+          ${project.remoteMissing ? `<span class="badge badge-missing" title="${escapeHTML(project.remoteNotice ?? "")}">远端已缺失</span>` : ""}
           ${project.latestRelease ? `<span class="badge badge-mono">${escapeHTML(project.latestRelease.tag)}</span>` : ""}
         </div>
 
@@ -269,6 +275,7 @@ function projectRow(project: ProjectCardEx): string {
       }
       <button class="icon-btn is-ghost-icon ${project.focus ? "is-active" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" title="${project.focus ? "移出今日聚焦" : "加入今日聚焦"}" aria-label="${project.focus ? "移出今日聚焦" : "加入今日聚焦"}" ${ro ? "disabled" : ""}>${icon("focus", 15)}</button>
       <button class="icon-btn is-ghost-icon pin-toggle ${project.pinned ? "is-pinned" : ""}" type="button" data-action="pin-project" data-id="${project.id}" title="${project.pinned ? "取消置顶" : "置顶项目"}" aria-label="${project.pinned ? "取消置顶" : "置顶项目"}" ${ro ? "disabled" : ""}>${icon("pin", 15)}</button>
+      ${canRemove ? `<button class="icon-btn is-ghost-icon is-danger-icon" type="button" data-action="remove-project" data-id="${project.id}" title="从工作区移除（不删除 GitHub 仓库或本地文件）" aria-label="从工作区移除">${icon("trash", 15)}</button>` : ""}
     </div>
   </article>`;
 }

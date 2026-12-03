@@ -20,6 +20,8 @@ import {
   inspectLocalReposSafe,
   openLocalTargetSafe,
   pickLocalRepoSafe,
+  removeMissingProjectsSafe,
+  removeProjectSafe,
   saveProjectMetaEx,
   setCloseActionSafe,
   setLocalToolsSafe,
@@ -70,6 +72,14 @@ import {
   syncPaletteSelection,
   type PaletteCallbacks,
 } from "./components/palette";
+import {
+  handleRemoveClick,
+  handleRemoveKeydown,
+  isRemoveModalOpen,
+  openRemoveMissingModal,
+  openRemoveProjectModal,
+  type RemoveProjectCallbacks,
+} from "./components/remove-project";
 import { overviewPage, renderLockedStarDock, resolveSelectedStar } from "./pages/overview";
 import { computeStarMap, mountPlanetarium, type LegendFilter, type PlanetariumController } from "./components/planetarium";
 import { projectsPage, renderProjectsListInPlace, updateProjectSearchInPlace } from "./pages/projects";
@@ -101,6 +111,7 @@ let pageEl: HTMLElement;
 let paletteRoot: HTMLElement;
 let onboardingRoot: HTMLElement;
 let discoverRoot: HTMLElement;
+let removeRoot: HTMLElement;
 let toastRoot: HTMLElement;
 let toastTimer: number | undefined;
 let syncClearTimer: number | undefined;
@@ -195,6 +206,68 @@ const localDiscoverCallbacks: LocalDiscoverCallbacks = {
   onSuccess: (msg) => toast(msg, "success"),
 };
 
+const removeProjectCallbacks: RemoveProjectCallbacks = {
+  removeProject: (id) => removeProjectSafe(id),
+  removeMissingProjects: () => removeMissingProjectsSafe(),
+  onSuccess: (snapshot, removed, message) => {
+    const removedIds = new Set(removed.map((target) => target.id));
+    state.snapshot = snapshot;
+    for (const id of removedIds) state.localMap.delete(id);
+    if (state.selectedStarId !== null && removedIds.has(state.selectedStarId)) {
+      state.selectedStarId = null;
+    }
+    if (state.visibility === "missing" && (snapshot.stats.remoteMissing ?? 0) === 0) {
+      state.visibility = "all";
+    }
+    if (state.detailID !== null && removedIds.has(state.detailID)) {
+      detailRequest++;
+      detailInFlight = null;
+      state.detail = null;
+      state.detailID = null;
+      state.detailLoading = false;
+      state.inlineEditId = null;
+      state.page = "projects";
+      projectDraft = null;
+      editorUnavailable = false;
+      history.replaceState(history.state, "", "#/projects");
+    } else if (state.detailID !== null) {
+      void loadDetail(state.detailID);
+    }
+    toast(message, "success");
+    render();
+  },
+  onError: (message) => toast(message, "error"),
+};
+
+function openRemoveProject(id: number): void {
+  if (id <= 0 || !removeRoot || readOnlyReason() || !state.snapshot?.canManageLocal) return;
+  if (state.snapshot.syncRunning) {
+    toast("正在同步 GitHub，请等待同步完成后再移除项目。", "default");
+    return;
+  }
+  const card =
+    state.snapshot.projects.find((p) => p.id === id) ?? (state.detail?.project.id === id ? state.detail.project : null);
+  if (!card) {
+    toast("找不到这个项目", "error");
+    return;
+  }
+  openRemoveProjectModal(removeRoot, removeProjectCallbacks, card);
+}
+
+function openRemoveMissingProjects(): void {
+  if (!removeRoot || readOnlyReason() || !state.snapshot?.canManageLocal) return;
+  if (state.snapshot.syncRunning) {
+    toast("正在同步 GitHub，请等待同步完成后再移除项目。", "default");
+    return;
+  }
+  const missing = state.snapshot.projects.filter((p) => p.remoteMissing);
+  if (missing.length === 0) {
+    toast("当前没有远端缺失的项目。", "default");
+    return;
+  }
+  openRemoveMissingModal(removeRoot, removeProjectCallbacks, missing);
+}
+
 function openOnboarding(initialStep?: OnboardingStep): void {
   if (!onboardingRoot || !state.snapshot || readOnlyReason() || !state.snapshot.settings.canConfigureToken) return;
   if (state.paletteOpen) closePaletteView(paletteRoot);
@@ -208,6 +281,7 @@ async function boot(): Promise<void> {
   paletteRoot = document.querySelector<HTMLElement>("#palette-root")!;
   onboardingRoot = document.querySelector<HTMLElement>("#onboarding-root")!;
   discoverRoot = document.querySelector<HTMLElement>("#discover-root")!;
+  removeRoot = document.querySelector<HTMLElement>("#remove-root")!;
   toastRoot = document.querySelector<HTMLElement>("#toast-root")!;
   applyThemeAttribute();
   bindEvents();
@@ -610,6 +684,10 @@ function onDocumentClick(event: MouseEvent): void {
     return;
   }
 
+  if (isRemoveModalOpen() && handleRemoveClick(target)) {
+    return;
+  }
+
   if (isLocalDiscoverOpen() && handleLocalDiscoverClick(target)) {
     return;
   }
@@ -715,6 +793,19 @@ function onDocumentClick(event: MouseEvent): void {
       break;
     case "go-projects":
       navigate("projects");
+      break;
+    case "filter-missing":
+      state.visibility = "missing";
+      state.query = "";
+      state.stage = "all";
+      state.tag = null;
+      navigate("projects");
+      break;
+    case "remove-project":
+      openRemoveProject(id);
+      break;
+    case "remove-missing-projects":
+      openRemoveMissingProjects();
       break;
     case "go-insights":
       navigate("insights");
@@ -963,6 +1054,10 @@ function onDocumentChange(event: Event): void {
 
 function onDocumentKeydown(event: KeyboardEvent): void {
   if (leavePromptOpen) return;
+  if (isRemoveModalOpen()) {
+    handleRemoveKeydown(event);
+    return;
+  }
   if (isLocalDiscoverOpen()) {
     handleLocalDiscoverKeydown(event);
     return;
@@ -1153,7 +1248,7 @@ function renderReadOnlyNotice(): void {
   }
   document
     .querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>(
-      'button[data-action="sync"], button[data-action="pin-project"], button[data-action="toggle-focus"], button[data-action="pick-local"], button[data-action="clear-local"], button[data-action="auto-match-local"], button[data-action="clear-token"], button[data-action="test-connection"], button[data-action="set-close-action"], #preferred-editor, #preferred-terminal, #settings-form input, #settings-form select, #settings-form button[type="submit"], #meta-form button[type="submit"]',
+      'button[data-action="sync"], button[data-action="pin-project"], button[data-action="toggle-focus"], button[data-action="pick-local"], button[data-action="clear-local"], button[data-action="auto-match-local"], button[data-action="clear-token"], button[data-action="test-connection"], button[data-action="set-close-action"], button[data-action="remove-project"], button[data-action="remove-missing-projects"], #preferred-editor, #preferred-terminal, #settings-form input, #settings-form select, #settings-form button[type="submit"], #meta-form button[type="submit"]',
     )
     .forEach((control) => {
       control.disabled = true;

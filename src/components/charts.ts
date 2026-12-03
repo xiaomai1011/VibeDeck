@@ -68,6 +68,7 @@ export function celestialRepoGlyph(
   const ahead = Boolean(hasLocal && local && local.exists && local.isGit && !local.error && local.ahead > 0);
   const behind = Boolean(hasLocal && local && local.exists && local.isGit && !local.error && local.behind > 0);
   const unverified = project.commitsQuality !== "confirmed" && project.healthQuality !== "complete";
+  const remoteMissing = Boolean(project.remoteMissing);
   const isStar = Boolean(project.focus || project.pinned);
   const pigment = stagePigmentVar(project, local);
   const ringColor = selected ? "var(--reticle)" : pigment;
@@ -82,7 +83,9 @@ export function celestialRepoGlyph(
   const outerRing =
     project.blocked || dirty
       ? `<circle cx="13" cy="13" r="10.2" stroke="${ringColor}" stroke-opacity="0.72" stroke-width="1.1" stroke-dasharray="3.4 2.4"/>`
-      : selected || project.focus
+      : remoteMissing
+        ? `<circle cx="13" cy="13" r="10.2" stroke="var(--warn)" stroke-opacity="0.55" stroke-width="1.1" stroke-dasharray="1.6 2.8"/>`
+        : selected || project.focus
         ? `<circle cx="13" cy="13" r="10.2" stroke="${ringColor}" stroke-opacity="0.62" stroke-width="1.15"/>`
         : unverified
           ? `<circle cx="13" cy="13" r="10.2" stroke="${ringColor}" stroke-opacity="0.34" stroke-width="1" stroke-dasharray="2.2 3.2"/>`
@@ -102,7 +105,7 @@ export function celestialRepoGlyph(
       : `<circle cx="20.4" cy="5.8" r="2.7" fill="var(--bg)"/><circle cx="20.4" cy="5.8" r="1.9" fill="${moonColor}"/>`
     : "";
 
-  return `<svg class="repo-glyph ${selected ? "is-selected" : ""} ${options.extraClass ?? ""}" width="${size}" height="${size}" viewBox="0 0 26 26" fill="none" aria-hidden="true">${outerRing}${core}${satellite}</svg>`;
+  return `<svg class="repo-glyph ${selected ? "is-selected" : ""} ${remoteMissing ? "is-missing" : ""} ${options.extraClass ?? ""}" width="${size}" height="${size}" viewBox="0 0 26 26" fill="none" aria-hidden="true">${outerRing}${core}${satellite}</svg>`;
 }
 
 export function maintenanceBadge(project: ProjectCardEx, extra = ""): string {
@@ -337,6 +340,32 @@ export function rhythmChart(projects: ProjectCardEx[], totals: number[]): string
   </div>`;
 }
 
+function isOnlyMissingSyncError(message: string): boolean {
+  const parts = message
+    .split("；")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return (
+    parts.length > 0 &&
+    parts.every((part) => /^仓库 #\d+ list \(unavailable\)：.*MissingFromList/u.test(part))
+  );
+}
+
+export function remoteMissingNoticeHTML(
+  snapshot: SnapshotEx,
+  options: { showFilterLink?: boolean } = {},
+): string {
+  const count = snapshot.stats.remoteMissing ?? snapshot.projects.filter((p) => p.remoteMissing).length;
+  if (count <= 0) return "";
+  const canRemove = Boolean(snapshot.canManageLocal) && !snapshot.readOnlyReason;
+  return `<div class="notice notice-warn remote-missing-notice" role="status">
+    ${icon("alert", 16)}
+    <p>有 ${count} 个仓库在远端已缺失（已保留本地记录）。</p>
+    ${options.showFilterLink ? `<button class="notice-link" type="button" data-action="filter-missing">查看缺失项目</button>` : ""}
+    ${canRemove ? `<button class="notice-link is-danger-link" type="button" data-action="remove-missing-projects">批量移除…</button>` : ""}
+  </div>`;
+}
+
 export function noticeHTML(snapshot: SnapshotEx, options: { onSettings?: boolean } = {}): string {
   if (snapshot.exampleReviews?.length) {
     return `<div class="notice notice-warn" role="status">${icon("alert", 16)}<p>${snapshot.exampleReviews.length} 个历史项目的来源尚未核对，暂不计入列表与统计（资料仍可导出）。</p><a class="notice-link" href="#/settings">去核对</a></div>`;
@@ -347,7 +376,11 @@ export function noticeHTML(snapshot: SnapshotEx, options: { onSettings?: boolean
     const ctaLabel = options.onSettings ? "定位到确认项" : "前往确认归属";
     return `<div class="notice notice-warn" role="status">${icon("alert", 16)}<p>旧工作区归属尚未确认${loginPart}，确认后即可同步最新仓库数据。</p><button class="notice-link" type="button" data-action="goto-legacy-confirm">${ctaLabel}</button></div>`;
   }
-  if (snapshot.lastSyncError) {
+  const remoteMissingCount = snapshot.stats.remoteMissing ?? snapshot.projects.filter((p) => p.remoteMissing).length;
+  if (
+    snapshot.lastSyncError &&
+    (options.onSettings || remoteMissingCount === 0 || !isOnlyMissingSyncError(snapshot.lastSyncError))
+  ) {
     return `<div class="notice notice-warn" role="status">${icon("alert", 16)}<p>${escapeHTML(snapshot.lastSyncError)}</p><a class="notice-link" href="#/settings">查看同步诊断</a></div>`;
   }
   if (snapshot.exampleMode) {

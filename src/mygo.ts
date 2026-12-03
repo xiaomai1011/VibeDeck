@@ -166,6 +166,8 @@ export interface ProjectCard {
   healthKnownWeight: number;
   repoQuality: DataQuality;
   commitsQuality: DataQuality;
+  remoteMissing?: boolean;
+  remoteNotice?: string;
   needsAttention: boolean;
   activity: number[];
   latestCommit: Commit | null;
@@ -187,6 +189,7 @@ export interface ProjectDetail {
   readmeHTML: string;
   readmeNotice?: string;
   readmePreviewNotice?: string;
+  remoteNotice?: string;
   commits: Commit[];
   releases: Release[];
   healthParts: HealthPart[];
@@ -306,6 +309,7 @@ export interface Stats {
   focused: number;
   blocked: number;
   localBound: number;
+  remoteMissing?: number;
 }
 
 /** SyncProgress is broadcast while a sync runs and when it ends. */
@@ -419,6 +423,13 @@ export const Service = {
   openExternal: bind<[string], void>("Service.OpenExternal", (rawURL: string) => [rawURL]),
   openLocalTarget: bind<[number, string], void>("Service.OpenLocalTarget", (projectID: number, target: string) => [projectID, target]),
   pickLocalRepo: bind<[number], ProjectDetail>("Service.PickLocalRepo", (projectID: number) => [projectID]),
+  /**
+   * RemoveProject removes one project record from the VibeDeck workspace. It
+   * never deletes the GitHub repository or any file at the local path.
+   */
+  removeProject: bind<[number], Snapshot>("Service.RemoveProject", (projectID: number) => [projectID]),
+  /** RemoveMissingProjects removes every project already marked as missing from a complete GitHub list. */
+  removeMissingProjects: bind<[], Snapshot>("Service.RemoveMissingProjects", () => []),
   /** PreviewImport displays a native file picker; the renderer cannot supply paths. */
   previewImport: bind<[], ImportPreview>("Service.PreviewImport", () => []),
   /**

@@ -13,6 +13,7 @@ import {
   localGitBadge,
   maintenanceBadge,
   noticeHTML,
+  remoteMissingNoticeHTML,
   stageBadge,
 } from "../components/charts";
 import { computeStarMap, type StarOrbitMeta } from "../components/planetarium";
@@ -72,6 +73,8 @@ export function renderLockedStarDock(
   const explicit = Boolean(project.focus);
 
   const isStale = project.repoQuality === "stale";
+  const remoteMissing = Boolean(project.remoteMissing);
+  const canRemove = canManageLocal && !readOnly;
 
   return `<article class="focus-slot ${isBlocked ? "is-blocked" : ""} ${explicit ? "is-explicit" : ""}" data-locked-id="${project.id}">
     <div class="focus-slot-top">
@@ -87,6 +90,7 @@ export function renderLockedStarDock(
           }
           <span class="focus-meta-item">${escapeHTML(projectPushLabel(project, false))}</span>
           ${isStale ? `<span class="focus-meta-stale">旧快照</span>` : ""}
+          ${remoteMissing ? `<span class="badge badge-missing" title="${escapeHTML(project.remoteNotice ?? "")}">远端已缺失</span>` : ""}
         </div>
       </div>
       <div class="focus-slot-badges">
@@ -94,6 +98,7 @@ export function renderLockedStarDock(
         ${isBlocked ? maintenanceBadge(project) : ""}
       </div>
       <div class="focus-slot-tools">
+        ${remoteMissing && canRemove ? `<button class="icon-btn is-ghost-icon is-danger-icon" type="button" data-action="remove-project" data-id="${project.id}" title="从工作区移除（不删除 GitHub 仓库或本地文件）" aria-label="从工作区移除">${icon("trash", 15)}</button>` : ""}
         <button class="icon-btn is-ghost-icon ${explicit ? "is-active" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" title="${explicit ? "移出聚焦内轨" : "锁定到聚焦内轨（最多 3 项）"}" aria-label="${explicit ? "移出聚焦" : "加入聚焦"}" ${readOnly ? "disabled" : ""}>${icon("focus", 15)}</button>
         <button class="icon-btn is-ghost-icon ${project.pinned ? "is-pinned" : ""}" type="button" data-action="pin-project" data-id="${project.id}" title="${project.pinned ? "取消置顶" : "置顶项目"}" aria-label="${project.pinned ? "取消置顶" : "置顶项目"}" ${readOnly ? "disabled" : ""}>${icon("pin", 15)}</button>
       </div>
@@ -218,6 +223,7 @@ export function overviewPage(): string {
 
   return `<div class="page overview-page planetarium-page">
     ${noticeHTML(snapshot)}
+    ${remoteMissingNoticeHTML(snapshot, { showFilterLink: true })}
 
     <div class="planetarium-layout">
       <section class="planetarium-stage" aria-label="迷星叫星轨星盘">
@@ -304,6 +310,9 @@ function starCatalogRow(
   if (project.blocked) {
     statusText = "阻塞";
     statusClass = "is-danger";
+  } else if (project.remoteMissing) {
+    statusText = "远端缺失";
+    statusClass = "is-warn";
   } else if (hasLocal) {
     if (!local) {
       statusText = "本地待检";
@@ -332,7 +341,7 @@ function starCatalogRow(
     }
   }
 
-  return `<div class="star-row ${selected ? "is-selected" : ""} ${project.blocked || dirty || localProblem ? "is-alert" : ""}" data-action="select-star" data-star-hover="${project.id}" data-id="${project.id}" role="button" tabindex="0">
+  return `<div class="star-row ${selected ? "is-selected" : ""} ${project.remoteMissing ? "is-missing" : ""} ${project.blocked || dirty || localProblem ? "is-alert" : ""}" data-action="select-star" data-star-hover="${project.id}" data-id="${project.id}" role="button" tabindex="0">
     <span class="star-glyph-slot">${celestialRepoGlyph(project, local, { size: 20, selected })}</span>
     <div class="star-row-main">
       <span class="star-row-name">${escapeHTML(project.name)}</span>

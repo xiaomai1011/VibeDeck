@@ -19,6 +19,7 @@ export interface StarOrbitMeta {
   moonError: boolean;
   moonPending: boolean;
   stalled: boolean;
+  remoteMissing: boolean;
   angularSpeed: number;
   baseAngle: number;
 }
@@ -150,6 +151,7 @@ export function computeStarMap(
       moonError,
       moonPending,
       stalled: isBlocked,
+      remoteMissing: Boolean(project.remoteMissing),
       angularSpeed,
     });
   }
@@ -545,6 +547,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       const bodyReach = Math.max(
         isFocusStar ? radius + 2.4 : radius,
         meta.stalled ? radius + 4.8 : 0,
+        meta.remoteMissing ? radius + 7.2 : 0,
         meta.hasMoon ? radius + 9.2 : 0,
       );
       renderedStars.push({
@@ -701,9 +704,10 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     // 9. Draw stars & local-Git orbiting moons
     for (const s of renderedStars) {
       const { isSelected, isHovered, dimmed, radius, isFocusStar } = s;
+      const starAlpha = dimmed ? 0.22 : s.meta.remoteMissing ? 0.66 : 1;
 
       ctx!.save();
-      if (dimmed) ctx!.globalAlpha = 0.22;
+      ctx!.globalAlpha = starAlpha;
 
       // Soft focus glow ONLY for selected/hovered stars in dark theme
       if ((isSelected || isHovered) && dark) {
@@ -723,6 +727,18 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.setLineDash([2.5, 2.2]);
         ctx!.beginPath();
         ctx!.arc(s.x, s.y, radius + 4.8, 0, Math.PI * 2);
+        ctx!.stroke();
+        ctx!.setLineDash([]);
+      }
+
+      // A repository missing from the remote list keeps a subtle dashed
+      // warning ring and dimmed body instead of disappearing from the sky.
+      if (s.meta.remoteMissing) {
+        ctx!.strokeStyle = dark ? "rgba(232, 188, 98, 0.6)" : "rgba(166, 109, 12, 0.55)";
+        ctx!.lineWidth = 1;
+        ctx!.setLineDash([1.6, 3.2]);
+        ctx!.beginPath();
+        ctx!.arc(s.x, s.y, radius + 6.4, 0, Math.PI * 2);
         ctx!.stroke();
         ctx!.setLineDash([]);
       }
@@ -779,7 +795,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.fill();
         // Micro cardinal hairlines
         ctx!.strokeStyle = s.color;
-        ctx!.globalAlpha = dimmed ? 0.12 : 0.45;
+        ctx!.globalAlpha = starAlpha * 0.45;
         ctx!.lineWidth = 0.9;
         ctx!.beginPath();
         ctx!.moveTo(s.x, s.y - radius - 2.4);
@@ -791,7 +807,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.moveTo(s.x + radius + 0.6, s.y);
         ctx!.lineTo(s.x + radius + 2.4, s.y);
         ctx!.stroke();
-        ctx!.globalAlpha = dimmed ? 0.22 : 1;
+        ctx!.globalAlpha = starAlpha;
       } else {
         ctx!.fillStyle = isSelected ? (dark ? "#ffffff" : s.color) : s.color;
         ctx!.beginPath();
@@ -845,12 +861,12 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
           if (s.meta.moonDirty && !reducedMotion) {
             const halo = 4 + Math.sin(elapsed * 5) * 1.8;
             ctx!.strokeStyle = moonColor;
-            ctx!.globalAlpha = dimmed ? 0.12 : 0.45;
+            ctx!.globalAlpha = starAlpha * 0.45;
             ctx!.lineWidth = 1;
             ctx!.beginPath();
             ctx!.arc(mx, my, halo, 0, Math.PI * 2);
             ctx!.stroke();
-            ctx!.globalAlpha = dimmed ? 0.22 : 1;
+            ctx!.globalAlpha = starAlpha;
           }
         }
       }
@@ -1040,6 +1056,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
 
       ctx!.save();
       if (s.dimmed) ctx!.globalAlpha = 0.22;
+      else if (s.meta.remoteMissing) ctx!.globalAlpha = 0.72;
       ctx!.textAlign = chosen.align;
       ctx!.lineWidth = 4;
       ctx!.strokeStyle = bgColor;
