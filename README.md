@@ -27,9 +27,9 @@
 界面使用简体中文，基于 **Go + [MyGo](https://github.com/egoist/mygo)**；前端是运行在系统 WebView2 里的无框架模块化 TypeScript + 7 层 CSS（离线自托管 `M PLUS 2` + `JetBrains Mono` 字体），无云端依赖。
 
 <p align="center">
-  <img src="docs/screenshots/overview.png" width="760" alt="VibeDeck 深色迷星星盘、仓库索引和选中项目的下一步">
+  <img src="docs/screenshots/overview.png" width="760" alt="VibeDeck 碧天浅色主题的迷星星盘、仓库索引和选中项目的下一步">
 </p>
-<p align="center"><sub>当前版本的迷星星盘（天文馆深色），使用内置的 8 个虚构仓库。</sub></p>
+<p align="center"><sub>碧天浅色主题下的迷星星盘，使用内置的 8 个虚构仓库。</sub></p>
 
 ## 🧭 能做什么
 
@@ -236,10 +236,5 @@ VibeDeck 现在解决「看清楚」，下一步补「处理」：
 - README 超过 256 KiB 或达到解析预算时，可通过原页查看完整内容。第三方徽章和图片可以在系统浏览器打开。
 - 健康度是启发式评分，不适合作为绩效或项目价值的唯一依据。
 - 默认构建没有代码签名，也还没有自动更新；发布新版本需要重新构建。
-
-<p align="center">
-  <img src="docs/screenshots/overview-light.png" width="760" alt="VibeDeck 碧天浅色主题的迷星星盘和仓库索引">
-</p>
-<p align="center"><sub>同一组示例仓库的碧天浅色星盘。</sub></p>
 
 MIT © 2026 xiaomai1011
