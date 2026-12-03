@@ -289,30 +289,30 @@ func recentCommitCount(p *Project, now time.Time) int {
 // lifecycle state. A confirmed recent push or current commit activity is the
 // strongest signal; otherwise the last push date distinguishes steady work
 // from a drifting project.
-func maintenanceStatus(p *Project, now time.Time) string {
+func maintenanceStatus(p *Project, now time.Time) MaintenanceStatus {
 	switch {
 	case p.Archived:
-		return "archived"
+		return MaintenanceArchived
 	case p.Blocked:
-		return "blocked"
+		return MaintenanceBlocked
 	case p.Stage == StagePaused:
-		return "paused"
+		return MaintenancePaused
 	}
 	commits30 := recentCommitCount(p, now)
 	if days, confirmed := recencyDays(p, now); confirmed {
 		switch {
 		case days <= 30 || commits30 > 0:
-			return "active"
+			return MaintenanceActive
 		case days <= 90:
-			return "steady"
+			return MaintenanceSteady
 		default:
-			return "drifting"
+			return MaintenanceDrifting
 		}
 	}
 	if commits30 > 0 {
-		return "active"
+		return MaintenanceActive
 	}
-	return "unknown"
+	return MaintenanceUnknown
 }
 
 const inactiveDaysThreshold = 60

@@ -154,6 +154,19 @@ func (p *Project) manualRevision() string {
 	return hex.EncodeToString(digest[:])
 }
 
+// MaintenanceStatus describes a project's current maintenance activity.
+type MaintenanceStatus string
+
+const (
+	MaintenanceActive   MaintenanceStatus = "active"
+	MaintenanceSteady   MaintenanceStatus = "steady"
+	MaintenanceDrifting MaintenanceStatus = "drifting"
+	MaintenanceBlocked  MaintenanceStatus = "blocked"
+	MaintenancePaused   MaintenanceStatus = "paused"
+	MaintenanceArchived MaintenanceStatus = "archived"
+	MaintenanceUnknown  MaintenanceStatus = "unknown"
+)
+
 // HealthPart is one ingredient of a project's health score.
 type HealthPart struct {
 	Key    string `json:"key"`
@@ -214,7 +227,8 @@ type ProjectCard struct {
 	ReleasesQuality       DataQuality      `json:"releasesQuality"`
 	Commits30             int              `json:"commits30"`
 	LatestRelease         *Release         `json:"latestRelease"`
-	MaintenanceStatus     string           `json:"maintenanceStatus"`
+
+	MaintenanceStatus MaintenanceStatus `json:"maintenanceStatus"`
 }
 
 // ProjectDetail is a project with everything the detail page shows.

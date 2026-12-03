@@ -31,12 +31,6 @@ export interface ConnectionInfo {
   message: string;
 }
 
-/** TestConnectionOptions forwards live unsaved consent flags when testing a connection. */
-export interface TestConnectionOptions {
-  allowExternalToken?: boolean;
-  confirmLegacyOwner?: boolean;
-}
-
 export type DataQuality = "confirmed" | "stale" | "unknown" | "not_applicable";
 
 /** ExampleReview identifies a local project requiring an explicit provenance decision. */
@@ -70,32 +64,21 @@ export interface LanguageStat {
   percent: number;
 }
 
+export interface LocalCandidateOption {
+  path: string;
+  remote?: string;
+  matchKind: LocalMatchKind;
+  reason: string;
+}
+
 export interface LocalMatchItem {
   projectId: number;
   fullName: string;
   path: string;
 }
 
-export interface LocalCandidateOption {
-  path: string;
-  remote?: string;
-  matchKind: "exact-duplicate" | "name-similar";
-  reason: string;
-}
-
-export interface LocalUncertainMatch {
-  projectId: number;
-  name: string;
-  fullName: string;
-  reason: string;
-  candidates: LocalCandidateOption[];
-}
-
-export interface LocalUnmatchedProject {
-  projectId: number;
-  name: string;
-  fullName: string;
-}
+/** LocalMatchKind describes how a local candidate was matched to a project. */
+export type LocalMatchKind = "exact-duplicate" | "name-similar";
 
 export interface LocalMatchReport {
   rootPath: string;
@@ -126,6 +109,23 @@ export interface LocalRepoStatus {
   checkedAt: string;
   error?: string;
 }
+
+export interface LocalUncertainMatch {
+  projectId: number;
+  name: string;
+  fullName: string;
+  reason: string;
+  candidates: LocalCandidateOption[];
+}
+
+export interface LocalUnmatchedProject {
+  projectId: number;
+  name: string;
+  fullName: string;
+}
+
+/** MaintenanceStatus describes a project's current maintenance activity. */
+export type MaintenanceStatus = "active" | "steady" | "drifting" | "blocked" | "paused" | "archived" | "unknown";
 
 /**
  * ProjectCard is the compact shape the list and dashboard render. The full
@@ -180,7 +180,7 @@ export interface ProjectCard {
   releasesQuality: DataQuality;
   commits30: number;
   latestRelease: Release | null;
-  maintenanceStatus: "active" | "steady" | "drifting" | "blocked" | "paused" | "archived" | "unknown";
+  maintenanceStatus: MaintenanceStatus;
 }
 
 /** ProjectDetail is a project with everything the detail page shows. */
@@ -369,6 +369,15 @@ export interface TagStat {
   count: number;
 }
 
+/**
+ * TestConnectionOptions lets a connection test evaluate unsaved form options
+ * without mutating persisted workspace state or credentials.
+ */
+export interface TestConnectionOptions {
+  allowExternalToken?: boolean;
+  confirmLegacyOwner?: boolean;
+}
+
 /** UserProfile is the GitHub account the workspace belongs to. */
 export interface UserProfile {
   login: string;
@@ -386,18 +395,35 @@ export interface UserProfile {
  * typed client in src/mygo.ts. Every method is safe to call concurrently.
  */
 export const Service = {
+  /**
+   * AutoMatchLocalRepos scans a chosen code root (two levels deep), binds
+   * unique high-confidence GitHub remote matches automatically, and reports any
+   * ambiguous duplicates or name-similar candidates for user confirmation.
+   */
   autoMatchLocalRepos: bind<[], LocalMatchReport>("Service.AutoMatchLocalRepos", () => []),
-  bindLocalCandidate: bind<[number, string], ProjectDetail>(
-    "Service.BindLocalCandidate",
-    (projectID: number, candidatePath: string) => [projectID, candidatePath],
-  ),
+  /**
+   * BindLocalCandidate binds a project to a directory that was explicitly
+   * discovered by the server in the most recent DiscoverLocalRepos or
+   * AutoMatchLocalRepos scan. Arbitrary renderer-supplied paths are rejected.
+   */
+  bindLocalCandidate: bind<[number, string], ProjectDetail>("Service.BindLocalCandidate", (projectID: number, candidatePath: string) => [projectID, candidatePath]),
+  /**
+   * ClearLocalRepo unbinds the local directory while keeping all other manual
+   * fields and content intact.
+   */
   clearLocalRepo: bind<[number], ProjectDetail>("Service.ClearLocalRepo", (projectID: number) => [projectID]),
-  discoverLocalRepos: bind<[], LocalMatchReport>("Service.DiscoverLocalRepos", () => []),
   /**
    * ConfirmImport replaces, never merges. Changing the current workspace after
    * preview invalidates the confirmation; open the chooser again to continue.
    */
   confirmImport: bind<[string, boolean], void>("Service.ConfirmImport", (id: string, replace: boolean) => [id, replace]),
+  /**
+   * DiscoverLocalRepos automatically searches common local workspace and code
+   * directories (plus parents of already-bound repos), auto-binds unique
+   * high-confidence GitHub origin matches, and returns ambiguous duplicates or
+   * name-similar candidates so the user can choose without guessing.
+   */
+  discoverLocalRepos: bind<[], LocalMatchReport>("Service.DiscoverLocalRepos", () => []),
   /**
    * EnableExitGuard is called after the trusted editor subscribes and before it
    * accepts edits. Other callers cannot arm or resolve the main window's request.
@@ -415,23 +441,41 @@ export const Service = {
    * effects.
    */
   init: bind<[], void>("Service.Init", () => []),
+  /**
+   * InspectLocalRepos reads git status for every bound visible project. It never
+   * writes to the repositories and never fetches from a remote.
+   */
   inspectLocalRepos: bind<[], LocalRepoStatus[]>("Service.InspectLocalRepos", () => []),
   /**
    * OpenExternal opens a link in the user's browser. Only http(s) URLs are
    * accepted so a README cannot ask the app to launch anything else.
    */
   openExternal: bind<[string], void>("Service.OpenExternal", (rawURL: string) => [rawURL]),
-  openLocalTarget: bind<[number, string], void>("Service.OpenLocalTarget", (projectID: number, target: string) => [projectID, target]),
-  pickLocalRepo: bind<[number], ProjectDetail>("Service.PickLocalRepo", (projectID: number) => [projectID]),
   /**
-   * RemoveProject removes one project record from the VibeDeck workspace. It
-   * never deletes the GitHub repository or any file at the local path.
+   * OpenLocalTarget launches one of a fixed set of local programs for the
+   * committed path of this project. The renderer cannot supply a path.
    */
-  removeProject: bind<[number], Snapshot>("Service.RemoveProject", (projectID: number) => [projectID]),
-  /** RemoveMissingProjects removes every project already marked as missing from a complete GitHub list. */
-  removeMissingProjects: bind<[], Snapshot>("Service.RemoveMissingProjects", () => []),
+  openLocalTarget: bind<[number, string], void>("Service.OpenLocalTarget", (projectID: number, target: string) => [projectID, target]),
+  /**
+   * PickLocalRepo binds a project to a directory chosen through the native
+   * picker. The renderer never supplies a path. Cancelling the picker keeps the
+   * current detail page.
+   */
+  pickLocalRepo: bind<[number], ProjectDetail>("Service.PickLocalRepo", (projectID: number) => [projectID]),
   /** PreviewImport displays a native file picker; the renderer cannot supply paths. */
   previewImport: bind<[], ImportPreview>("Service.PreviewImport", () => []),
+  /**
+   * RemoveMissingProjects removes every visible project that a complete GitHub
+   * list already reported as missing. It is the same workspace-only removal as
+   * RemoveProject, applied to the current missing set.
+   */
+  removeMissingProjects: bind<[], Snapshot>("Service.RemoveMissingProjects", () => []),
+  /**
+   * RemoveProject removes one project record from the workspace. It only edits
+   * VibeDeck's own workspace data: the GitHub repository and every file at the
+   * project's local path are left untouched.
+   */
+  removeProject: bind<[number], Snapshot>("Service.RemoveProject", (projectID: number) => [projectID]),
   /**
    * ResolveExit consumes the exact outstanding request, never another window's
    * or a duplicate response. App.Quit returns through the same guarded hooks.
@@ -456,13 +500,22 @@ export const Service = {
    * The token itself is never written to the JSON file.
    */
   saveSettings: bind<[SettingsInput], SettingsView>("Service.SaveSettings", (in_: SettingsInput) => [in_]),
-  /** SetCloseToTray saves the Windows close behavior independently of GitHub settings. */
-  setCloseToTray: bind<[boolean], void>("Service.SetCloseToTray", (enabled: boolean) => [enabled]),
-  /** SetCloseAction saves this machine's window-close preference and touches nothing else. */
+  /**
+   * SetCloseAction saves this machine's window-close preference and touches
+   * nothing else. Like SetCloseToTray it re-reads the committed state under the
+   * lock and only publishes after the atomic save.
+   */
   setCloseAction: bind<[string], SettingsView>("Service.SetCloseAction", (action: string) => [action]),
   /**
-   * SetLocalTools saves this machine's preferred editor and terminal and
-   * touches nothing else. Both values are canonical tool names or "auto".
+   * SetCloseToTray saves the Windows close behavior independently of GitHub settings.
+   * It is kept for older renderers; SetCloseAction is the richer interface. Both
+   * stored fields are updated so a legacy CloseToTray reader stays correct.
+   */
+  setCloseToTray: bind<[boolean], void>("Service.SetCloseToTray", (enabled: boolean) => [enabled]),
+  /**
+   * SetLocalTools saves this machine's preferred editor and terminal and touches
+   * nothing else. Like SetCloseToTray it re-reads the committed state under the
+   * lock, refuses an isolated preview, and only publishes after the atomic save.
    */
   setLocalTools: bind<[string, string], SettingsView>("Service.SetLocalTools", (editor: string, terminal: string) => [editor, terminal]),
   /**
@@ -472,11 +525,11 @@ export const Service = {
   syncNow: bind<[], SyncReport>("Service.SyncNow", () => []),
   /** TestConnection checks a username and token without saving either. */
   testConnection: bind<[string, string], ConnectionInfo>("Service.TestConnection", (username: string, token: string) => [username, token]),
-  /** TestConnectionWithOptions checks a username, token, and unsaved form toggles without saving. */
-  testConnectionWithOptions: bind<[string, string, TestConnectionOptions], ConnectionInfo>(
-    "Service.TestConnectionWithOptions",
-    (username: string, token: string, options: TestConnectionOptions) => [username, token, options],
-  ),
+  /**
+   * TestConnectionWithOptions checks a username, token, and optional unsaved form
+   * choices without mutating persisted workspace state or credentials.
+   */
+  testConnectionWithOptions: bind<[string, string, TestConnectionOptions], ConnectionInfo>("Service.TestConnectionWithOptions", (username: string, token: string, opts: TestConnectionOptions) => [username, token, opts]),
 } as const;
 
 // ---- Events ----

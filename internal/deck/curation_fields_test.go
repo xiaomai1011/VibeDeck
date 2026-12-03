@@ -94,7 +94,7 @@ func TestProjectCardCurationAndMaintenanceSignals(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		p    *Project
-		want string
+		want MaintenanceStatus
 	}{
 		{"archived wins", &Project{Archived: true, Blocked: true, Stage: StagePaused}, "archived"},
 		{"blocked", &Project{Blocked: true, Stage: StagePaused}, "blocked"},

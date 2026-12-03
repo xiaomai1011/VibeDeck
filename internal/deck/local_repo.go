@@ -63,11 +63,19 @@ type LocalMatchItem struct {
 	Path      string `json:"path"`
 }
 
+// LocalMatchKind describes how a local candidate was matched to a project.
+type LocalMatchKind string
+
+const (
+	LocalMatchExactDuplicate LocalMatchKind = "exact-duplicate"
+	LocalMatchNameSimilar    LocalMatchKind = "name-similar"
+)
+
 type LocalCandidateOption struct {
-	Path      string `json:"path"`
-	Remote    string `json:"remote,omitempty"`
-	MatchKind string `json:"matchKind"` // "exact-duplicate" | "name-similar"
-	Reason    string `json:"reason"`
+	Path      string         `json:"path"`
+	Remote    string         `json:"remote,omitempty"`
+	MatchKind LocalMatchKind `json:"matchKind"`
+	Reason    string         `json:"reason"`
 }
 
 type LocalUncertainMatch struct {
@@ -486,7 +494,7 @@ func (s *Service) commitDiscoveredMatches(
 				opts = append(opts, LocalCandidateOption{
 					Path:      c.path,
 					Remote:    c.fullName,
-					MatchKind: "exact-duplicate",
+					MatchKind: LocalMatchExactDuplicate,
 					Reason:    "origin 匹配同一仓库（存在多份副本）",
 				})
 				allowSet[strings.ToLower(c.path)] = true
@@ -529,7 +537,7 @@ func (s *Service) commitDiscoveredMatches(
 			opts = append(opts, LocalCandidateOption{
 				Path:      c.path,
 				Remote:    c.fullName,
-				MatchKind: "name-similar",
+				MatchKind: LocalMatchNameSimilar,
 				Reason:    reason,
 			})
 			allowSet[key] = true
