@@ -27,7 +27,7 @@
 界面使用简体中文，基于 **Go + [MyGo](https://github.com/egoist/mygo)**；前端是运行在系统 WebView2 里的无框架模块化 TypeScript + 7 层 CSS（离线自托管 `M PLUS 2` + `JetBrains Mono` 字体），无云端依赖。
 
 <p align="center">
-  <img src="docs/screenshots/overview.png" width="760" alt="VibeDeck 碧天浅色主题的迷星星盘、仓库索引和选中项目的下一步">
+  <img src="docs/screenshots/planetarium-light.png" width="760" alt="VibeDeck 碧天浅色主题的迷星星盘、仓库索引和选中项目的下一步">
 </p>
 <p align="center"><sub>碧天浅色主题下的迷星星盘，使用内置的 8 个虚构仓库。</sub></p>
 
@@ -43,11 +43,11 @@
 
 | 全部项目 | 项目详情 |
 |:---:|:---:|
-| ![全部项目的搜索、筛选与仓库列表](docs/screenshots/projects.png) | ![项目详情的 README 和整理表单](docs/screenshots/detail.png) |
+| ![全部项目的搜索、筛选与仓库列表](docs/screenshots/projects-light.png) | ![项目详情的 README 和整理表单](docs/screenshots/detail-light.png) |
 
 | 节奏洞察 | 同步与设置 |
 |:---:|:---:|
-| ![节奏洞察的提交趋势和语言分布](docs/screenshots/insights.png) | ![同步与设置中的本地 Git 绑定和 GitHub 连接](docs/screenshots/settings.png) |
+| ![节奏洞察的提交趋势和语言分布](docs/screenshots/insights-light.png) | ![同步与设置中的本地 Git 绑定和 GitHub 连接](docs/screenshots/settings-light.png) |
 
 ## 🚀 快速开始
 
