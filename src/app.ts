@@ -1,194 +1,252 @@
-import DOMPurify from "dompurify";
-
-import { Service, events, type ConnectionInfo, type ProjectCard, type ProjectDetail, type SettingsInput, type Snapshot, type Stage, type SyncProgress, type UserProfile } from "./mygo";
-import { brandMark, icon, type IconName } from "./icons";
+import { mountReadme, webURL } from "./readme";
 import {
-  attentionReason,
-  daysSince,
-  donut,
-  emptyState,
-  escapeHTML,
-  externalLink,
-  formatBytes,
-  formatNumber,
-  healthBar,
-  healthRing,
-  healthTone,
-  iconButton,
-  initials,
-  languageColor,
-  longDate,
-  monogram,
-  relativeTime,
-  shortDate,
-  sparkline,
-  stageBadge,
-  stageMeta,
-  truncate,
-} from "./ui";
-
-type PageName = "overview" | "projects" | "insights" | "settings";
-type Visibility = "all" | "public" | "private" | "fork" | "pinned";
-type SortKey = "pushed" | "health" | "stars" | "name";
-type Theme = "auto" | "light" | "dark";
-type Tone = "default" | "error" | "success";
-
-interface ViewState {
-  snapshot: Snapshot | null;
-  detail: ProjectDetail | null;
-  detailLoading: boolean;
-  loading: boolean;
-  error: string;
-  page: PageName;
-  detailID: number | null;
-  query: string;
-  stage: Stage | "all";
-  visibility: Visibility;
-  sort: SortKey;
-  tag: string | null;
-  sync: SyncProgress | null;
-  syncing: boolean;
-  theme: Theme;
-  paletteOpen: boolean;
-  paletteQuery: string;
-  paletteIndex: number;
-  toast: { message: string; tone: Tone } | null;
-}
-
-interface PaletteItem {
-  label: string;
-  hint: string;
-  icon: IconName;
-  group: string;
-  run: () => void;
-}
-
-const THEME_KEY = "vibedeck:theme";
-const NAV: Array<{ page: PageName; label: string; icon: IconName; hint: string }> = [
-  { page: "overview", label: "总览", icon: "overview", hint: "今天先做什么" },
-  { page: "projects", label: "项目", icon: "projects", hint: "全部仓库与整理" },
-  { page: "insights", label: "洞察", icon: "insights", hint: "语言、节奏与健康" },
-  { page: "settings", label: "设置", icon: "settings", hint: "连接 GitHub" },
-];
-
-const PAGE_TITLE: Record<PageName, string> = {
-  overview: "总览",
-  projects: "项目",
-  insights: "洞察",
-  settings: "设置",
-};
-
-function readTheme(): Theme {
-  try {
-    const stored = localStorage.getItem(THEME_KEY);
-    if (stored === "light" || stored === "dark" || stored === "auto") return stored;
-  } catch {
-    // Storage can be unavailable; the system preference still works.
-  }
-  return "auto";
-}
-
-const state: ViewState = {
-  snapshot: null,
-  detail: null,
-  detailLoading: false,
-  loading: true,
-  error: "",
-  page: "overview",
-  detailID: null,
-  query: "",
-  stage: "all",
-  visibility: "all",
-  sort: "pushed",
-  tag: null,
-  sync: null,
-  syncing: false,
-  theme: readTheme(),
-  paletteOpen: false,
-  paletteQuery: "",
-  paletteIndex: 0,
-  toast: null,
-};
+  acceptOwnSave,
+  draftDirty,
+  newProjectDraft,
+  observeManualUpdate,
+  projectMetaInput,
+  rebaseDraft,
+  type ProjectDraft,
+} from "./project-draft";
+import {
+  Service,
+  events,
+  autoMatchLocalReposSafe,
+  bindLocalCandidateSafe,
+  clearLocalRepoSafe,
+  discoverLocalReposSafe,
+  getProjectEx,
+  getSnapshotEx,
+  inspectLocalReposSafe,
+  openLocalTargetSafe,
+  pickLocalRepoSafe,
+  saveProjectMetaEx,
+  setCloseActionSafe,
+  setLocalToolsSafe,
+  type CloseAction,
+  type ConnectionInfo,
+  type LocalMatchReport,
+  type LocalOpenTarget,
+  type ProjectCardEx,
+  type ProjectDetailEx,
+  type SettingsInput,
+  type Stage,
+  type SyncProgress,
+  type SyncReport,
+  type TestConnectionOptions,
+} from "./bridge";
+import { icon } from "./icons";
+import { buildAIContextMarkdown, escapeHTML, messageOf } from "./format";
+import { avatarHTML } from "./components/charts";
+import { renderShell, updateChromeView } from "./components/chrome";
+import {
+  closeLocalDiscoverModal,
+  handleLocalDiscoverClick,
+  handleLocalDiscoverKeydown,
+  isLocalDiscoverOpen,
+  openLocalDiscoverLoading,
+  showLocalDiscoverReport,
+  type LocalDiscoverCallbacks,
+} from "./components/local-discover";
+import {
+  closeOnboardingView,
+  handleOnboardingChange,
+  handleOnboardingClick,
+  handleOnboardingInput,
+  handleOnboardingKeydown,
+  openOnboardingView,
+  refreshOnboardingAfterSync,
+  shouldAutoOpenOnboarding,
+  syncOnboardingProgress,
+  type OnboardingCallbacks,
+  type OnboardingStep,
+} from "./components/onboarding";
+import {
+  closePaletteView,
+  executePaletteItem,
+  movePaletteSelection,
+  openPaletteView,
+  renderPaletteItems,
+  syncPaletteSelection,
+  type PaletteCallbacks,
+} from "./components/palette";
+import { overviewPage, renderLockedStarDock, resolveSelectedStar } from "./pages/overview";
+import { computeStarMap, mountPlanetarium, type LegendFilter, type PlanetariumController } from "./components/planetarium";
+import { projectsPage, renderProjectsListInPlace, updateProjectSearchInPlace } from "./pages/projects";
+import { detailPage } from "./pages/detail";
+import { insightsPage } from "./pages/insights";
+import { renderTokenWarningHTML, settingsPage } from "./pages/settings";
+import { errorPage, loadingPage } from "./pages/states";
+import {
+  countLocalBound,
+  DISMISSED_TOKEN_WARNING_KEY,
+  hasSeenOnboarding,
+  isSyncing,
+  localStatusFor,
+  markOnboardingSeen,
+  readOnlyReason,
+  state,
+  THEME_KEY,
+  tokenWarningSignature,
+  type OverviewFilter,
+  type PageName,
+  type SortKey,
+  type Theme,
+  type Tone,
+  type Visibility,
+} from "./state";
 
 let root: HTMLElement;
 let pageEl: HTMLElement;
 let paletteRoot: HTMLElement;
+let onboardingRoot: HTMLElement;
+let discoverRoot: HTMLElement;
 let toastRoot: HTMLElement;
-let paletteItems: PaletteItem[] = [];
 let toastTimer: number | undefined;
 let syncClearTimer: number | undefined;
-let refreshLock = false;
+let lastPresentedSync = "";
+let refreshInFlight: Promise<void> | null = null;
 let detailRequest = 0;
+let detailInFlight: number | null = null;
+let projectDraft: ProjectDraft | null = null;
+let editorUnavailable = false;
+let writingProject: number | null = null;
+let deferredProjectRefresh: number | null = null;
+let leavePromptOpen = false;
+let exitGuardReady = false;
+let handlingExitRequest = false;
+let exitApproved = false;
+let importingWorkspace = false;
+let disposeReadme: (() => void) | undefined;
+let planetariumCtrl: PlanetariumController | null = null;
+let legendPinned: LegendFilter = "";
+let lastAutoLocalInspect = 0;
+let pendingFocusLegacyConfirm = false;
+const closeToTray = { saved: null as boolean | null, pending: null as boolean | null };
 
-/* ------------------------------------------------------------------ */
-/* Boot and shell                                                      */
-/* ------------------------------------------------------------------ */
+const paletteCallbacks: PaletteCallbacks = {
+  navigate: (page) => navigate(page),
+  openProject: (id) => openProject(id),
+  openOnboarding: () => openOnboarding(),
+  triggerSync: () => void triggerSync(),
+  inspectLocal: () => void runLocalInspection(true),
+  autoMatchLocal: () => void autoMatchLocalRepos(),
+  exportData: () => void exportData(),
+  setTheme: (theme) => setTheme(theme),
+  effectiveDark: () => effectiveDark(),
+};
 
-function shell(): string {
-  const nav = NAV.map(
-    (item) => `<a class="nav-item" href="#/${item.page}" data-nav="${item.page}" title="${item.hint}">
-      <span class="nav-icon">${icon(item.icon, 19)}</span>
-      <span class="nav-label">${item.label}</span>
-      ${item.page === "projects" ? '<span class="nav-count" id="nav-count">—</span>' : ""}
-    </a>`,
-  ).join("");
-  return `<div class="app-shell">
-    <header class="titlebar" id="titlebar">
-      <div class="titlebar-brand">
-        ${brandMark(22)}
-        <span class="brand-word">VibeDeck</span>
-        <span class="brand-divider"></span>
-        <span class="crumb" id="page-crumb">总览</span>
-      </div>
-      <div class="titlebar-actions">
-        <button class="sync-pill" type="button" data-action="sync" id="sync-button" title="从 GitHub 同步项目">
-          ${icon("sync", 15)}<span id="sync-label">同步</span>
-        </button>
-        <button class="icon-btn title-btn" type="button" data-action="toggle-theme" id="theme-button" title="切换深浅色" aria-label="切换深浅色">${icon("moon", 17)}</button>
-        <button class="command-pill" type="button" data-action="open-palette" title="打开命令面板（Ctrl+K）">
-          ${icon("search", 14)}<span>搜索</span><kbd>Ctrl K</kbd>
-        </button>
-      </div>
-    </header>
-    <div class="app-body">
-      <aside class="sidebar">
-        <div class="sidebar-section-label">工作台</div>
-        <nav class="nav">${nav}</nav>
-        <div class="sidebar-spacer"></div>
-        <div class="sidebar-sync" id="sidebar-sync"></div>
-        <a class="user-chip" href="#/settings" data-nav="settings" title="设置与账户">
-          <span class="avatar" id="sidebar-avatar"></span>
-          <span class="user-copy"><b id="sidebar-login">xiaomai1011</b><small>GitHub workspace</small></span>
-          ${icon("settings", 15)}
-        </a>
-        <p class="sidebar-footnote">本地优先 · 数据留在这台电脑</p>
-      </aside>
-      <main class="main" id="main"><div class="page-host" id="page"></div></main>
-    </div>
-    <div id="palette-root"></div>
-    <div id="toast-root"></div>
-  </div>`;
+const onboardingCallbacks: OnboardingCallbacks = {
+  getSnapshot: () => state.snapshot,
+  testConnection: (username, token, options) =>
+    options ? Service.testConnectionWithOptions(username, token, options) : Service.testConnection(username, token),
+  saveSettings: async (input) => {
+    await Service.saveSettings(input);
+    state.snapshot = await getSnapshotEx();
+    toast("GitHub 连接配置已保存", "success");
+    updateChrome();
+    render();
+  },
+  setLocalTools: async (editor, terminal) => {
+    try {
+      const view = await setLocalToolsSafe(editor, terminal);
+      if (state.snapshot) state.snapshot.settings = view;
+      toast("默认编辑器与终端偏好已保存", "success");
+    } catch (error) {
+      toast(messageOf(error), "error");
+      throw error;
+    }
+  },
+  autoMatchLocal: async (): Promise<LocalMatchReport | null> => {
+    if (readOnlyReason()) return null;
+    const report = await discoverLocalReposSafe();
+    state.snapshot = await getSnapshotEx();
+    if (report.matched > 0) {
+      toast(`自动检索完成：已自动绑定 ${report.matched} 个仓库。`, "success");
+      await runLocalInspection(false);
+    }
+    const uncertainCount = report.uncertain?.length ?? 0;
+    const unmatchedCount = report.unmatched?.length ?? 0;
+    if (discoverRoot && (uncertainCount > 0 || (report.matched === 0 && unmatchedCount > 0))) {
+      showLocalDiscoverReport(discoverRoot, localDiscoverCallbacks, report);
+    }
+    render();
+    return report;
+  },
+  triggerSync: () => runSyncForOnboarding(),
+  copyText: (text, msg) => copyTextToClipboard(text, msg),
+  markSeen: (reason) => markOnboardingSeen(state.snapshot?.dataPath ?? "", reason),
+  onClose: () => {
+    updateChrome();
+  },
+  navigateOverview: () => navigate("overview"),
+};
+
+const localDiscoverCallbacks: LocalDiscoverCallbacks = {
+  bindCandidate: (projectId, candidatePath) => bindLocalCandidateSafe(projectId, candidatePath),
+  pickManual: (projectId) => pickLocalRepoSafe(projectId),
+  scanCustomRoot: () => autoMatchLocalReposSafe(),
+  onResolved: async () => {
+    state.snapshot = await getSnapshotEx();
+    await runLocalInspection(false);
+    render();
+  },
+  onError: (msg) => toast(msg, "error"),
+  onSuccess: (msg) => toast(msg, "success"),
+};
+
+function openOnboarding(initialStep?: OnboardingStep): void {
+  if (!onboardingRoot || !state.snapshot || readOnlyReason() || !state.snapshot.settings.canConfigureToken) return;
+  if (state.paletteOpen) closePaletteView(paletteRoot);
+  openOnboardingView(onboardingRoot, onboardingCallbacks, initialStep);
 }
 
 async function boot(): Promise<void> {
   root = document.querySelector<HTMLElement>("#app")!;
-  root.innerHTML = shell();
+  root.innerHTML = renderShell();
   pageEl = document.querySelector<HTMLElement>("#page")!;
   paletteRoot = document.querySelector<HTMLElement>("#palette-root")!;
+  onboardingRoot = document.querySelector<HTMLElement>("#onboarding-root")!;
+  discoverRoot = document.querySelector<HTMLElement>("#discover-root")!;
   toastRoot = document.querySelector<HTMLElement>("#toast-root")!;
   applyThemeAttribute();
   bindEvents();
   updateChrome();
   render();
+
   try {
-    state.snapshot = await Service.getSnapshot();
+    exitGuardReady = await Service.enableExitGuard();
+  } catch {
+    exitGuardReady = false;
+  }
+
+  try {
+    state.snapshot = await getSnapshotEx();
+    if (state.snapshot.settings.canCloseToTray) {
+      events.trayUnavailable.on((message) => toast(message, "error"));
+    }
     state.error = "";
   } catch (error) {
     state.error = messageOf(error);
   }
+
   state.loading = false;
   await applyRoute();
   render();
+
+  if (state.snapshot && countLocalBound(state.snapshot.projects) > 0) {
+    void runLocalInspection(false);
+  }
+  if (state.snapshot?.syncRunning) {
+    window.setTimeout(() => {
+      if (state.snapshot?.syncRunning && !state.sync) {
+        void refreshAfterSync();
+      }
+    }, 3500);
+  }
+  if (!state.error && shouldAutoOpenOnboarding(state.snapshot, hasSeenOnboarding(state.snapshot?.dataPath ?? ""))) {
+    openOnboarding(1);
+  }
 }
 
 function bindEvents(): void {
@@ -197,20 +255,158 @@ function bindEvents(): void {
   document.addEventListener("input", onDocumentInput);
   document.addEventListener("change", onDocumentChange);
   document.addEventListener("keydown", onDocumentKeydown);
+  document.addEventListener("mousedown", onDocumentMouseDown);
+  document.addEventListener("mouseover", onDocumentMouseOver);
+  document.addEventListener("mouseout", onDocumentMouseOut);
   window.addEventListener("hashchange", () => {
+    if (state.onboardingOpen) closeOnboardingView("dismissed");
     void applyRoute();
   });
   events.syncProgress.on(onSyncProgress);
+  events.desktopExitRequested.on((request: number) => {
+    void onDesktopExitRequested(request);
+  });
+  const rawMygo = (globalThis as { mygo?: { on?: (event: string, fn: (data: unknown) => void) => () => void } }).mygo;
+  rawMygo?.on?.("desktop:close-action-changed", (data) => {
+    const action = (data as { action?: CloseAction } | null)?.action;
+    if (action !== "ask" && action !== "tray" && action !== "exit") return;
+    closeToTray.saved = action === "tray";
+    if (state.snapshot) {
+      state.snapshot.settings.closeToTray = action === "tray";
+      (state.snapshot.settings as { closeAction?: CloseAction }).closeAction = action;
+    }
+    updateCloseToTrayControl();
+    updateCloseActionUI(action);
+  });
+  window.addEventListener("beforeunload", (event) => {
+    if (!exitApproved && (projectHasDraft() || writingProject !== null)) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+  });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     if (state.theme === "auto") {
       applyThemeAttribute();
       updateChrome();
     }
   });
+  window.addEventListener("focus", () => {
+    const now = Date.now();
+    if (
+      now - lastAutoLocalInspect < 10_000 ||
+      state.localScanning ||
+      isSyncing() ||
+      !state.snapshot ||
+      countLocalBound(state.snapshot.projects) === 0 ||
+      projectHasDraft()
+    ) {
+      return;
+    }
+    lastAutoLocalInspect = now;
+    void runLocalInspection(false);
+  });
+}
+
+function callWindowControl(cmd: string): void {
+  const host = (globalThis as { mygo?: { windowControl?: (c: string) => void } }).mygo;
+  host?.windowControl?.(cmd);
+}
+
+function onDocumentMouseDown(event: MouseEvent): void {
+  if (event.button !== 0 || !document.documentElement.classList.contains("is-frameless-host")) return;
+  const target = event.target as HTMLElement | null;
+  if (!target) return;
+  const resizeEl = target.closest<HTMLElement>("[data-win-resize]");
+  if (resizeEl?.dataset.winResize) {
+    event.preventDefault();
+    callWindowControl(`resize-${resizeEl.dataset.winResize}`);
+    return;
+  }
+  const dragZone = target.closest<HTMLElement>(".topbar");
+  if (!dragZone) return;
+  if (target.closest("button, a, input, select, textarea, label, [data-no-drag]")) return;
+  event.preventDefault();
+  if (event.detail >= 2) {
+    callWindowControl("toggle-maximize");
+  } else {
+    callWindowControl("drag");
+  }
+}
+
+function selectStarInPlace(id: number, pulse = false): void {
+  if (!state.snapshot) return;
+  if (state.inlineEditId !== null && state.inlineEditId !== id) {
+    state.inlineEditId = null;
+  }
+  state.selectedStarId = id;
+  if (pulse) planetariumCtrl?.triggerPulse();
+  const projects = state.snapshot.projects;
+  const project = projects.find((p) => p.id === id);
+  if (!project) return;
+
+  document.querySelectorAll<HTMLElement>("#star-catalog .star-row").forEach((row) => {
+    row.classList.toggle("is-selected", Number(row.dataset.id) === id);
+  });
+
+  const dock = document.querySelector<HTMLElement>("#locked-star-dock");
+  if (dock) {
+    const starMap = computeStarMap(projects, state.localMap);
+    dock.innerHTML = renderLockedStarDock(
+      project,
+      starMap.get(project.id),
+      Boolean(state.snapshot.canManageLocal),
+      Boolean(readOnlyReason()),
+    );
+  }
+}
+
+function updateLegendChipsUI(): void {
+  document.querySelectorAll<HTMLElement>("[data-legend-filter]").forEach((btn) => {
+    btn.classList.toggle("is-on", btn.dataset.legendFilter === state.legendHighlight && state.legendHighlight !== "");
+  });
+}
+
+function onDocumentMouseOver(event: MouseEvent): void {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target) return;
+  const starRow = target.closest<HTMLElement>("[data-star-hover]");
+  if (starRow && state.inlineEditId === null) {
+    const id = Number(starRow.dataset.starHover);
+    if (id > 0) {
+      planetariumCtrl?.setExternalHover(id);
+    }
+    return;
+  }
+  const legendBtn = target.closest<HTMLElement>("[data-legend-filter]");
+  if (legendBtn) {
+    const filter = (legendBtn.dataset.legendFilter ?? "") as LegendFilter;
+    state.legendHighlight = filter;
+    updateLegendChipsUI();
+  }
+}
+
+function onDocumentMouseOut(event: MouseEvent): void {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target) return;
+  const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
+  const starRow = target.closest<HTMLElement>("[data-star-hover]");
+  if (starRow) {
+    if (!related || !related.closest("[data-star-hover]")) {
+      planetariumCtrl?.setExternalHover(null);
+    }
+    return;
+  }
+  const legendBtn = target.closest<HTMLElement>("[data-legend-filter]");
+  if (legendBtn) {
+    if (!related || !related.closest("[data-legend-filter]")) {
+      state.legendHighlight = legendPinned;
+      updateLegendChipsUI();
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ */
-/* Routing                                                             */
+/* Routing & Draft Guard                                               */
 /* ------------------------------------------------------------------ */
 
 function parseHash(): { page: PageName; detailID: number | null } {
@@ -228,70 +424,176 @@ function parseHash(): { page: PageName; detailID: number | null } {
 
 async function applyRoute(): Promise<void> {
   const parsed = parseHash();
-  state.page = parsed.page;
-  if (parsed.detailID) {
-    state.detailID = parsed.detailID;
-    state.detail = null;
-    state.detailLoading = true;
-    render();
-    await loadDetail(parsed.detailID);
-  } else {
-    state.detailID = null;
-    state.detail = null;
-    state.detailLoading = false;
+  if (state.detailID && parsed.detailID !== state.detailID && (projectHasDraft() || writingProject === state.detailID)) {
+    const target = location.hash;
+    history.replaceState(history.state, "", `#/project/${state.detailID}`);
+    if (!(await permitProjectLeave())) return;
+    history.replaceState(history.state, "", target || "#/overview");
   }
-  updateChrome();
+  const changedProject = state.detailID !== parsed.detailID;
+  if (changedProject) {
+    detailRequest++;
+    detailInFlight = null;
+    state.detail = null;
+    projectDraft = null;
+    editorUnavailable = false;
+  }
+  state.inlineEditId = null;
+  state.page = parsed.page;
+  state.detailID = parsed.detailID;
+  state.detailLoading = Boolean(parsed.detailID && !state.detail);
   render();
-  document.querySelector<HTMLElement>("#main")?.scrollTo({ top: 0 });
+  if (parsed.detailID) await loadDetail(parsed.detailID);
+  if (state.detailID === parsed.detailID && state.page === parsed.page) {
+    if (pendingFocusLegacyConfirm && state.page === "settings" && !state.detailID) {
+      pendingFocusLegacyConfirm = false;
+      focusLegacyConfirm();
+    } else {
+      document.querySelector<HTMLElement>("#main")?.scrollTo({ top: 0 });
+    }
+  }
+}
+
+function acceptProjectDetail(detail: ProjectDetailEx): void {
+  state.detail = detail;
+  editorUnavailable = false;
+  projectDraft = projectDraft ? observeManualUpdate(projectDraft, detail.project) : newProjectDraft(detail.project);
 }
 
 async function loadDetail(id: number): Promise<void> {
+  if (state.detailID !== id) return;
+  if (writingProject === id) {
+    deferredProjectRefresh = id;
+    return;
+  }
   const request = ++detailRequest;
-  state.detailLoading = true;
+  detailInFlight = id;
+  state.detailLoading = !state.detail;
   try {
-    const detail = await Service.getProject(id);
-    if (request !== detailRequest) return;
-    state.detail = detail;
+    const detail = await getProjectEx(id);
+    if (request !== detailRequest || state.detailID !== id) return;
+    acceptProjectDetail(detail);
   } catch (error) {
-    if (request !== detailRequest) return;
-    state.detail = null;
+    if (request !== detailRequest || state.detailID !== id) return;
     state.error = messageOf(error);
+    editorUnavailable = true;
   } finally {
-    if (request === detailRequest) {
+    if (request === detailRequest && state.detailID === id) {
+      detailInFlight = null;
       state.detailLoading = false;
       render();
     }
   }
 }
 
+async function navigateTo(hash: string): Promise<void> {
+  if (location.hash === hash) return;
+  if (state.detailID && hash !== `#/project/${state.detailID}` && !(await permitProjectLeave())) return;
+  location.hash = hash;
+}
+
 function navigate(page: PageName): void {
-  const hash = `#/${page}`;
-  if (location.hash === hash) {
-    void applyRoute();
-  } else {
-    location.hash = hash;
-  }
+  void navigateTo(`#/${page}`);
 }
 
 function openProject(id: number): void {
-  location.hash = `#/project/${id}`;
+  if (id > 0) void navigateTo(`#/project/${id}`);
 }
 
-function backToProjects(): void {
-  const from = state.page;
-  if (from === "settings" || from === "insights") {
-    location.hash = "#/projects";
-    return;
+function projectHasDraft(): boolean {
+  return Boolean(projectDraft && projectDraft.id === state.detailID && draftDirty(projectDraft));
+}
+
+async function onDesktopExitRequested(request: number): Promise<void> {
+  if (!Number.isSafeInteger(request) || request <= 0 || handlingExitRequest) return;
+  handlingExitRequest = true;
+  try {
+    try {
+      exitApproved = await permitProjectLeave(true);
+    } catch (error) {
+      exitApproved = false;
+      toast(messageOf(error), "error");
+    }
+    updateProjectWriteControls();
+    if (!(await Service.resolveExit(request, exitApproved))) {
+      exitApproved = false;
+      toast("退出请求已失效，请重试。编辑内容仍在。", "error");
+    }
+  } catch {
+    exitApproved = false;
+    toast("未能退出。编辑内容仍在，请重试。", "error");
+  } finally {
+    handlingExitRequest = false;
+    updateProjectWriteControls();
   }
-  if (location.hash.startsWith("#/project/")) {
-    location.hash = "#/projects";
-  } else {
-    navigate("projects");
+}
+
+async function permitProjectLeave(exiting = false): Promise<boolean> {
+  if (writingProject !== null && (exiting || writingProject === state.detailID)) {
+    toast(exiting ? "正在保存项目，请稍后再退出。" : "正在保存项目，请稍后再离开。", "default");
+    return false;
   }
+  if (!projectHasDraft()) return true;
+  if (leavePromptOpen) return false;
+  leavePromptOpen = true;
+  try {
+    const choice = await askAboutProjectDraft(exiting);
+    if (choice === "discard") {
+      if (!exiting) projectDraft = null;
+      return true;
+    }
+    return choice === "save" && (await persistProjectDraft()) && !projectHasDraft();
+  } finally {
+    leavePromptOpen = false;
+  }
+}
+
+function askAboutProjectDraft(exiting: boolean): Promise<string> {
+  const dialog = document.createElement("dialog");
+  dialog.id = "project-draft-dialog";
+  dialog.className = "project-draft-dialog";
+  dialog.setAttribute("aria-labelledby", "project-draft-title");
+  dialog.setAttribute("aria-describedby", "project-draft-explanation");
+  const cannotSave = Boolean(
+    projectDraft?.newer || editorUnavailable || readOnlyReason() || !hasManualRevision(projectDraft?.base.revision),
+  );
+  const action = exiting ? "退出" : "离开";
+  dialog.innerHTML = `<h2 id="project-draft-title">还有未保存的编辑</h2>
+    <p id="project-draft-explanation">${
+      projectDraft?.newer
+        ? "请返回项目处理保存冲突，或放弃本次编辑。"
+        : cannotSave
+          ? "当前无法保存。你可以继续编辑或放弃本次编辑。"
+          : exiting
+            ? "退出 VibeDeck 前，可以先保存这次编辑。"
+            : "离开项目前，可以先保存这次编辑。"
+    }</p>
+    <div class="project-draft-actions">
+      <button class="btn btn-ghost" type="button" data-leave="stay" autofocus>继续编辑</button>
+      <button class="btn btn-ghost" type="button" data-leave="discard">放弃并${action}</button>
+      <button class="btn btn-primary" type="button" data-leave="save" ${cannotSave ? "disabled" : ""}>保存并${action}</button>
+    </div>`;
+  document.body.append(dialog);
+  return new Promise((resolve) => {
+    dialog.addEventListener(
+      "close",
+      () => {
+        const result = dialog.returnValue;
+        dialog.remove();
+        resolve(result);
+      },
+      { once: true },
+    );
+    dialog.addEventListener("click", (event) => {
+      const choice = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-leave]");
+      if (choice && !choice.disabled) dialog.close(choice.dataset.leave);
+    });
+    dialog.showModal();
+  });
 }
 
 /* ------------------------------------------------------------------ */
-/* Click / input / keyboard dispatch                                   */
+/* Events                                                              */
 /* ------------------------------------------------------------------ */
 
 function onDocumentClick(event: MouseEvent): void {
@@ -299,14 +601,45 @@ function onDocumentClick(event: MouseEvent): void {
   const external = target.closest<HTMLAnchorElement>("a[data-external]");
   if (external) {
     event.preventDefault();
-    void Service.openExternal(external.href).catch((error) => toast(messageOf(error), "error"));
+    const url = webURL(external.getAttribute("href"));
+    if (!url) {
+      toast("只支持有效的 HTTP(S) 网页链接。", "error");
+      return;
+    }
+    void Service.openExternal(url.href).catch((error) => toast(messageOf(error), "error"));
     return;
   }
+
+  if (isLocalDiscoverOpen() && handleLocalDiscoverClick(target)) {
+    return;
+  }
+
+  if (state.onboardingOpen && handleOnboardingClick(target)) {
+    return;
+  }
+
+  const route = target.closest<HTMLAnchorElement>('a[href^="#/"]');
+  if (route && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    void navigateTo(route.hash);
+    return;
+  }
+
+  const legendBtn = target.closest<HTMLElement>("[data-legend-filter]");
+  if (legendBtn) {
+    const f = (legendBtn.dataset.legendFilter ?? "") as LegendFilter;
+    legendPinned = legendPinned === f ? "" : f;
+    state.legendHighlight = legendPinned;
+    updateLegendChipsUI();
+    return;
+  }
+
   const actionEl = target.closest<HTMLElement>("[data-action]");
   if (!actionEl) {
-    if (target.classList.contains("palette-backdrop")) closePalette();
+    if (target.classList.contains("palette-backdrop")) closePaletteView(paletteRoot);
     return;
   }
+
   const action = actionEl.dataset.action ?? "";
   const id = Number(actionEl.dataset.id ?? "0");
   switch (action) {
@@ -317,24 +650,68 @@ function onDocumentClick(event: MouseEvent): void {
       setTheme(effectiveDark() ? "light" : "dark");
       break;
     case "open-palette":
-      openPalette();
+      openPaletteView(paletteRoot, paletteCallbacks);
+      break;
+    case "open-onboarding":
+      openOnboarding(1);
       break;
     case "close-palette":
-      closePalette();
+      closePaletteView(paletteRoot);
       break;
-    case "palette-item": {
-      const index = Number(actionEl.dataset.index ?? "-1");
-      runPaletteItem(index);
+    case "palette-item":
+      executePaletteItem(Number(actionEl.dataset.index ?? "-1"), paletteRoot);
       break;
-    }
     case "open-project":
       openProject(id);
       break;
     case "pin-project":
-      void togglePin(id);
+      void toggleQuickFlag(id, "pinned");
+      break;
+    case "toggle-focus":
+      void toggleQuickFlag(id, "focus");
+      break;
+    case "start-inline-edit":
+      state.inlineEditId = id;
+      render();
+      requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`#inline-next-${id}`)?.focus());
+      break;
+    case "cancel-inline-edit":
+      state.inlineEditId = null;
+      render();
+      break;
+    case "inspect-local":
+      void runLocalInspection(true);
+      break;
+    case "auto-match-local":
+      void autoMatchLocalRepos();
+      break;
+    case "pick-local":
+      void pickLocalRepo(id);
+      break;
+    case "clear-local":
+      void clearLocalRepo(id);
+      break;
+    case "open-local": {
+      const targetKind = actionEl.dataset.target as LocalOpenTarget | undefined;
+      if (targetKind === "folder" || targetKind === "terminal" || targetKind === "editor") {
+        void openLocalTarget(id, targetKind);
+      }
+      break;
+    }
+    case "copy-ai-context":
+      void copyAIContext(id);
+      break;
+    case "copy-local-path":
+      void copyTextToClipboard(actionEl.dataset.path ?? "", "本地目录路径已复制");
+      break;
+    case "resolve-project-keep":
+      resolveProjectConflict(true);
+      break;
+    case "resolve-project-reload":
+      resolveProjectConflict(false);
       break;
     case "back":
-      backToProjects();
+      navigate("projects");
       break;
     case "go-projects":
       navigate("projects");
@@ -345,8 +722,51 @@ function onDocumentClick(event: MouseEvent): void {
     case "go-settings":
       navigate("settings");
       break;
+    case "goto-legacy-confirm":
+      void gotoLegacyConfirm();
+      break;
+    case "set-insights-forks": {
+      const exclude = actionEl.dataset.exclude === "1";
+      if (state.insightsExcludeForks !== exclude) {
+        state.insightsExcludeForks = exclude;
+        render();
+      }
+      break;
+    }
+    case "dismiss-token-warning": {
+      const s = state.snapshot?.settings;
+      if (s?.tokenWarning) {
+        const sig = tokenWarningSignature(s.tokenSource, s.tokenWarning);
+        state.dismissedTokenWarning = sig;
+        try {
+          localStorage.setItem(DISMISSED_TOKEN_WARNING_KEY, sig);
+        } catch {
+          // Non-critical.
+        }
+        const slot = document.querySelector<HTMLElement>("#token-warning-slot");
+        if (slot) slot.innerHTML = renderTokenWarningHTML(s);
+        else render();
+      }
+      break;
+    }
+    case "restore-token-warning": {
+      state.dismissedTokenWarning = "";
+      try {
+        localStorage.removeItem(DISMISSED_TOKEN_WARNING_KEY);
+      } catch {
+        // Non-critical.
+      }
+      const s = state.snapshot?.settings;
+      const slot = document.querySelector<HTMLElement>("#token-warning-slot");
+      if (s && slot) slot.innerHTML = renderTokenWarningHTML(s);
+      else render();
+      break;
+    }
     case "retry":
       void reloadEverything();
+      break;
+    case "restore-last-good":
+      void restoreLastGood();
       break;
     case "test-connection":
       void testConnection();
@@ -357,18 +777,52 @@ function onDocumentClick(event: MouseEvent): void {
     case "export":
       void exportData();
       break;
+    case "import-workspace":
+      void importWorkspace();
+      break;
+    case "keep-historical-example":
+    case "confirm-historical-example":
+      void resolveHistoricalExample(id, action === "keep-historical-example", actionEl);
+      break;
     case "copy-path":
       void copyPath();
       break;
     case "set-theme": {
-      const theme = actionEl.dataset.theme as Theme | undefined;
+      const theme = actionEl.dataset.themeChoice as Theme | undefined;
       if (theme === "auto" || theme === "light" || theme === "dark") setTheme(theme);
+      break;
+    }
+    case "set-close-action": {
+      const closeAction = actionEl.dataset.closeAction as CloseAction | undefined;
+      if (closeAction === "ask" || closeAction === "tray" || closeAction === "exit") {
+        void saveCloseAction(closeAction);
+      }
+      break;
+    }
+    case "win-minimize":
+      callWindowControl("minimize");
+      break;
+    case "win-maximize":
+      callWindowControl("toggle-maximize");
+      break;
+    case "win-close":
+      callWindowControl("close");
+      break;
+    case "select-star":
+      if (id > 0) selectStarInPlace(id, true);
+      break;
+    case "set-overview-filter": {
+      const f = actionEl.dataset.filter as OverviewFilter | undefined;
+      if (f === "all" || f === "focus" || f === "attention" || f === "local") {
+        state.overviewFilter = f;
+        render();
+      }
       break;
     }
     case "set-visibility": {
       const value = actionEl.dataset.visibility as Visibility | undefined;
       if (value) state.visibility = value;
-      renderProjectsPage();
+      renderProjectsListInPlace();
       break;
     }
     case "filter-stage": {
@@ -378,26 +832,21 @@ function onDocumentClick(event: MouseEvent): void {
         state.query = "";
         state.tag = null;
         state.visibility = "all";
-        if (state.page === "projects" && !state.detailID) renderProjectsPage();
+        if (state.page === "projects" && !state.detailID) renderProjectsListInPlace();
         else navigate("projects");
       }
       break;
     }
     case "filter-tag": {
       const tag = actionEl.dataset.tag ?? "";
-      state.tag = tag || null;
-      state.query = "";
-      state.stage = "all";
-      state.visibility = "all";
       if (state.page === "projects" && !state.detailID) {
-        renderProjectsPage();
-        const tagRow = document.querySelector<HTMLElement>(".tag-filter-row");
-        if (tagRow) {
-          tagRow.querySelectorAll<HTMLElement>(".tag-chip").forEach((chip) => {
-            chip.classList.toggle("active", chip.dataset.tag === state.tag);
-          });
-        }
+        state.tag = tag && state.tag !== tag ? tag : null;
+        renderProjectsListInPlace();
       } else {
+        state.tag = tag || null;
+        state.query = "";
+        state.stage = "all";
+        state.visibility = "all";
         navigate("projects");
       }
       break;
@@ -414,26 +863,8 @@ function onDocumentClick(event: MouseEvent): void {
       render();
       focusSearch();
       break;
-    case "focus-search":
-      focusSearch();
-      break;
     default:
       break;
-  }
-}
-
-async function reloadEverything(): Promise<void> {
-  state.loading = true;
-  state.error = "";
-  render();
-  try {
-    state.snapshot = await Service.getSnapshot();
-    await applyRoute();
-  } catch (error) {
-    state.error = messageOf(error);
-  } finally {
-    state.loading = false;
-    render();
   }
 }
 
@@ -441,78 +872,176 @@ function onDocumentSubmit(event: SubmitEvent): void {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
   event.preventDefault();
+  if (readOnlyReason()) return;
   if (form.id === "meta-form") {
     void saveMeta(form);
   } else if (form.id === "settings-form") {
     void saveSettings(form);
+  } else if (form.dataset.inlineCuration) {
+    const id = Number(form.dataset.inlineCuration);
+    if (id > 0) void saveInlineCuration(id, form);
+  }
+}
+
+function updateProjectInput(event: Event): void {
+  const target = event.target;
+  if (
+    !(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) ||
+    target.form?.id !== "meta-form" ||
+    !projectDraft ||
+    projectDraft.id !== state.detailID
+  ) {
+    return;
+  }
+  const values = projectDraft.values;
+  switch (target.name) {
+    case "stage":
+      values.stage = target.value as Stage;
+      break;
+    case "tags":
+      values.tags = target.value;
+      break;
+    case "notes":
+      values.notes = target.value;
+      break;
+    case "nextStep":
+      values.nextStep = target.value;
+      break;
+    case "blockerNote":
+      values.blockerNote = target.value;
+      break;
+    case "pinned":
+      if (target instanceof HTMLInputElement) values.pinned = target.checked;
+      break;
+    case "focus":
+      if (target instanceof HTMLInputElement) values.focus = target.checked;
+      break;
+    case "blocked":
+      if (target instanceof HTMLInputElement) {
+        values.blocked = target.checked;
+        const wrap = document.querySelector<HTMLElement>("label#blocker-note-wrap");
+        if (wrap) wrap.hidden = !target.checked;
+      }
+      break;
   }
 }
 
 function onDocumentInput(event: Event): void {
   const target = event.target;
+  if (target instanceof HTMLElement && handleOnboardingInput(target)) return;
+  updateProjectInput(event);
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
   if (target.id === "project-search") {
     state.query = target.value;
-    updateProjectResults();
+    updateProjectSearchInPlace();
   } else if (target.id === "palette-input") {
     state.paletteQuery = target.value;
     state.paletteIndex = 0;
-    renderPaletteList();
+    renderPaletteItems(paletteCallbacks);
   }
 }
 
 function onDocumentChange(event: Event): void {
   const target = event.target;
+  if (target instanceof HTMLElement && handleOnboardingChange(target)) return;
+  updateProjectInput(event);
+  if (target instanceof HTMLInputElement && target.id === "close-to-tray") {
+    void saveCloseToTray(target.checked);
+    return;
+  }
   if (!(target instanceof HTMLSelectElement)) return;
   if (target.id === "stage-filter") {
     state.stage = target.value as Stage | "all";
-    renderProjectsPage();
+    renderProjectsListInPlace();
   } else if (target.id === "sort-select") {
     state.sort = target.value as SortKey;
-    renderProjectsPage();
+    renderProjectsListInPlace();
+  } else if (target.dataset.localTool) {
+    void saveLocalToolsPreference();
   }
 }
 
 function onDocumentKeydown(event: KeyboardEvent): void {
+  if (leavePromptOpen) return;
+  if (isLocalDiscoverOpen()) {
+    handleLocalDiscoverKeydown(event);
+    return;
+  }
+  if (state.onboardingOpen) {
+    handleOnboardingKeydown(event);
+    return;
+  }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
-    state.paletteOpen ? closePalette() : openPalette();
+    state.paletteOpen ? closePaletteView(paletteRoot) : openPaletteView(paletteRoot, paletteCallbacks);
     return;
   }
   if (state.paletteOpen) {
     if (event.key === "Escape") {
       event.preventDefault();
-      closePalette();
+      closePaletteView(paletteRoot);
+    } else if (event.key === "Tab") {
+      const dialog = paletteRoot.querySelector<HTMLElement>(".palette");
+      const focusable = dialog ? Array.from(dialog.querySelectorAll<HTMLElement>("input, button:not([disabled])")) : [];
+      if (focusable.length > 0) {
+        event.preventDefault();
+        const currentIndex = focusable.indexOf(document.activeElement as HTMLElement);
+        const nextIndex =
+          currentIndex < 0 ? 0 : (currentIndex + (event.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+        const nextEl = focusable[nextIndex];
+        nextEl?.focus();
+        if (nextEl?.classList.contains("palette-item")) {
+          const itemIdx = Number(nextEl.dataset.index ?? "-1");
+          if (itemIdx >= 0) syncPaletteSelection(itemIdx);
+        }
+      }
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      movePalette(1);
+      movePaletteSelection(1);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      movePalette(-1);
+      movePaletteSelection(-1);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      runPaletteItem(state.paletteIndex);
+      const focusedItem =
+        document.activeElement instanceof HTMLElement && document.activeElement.classList.contains("palette-item")
+          ? Number(document.activeElement.dataset.index ?? "-1")
+          : -1;
+      executePaletteItem(focusedItem >= 0 ? focusedItem : state.paletteIndex, paletteRoot);
     }
     return;
   }
   if (event.key === "Escape") {
+    if (state.inlineEditId !== null) {
+      state.inlineEditId = null;
+      render();
+      return;
+    }
     const active = document.activeElement;
-    if (active instanceof HTMLElement && active.matches("#project-search")) {
+    if (active instanceof HTMLInputElement && active.matches("#project-search")) {
       state.query = "";
+      active.value = "";
+      updateProjectSearchInPlace();
       active.blur();
-      renderProjectsPage();
     }
     return;
   }
-  const target = event.target as HTMLElement;
-  const isTyping = target.matches("input, textarea, select, [contenteditable=true]");
-  if (event.key === "/" && !isTyping && state.page === "projects") {
+  const rawTarget = event.target;
+  const target = rawTarget instanceof Element ? rawTarget : null;
+  if (
+    (event.key === "Enter" || event.key === " ") &&
+    target instanceof HTMLElement &&
+    target.matches('[data-action="select-star"]')
+  ) {
+    event.preventDefault();
+    const starId = Number(target.dataset.id ?? "0");
+    if (starId > 0) selectStarInPlace(starId, true);
+    return;
+  }
+  const isTyping = Boolean(target?.matches("input, textarea, select, [contenteditable=true]"));
+  if (event.key === "/" && !isTyping && state.page === "projects" && !state.detailID) {
     event.preventDefault();
     focusSearch();
-  }
-  if (event.key === "Enter" && target.matches("[data-action=open-project][tabindex]")) {
-    event.preventDefault();
-    openProject(Number(target.dataset.id));
   }
 }
 
@@ -528,15 +1057,71 @@ function focusSearch(): void {
 
 function render(): void {
   if (!pageEl) return;
+  const focused = document.activeElement;
+  const form = pageEl.querySelector<HTMLFormElement>("form#meta-form");
+  const field =
+    focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement || focused instanceof HTMLSelectElement
+      ? focused
+      : null;
+  const restoreFocus = field && form && field.form === form && Number(form.dataset.id) === state.detailID;
+  const selection =
+    restoreFocus && (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+      ? ([field.selectionStart, field.selectionEnd] as const)
+      : null;
+
+  disposeReadme?.();
+  disposeReadme = undefined;
+  planetariumCtrl?.dispose();
+  planetariumCtrl = null;
   pageEl.innerHTML = renderPage();
+
+  const planetCanvas = pageEl.querySelector<HTMLCanvasElement>("#planetarium-canvas");
+  if (planetCanvas && state.snapshot) {
+    planetariumCtrl = mountPlanetarium(planetCanvas, {
+      getProjects: () => state.snapshot?.projects ?? [],
+      getLocalMap: () => state.localMap,
+      getSelectedId: () => resolveSelectedStar(state.snapshot?.projects ?? [])?.id ?? null,
+      getLegendFilter: () => state.legendHighlight,
+      isSyncing: () => isSyncing(),
+      isDark: () => effectiveDark(),
+      onSelect: (projectId) => selectStarInPlace(projectId, true),
+      onOpen: (projectId) => openProject(projectId),
+    });
+  }
+
+  if (restoreFocus && !leavePromptOpen) {
+    const current = pageEl.querySelector<HTMLFormElement>("form#meta-form")?.elements.namedItem(field.name);
+    if (current instanceof HTMLElement) current.focus({ preventScroll: true });
+    if (
+      selection?.[0] != null &&
+      selection[1] != null &&
+      (current instanceof HTMLInputElement || current instanceof HTMLTextAreaElement)
+    ) {
+      current.setSelectionRange(selection[0], selection[1]);
+    }
+  }
+
+  updateProjectWriteControls();
+
+  const readme = pageEl.querySelector<HTMLElement>("#readme");
+  if (readme && state.detail) {
+    disposeReadme = mountReadme(readme, state.detail.readmeHTML, {
+      open: (url) => Service.openExternal(url),
+      notify: (message) => toast(message, "error"),
+      original: webURL(state.detail.project.url),
+    });
+  }
+
   updateChrome();
-  renderPalette();
+  if (state.paletteOpen) renderPaletteItems(paletteCallbacks);
 }
 
 function renderPage(): string {
   if (state.loading) return loadingPage();
   if (state.error && !state.snapshot) return errorPage(state.error);
-  if (state.page === "projects" && state.detailID) return detailPage();
+  if (state.page === "projects" && state.detailID) {
+    return detailPage({ projectDraft, editorUnavailable });
+  }
   switch (state.page) {
     case "projects":
       return projectsPage();
@@ -550,83 +1135,33 @@ function renderPage(): string {
 }
 
 function updateChrome(): void {
-  const snapshot = state.snapshot;
-  const crumb = document.querySelector<HTMLElement>("#page-crumb");
-  if (crumb) {
-    crumb.textContent = state.detailID ? "项目 / 详情" : PAGE_TITLE[state.page];
-  }
-  document.querySelectorAll<HTMLElement>("[data-nav]").forEach((item) => {
-    const page = item.dataset.nav;
-    const active = page === state.page || (state.page === "projects" && page === "projects");
-    item.classList.toggle("active", Boolean(active && !state.detailID) || Boolean(state.detailID && page === "projects"));
-  });
-  const count = document.querySelector<HTMLElement>("#nav-count");
-  if (count) count.textContent = snapshot ? String(snapshot.projects.length) : "—";
-  const login = document.querySelector<HTMLElement>("#sidebar-login");
-  if (login) login.textContent = snapshot?.user.login || "未连接";
-  const avatar = document.querySelector<HTMLElement>("#sidebar-avatar");
-  if (avatar) avatar.innerHTML = avatarHTML(snapshot?.user ?? null, 30);
-  renderSyncWidgets();
-  const syncLabel = document.querySelector<HTMLElement>("#sync-label");
-  if (syncLabel) syncLabel.textContent = syncStatusLabel();
-  const syncButton = document.querySelector<HTMLButtonElement>("#sync-button");
-  if (syncButton) {
-    syncButton.classList.toggle("is-busy", isSyncing());
-    syncButton.disabled = isSyncing();
-  }
-  const themeButton = document.querySelector<HTMLElement>("#theme-button");
-  if (themeButton) {
-    themeButton.innerHTML = icon(effectiveDark() ? "sun" : "moon", 17);
-    themeButton.setAttribute("title", `当前${state.theme === "auto" ? "跟随系统" : state.theme === "dark" ? "深色" : "浅色"}，点击切换`);
-  }
-  document.title = state.detailID ? "项目详情 · VibeDeck" : `${PAGE_TITLE[state.page]} · VibeDeck`;
+  updateChromeView(effectiveDark());
+  renderReadOnlyNotice();
+  updateCloseToTrayControl();
   renderToast();
 }
 
-function isSyncing(): boolean {
-  return state.syncing || state.sync?.status === "running" || state.sync?.status === "connecting" || Boolean(state.snapshot?.syncRunning);
-}
-
-function syncStatusLabel(): string {
-  if (state.sync && (state.sync.status === "running" || state.sync.status === "connecting")) {
-    return state.sync.total > 0 ? `${state.sync.done}/${state.sync.total}` : "连接中";
+function renderReadOnlyNotice(): void {
+  const reason = readOnlyReason();
+  if (!reason) return;
+  const page = pageEl?.querySelector(".page");
+  if (page && !page.querySelector("#workspace-read-only")) {
+    page.insertAdjacentHTML(
+      "afterbegin",
+      `<div id="workspace-read-only" class="notice notice-warn" role="status">${icon("alert", 16)}<p>${escapeHTML(reason)}</p></div>`,
+    );
   }
-  return "同步";
-}
-
-function renderSyncWidgets(): void {
-  const slot = document.querySelector<HTMLElement>("#sidebar-sync");
-  if (!slot) return;
-  const snapshot = state.snapshot;
-  const syncing = isSyncing();
-  const status = syncing
-    ? state.sync?.total
-      ? `正在读取 ${state.sync.done}/${state.sync.total}`
-      : state.sync?.message || "正在连接 GitHub…"
-    : snapshot
-      ? lastSyncLabel(snapshot)
-      : "还没有同步";
-  const tone = snapshot?.lastSyncStatus === "error" ? "error" : syncing ? "busy" : "idle";
-  slot.innerHTML = `<div class="sync-widget">
-    <div class="sync-widget-row"><span class="status-dot ${tone}"></span><span>${escapeHTML(status)}</span></div>
-    <div class="sync-track"><i style="width:${syncPercent()}%"></i></div>
-    <button class="text-btn" type="button" data-action="sync" ${syncing ? "disabled" : ""}>${syncing ? "同步中…" : "立即同步"}</button>
-  </div>`;
-}
-
-function syncPercent(): number {
-  if (!state.sync || state.sync.total === 0) return isSyncing() ? 12 : 0;
-  return Math.max(4, Math.min(100, Math.round((state.sync.done / state.sync.total) * 100)));
-}
-
-function lastSyncLabel(snapshot: Snapshot): string {
-  if (snapshot.lastSyncStatus === "seed") return "内置示例 · 可同步最新";
-  if (!snapshot.lastSync) return "还没有同步";
-  return `同步于 ${relativeTime(snapshot.lastSync)}`;
+  document
+    .querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>(
+      'button[data-action="sync"], button[data-action="pin-project"], button[data-action="toggle-focus"], button[data-action="pick-local"], button[data-action="clear-local"], button[data-action="auto-match-local"], button[data-action="clear-token"], button[data-action="test-connection"], button[data-action="set-close-action"], #preferred-editor, #preferred-terminal, #settings-form input, #settings-form select, #settings-form button[type="submit"], #meta-form button[type="submit"]',
+    )
+    .forEach((control) => {
+      control.disabled = true;
+    });
 }
 
 /* ------------------------------------------------------------------ */
-/* Theme, toast, palette                                               */
+/* Theme & Toast                                                       */
 /* ------------------------------------------------------------------ */
 
 function effectiveDark(): boolean {
@@ -636,10 +1171,23 @@ function effectiveDark(): boolean {
 }
 
 function applyThemeAttribute(): void {
-  const resolved = state.theme === "auto" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : state.theme;
+  const resolved =
+    state.theme === "auto"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"
+      : state.theme;
   document.documentElement.dataset.theme = resolved;
   document.documentElement.dataset.themeMode = state.theme;
   document.documentElement.style.colorScheme = resolved;
+  const meta = document.querySelector<HTMLMetaElement>("#theme-color-meta");
+  if (meta) meta.content = resolved === "dark" ? "#060911" : "#f4f6fa";
+  const bridge = (globalThis as { mygo?: { notifyTheme?: (theme: string) => void } }).mygo;
+  try {
+    bridge?.notifyTheme?.(resolved);
+  } catch {
+    // Non-critical host theme hint.
+  }
 }
 
 function setTheme(theme: Theme): void {
@@ -648,7 +1196,7 @@ function setTheme(theme: Theme): void {
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {
-    // Not critical.
+    // Non-critical.
   }
   updateChrome();
   if (state.page === "settings") render();
@@ -672,174 +1220,161 @@ function renderToast(): void {
   }
   const tone = state.toast.tone;
   toastRoot.innerHTML = `<div class="toast toast-${tone}" role="status">
-    <span class="toast-icon">${icon(tone === "error" ? "alert" : tone === "success" ? "check" : "spark", 17)}</span>
+    <span class="toast-icon">${icon(tone === "error" ? "alert" : tone === "success" ? "check" : "compass", 16)}</span>
     <span>${escapeHTML(state.toast.message)}</span>
   </div>`;
 }
 
-function paletteCandidates(): PaletteItem[] {
-  const actions: PaletteItem[] = [
-    ...NAV.map((item) => ({
-      label: `打开${item.label}`,
-      hint: item.hint,
-      icon: item.icon,
-      group: "页面",
-      run: () => navigate(item.page),
-    })),
-    { label: "同步 GitHub", hint: "拉取仓库、README、提交与 releases", icon: "sync", group: "操作", run: () => void triggerSync() },
-    { label: "导出工作区数据", hint: "保存为一份 JSON", icon: "download", group: "操作", run: () => void exportData() },
-    {
-      label: effectiveDark() ? "切换到浅色" : "切换到深色",
-      hint: "外观会在本地记住",
-      icon: effectiveDark() ? "sun" : "moon",
-      group: "操作",
-      run: () => setTheme(effectiveDark() ? "light" : "dark"),
-    },
-  ];
-  const projects = state.snapshot?.projects ?? [];
-  const projectItems: PaletteItem[] = projects.map((project) => ({
-    label: project.name,
-    hint: project.description || project.fullName,
-    icon: "projects",
-    group: "项目",
-    run: () => openProject(project.id),
-  }));
-  return [...actions, ...projectItems];
-}
+/* ------------------------------------------------------------------ */
+/* Data & Local Git Actions                                            */
+/* ------------------------------------------------------------------ */
 
-function filteredPalette(): PaletteItem[] {
-  const query = state.paletteQuery.trim().toLowerCase();
-  const all = paletteCandidates();
-  if (!query) return all.slice(0, 12);
-  return all
-    .filter((item) => `${item.label} ${item.hint} ${item.group}`.toLowerCase().includes(query))
-    .slice(0, 12);
-}
-
-function openPalette(): void {
-  if (!paletteRoot) return;
-  state.paletteOpen = true;
-  state.paletteQuery = "";
-  state.paletteIndex = 0;
-  paletteRoot.innerHTML = `<div class="palette-backdrop">
-    <div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">
-      <div class="palette-search">${icon("search", 18)}<input id="palette-input" type="text" placeholder="搜索项目或输入命令…" autocomplete="off" spellcheck="false"/><kbd>ESC</kbd></div>
-      <div class="palette-list" id="palette-list"></div>
-      <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>↵</kbd> 打开</span><span>VibeDeck</span></div>
-    </div>
-  </div>`;
-  renderPaletteList();
-  requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#palette-input")?.focus());
-}
-
-function closePalette(): void {
-  state.paletteOpen = false;
-  state.paletteQuery = "";
-  if (paletteRoot) paletteRoot.innerHTML = "";
-}
-
-function renderPalette(): void {
-  if (state.paletteOpen) renderPaletteList();
-}
-
-function renderPaletteList(): void {
-  const list = document.querySelector<HTMLElement>("#palette-list");
-  if (!list) return;
-  paletteItems = filteredPalette();
-  if (paletteItems.length === 0) {
-    list.innerHTML = `<div class="palette-empty">${icon("search", 22)}<p>没有匹配的项目或命令</p><small>试试项目名、语言或标签</small></div>`;
-    return;
+async function reloadEverything(): Promise<void> {
+  state.loading = true;
+  state.error = "";
+  render();
+  try {
+    state.snapshot = await getSnapshotEx();
+    await applyRoute();
+  } catch (error) {
+    state.error = messageOf(error);
+  } finally {
+    state.loading = false;
+    render();
   }
-  if (state.paletteIndex >= paletteItems.length) state.paletteIndex = 0;
-  list.innerHTML = paletteItems
-    .map(
-      (item, index) => `<button type="button" class="palette-item ${index === state.paletteIndex ? "active" : ""}" data-action="palette-item" data-index="${index}">
-        <span class="palette-icon">${icon(item.icon, 16)}</span>
-        <span class="palette-copy"><b>${escapeHTML(item.label)}</b><small>${escapeHTML(truncate(item.hint, 72))}</small></span>
-        <span class="palette-group">${item.group}</span>
-        <kbd class="palette-enter">↵</kbd>
-      </button>`,
-    )
-    .join("");
-  const active = list.querySelector<HTMLElement>(".palette-item.active");
-  active?.scrollIntoView({ block: "nearest" });
 }
 
-function movePalette(direction: number): void {
-  if (paletteItems.length === 0) return;
-  state.paletteIndex = (state.paletteIndex + direction + paletteItems.length) % paletteItems.length;
-  const items = document.querySelectorAll<HTMLElement>(".palette-item");
-  items.forEach((item, index) => item.classList.toggle("active", index === state.paletteIndex));
-  items[state.paletteIndex]?.scrollIntoView({ block: "nearest" });
+async function restoreLastGood(): Promise<void> {
+  state.loading = true;
+  state.error = "";
+  render();
+  try {
+    await Service.restoreLastGood();
+    state.snapshot = await getSnapshotEx();
+    await applyRoute();
+    toast("已恢复上次完整保存的数据，原文件和备份均已保留。", "success");
+  } catch (error) {
+    state.error = messageOf(error);
+  } finally {
+    state.loading = false;
+    render();
+  }
 }
 
-function runPaletteItem(index: number): void {
-  const item = paletteItems[index];
-  if (!item) return;
-  closePalette();
-  item.run();
-}
-
-/* ------------------------------------------------------------------ */
-/* Data actions                                                        */
-/* ------------------------------------------------------------------ */
-
-async function triggerSync(): Promise<void> {
-  if (isSyncing()) return;
+async function runSyncForOnboarding(): Promise<{ ok: boolean; error?: string }> {
+  if (readOnlyReason()) return { ok: false, error: readOnlyReason() };
+  if (isSyncing()) return { ok: false, error: "已有同步任务正在后台进行，请稍候完成。" };
   state.syncing = true;
   state.sync = { status: "connecting", done: 0, total: 0, message: "正在连接 GitHub…", at: new Date().toISOString() };
   updateChrome();
-  if (state.page === "settings" || state.page === "overview") render();
+  syncOnboardingProgress(state.sync);
+  planetariumCtrl?.triggerPulse();
   try {
-    await Service.syncNow();
+    const report = await Service.syncNow();
+    presentSyncReport(report);
+    await refreshAfterSync();
+    const ok = report.run.coverage === "complete" || report.run.coverage === "partial";
+    return ok ? { ok: true } : { ok: false, error: report.message || state.snapshot?.lastSyncError || "同步未完成。" };
   } catch (error) {
-    if (state.sync?.status !== "error") {
-      state.sync = { status: "error", done: 0, total: 0, message: messageOf(error), at: new Date().toISOString() };
-      toast(messageOf(error), "error");
-      updateChrome();
+    const msg = messageOf(error);
+    if (!state.sync?.report) {
+      state.sync = { status: "failed", done: 0, total: 0, message: msg, at: new Date().toISOString() };
+      toast(msg, "error");
     }
+    if (state.snapshot) state.snapshot.syncRunning = false;
+    await refreshAfterSync();
+    return { ok: false, error: state.snapshot?.lastSyncError || msg };
   } finally {
     state.syncing = false;
+    if (state.sync && (state.sync.status === "connecting" || state.sync.status === "running")) {
+      state.sync = null;
+    }
+    if (state.snapshot) state.snapshot.syncRunning = false;
     updateChrome();
+    syncOnboardingProgress(null);
+    scheduleSyncClear();
+  }
+}
+
+async function triggerSync(): Promise<void> {
+  if (isSyncing() || readOnlyReason()) return;
+  state.syncing = true;
+  state.sync = { status: "connecting", done: 0, total: 0, message: "正在连接 GitHub…", at: new Date().toISOString() };
+  updateChrome();
+  planetariumCtrl?.triggerPulse();
+  if (state.page === "settings") render();
+  try {
+    presentSyncReport(await Service.syncNow());
+  } catch (error) {
+    const msg = messageOf(error);
+    if (!state.sync?.report) {
+      state.sync = { status: "failed", done: 0, total: 0, message: msg, at: new Date().toISOString() };
+      toast(msg, "error");
+    }
+    if (state.snapshot) state.snapshot.syncRunning = false;
+  } finally {
+    state.syncing = false;
+    if (state.sync && (state.sync.status === "connecting" || state.sync.status === "running")) {
+      state.sync = null;
+    }
+    if (state.snapshot) state.snapshot.syncRunning = false;
+    updateChrome();
+    if (state.page === "settings") render();
     scheduleSyncClear();
   }
 }
 
 function onSyncProgress(progress: SyncProgress): void {
-  state.sync = progress;
-  state.syncing = progress.status === "connecting" || progress.status === "running";
-  if (progress.status === "error") {
-    toast(progress.message || "同步失败", "error");
-  }
-  updateChrome();
-  if (progress.status === "done" || progress.status === "error") {
-    if (progress.status === "done") toast(progress.message || "同步完成", "success");
-    void refreshAfterSync();
+  if (progress.report) {
+    presentSyncReport(progress.report);
+    syncOnboardingProgress(null);
+  } else if (progress.status === "connecting" || progress.status === "running") {
+    state.sync = progress;
+    state.syncing = true;
+    updateChrome();
+    syncOnboardingProgress(progress);
   }
 }
 
-async function refreshAfterSync(): Promise<void> {
-  if (refreshLock) return;
-  refreshLock = true;
-  try {
-    state.snapshot = await Service.getSnapshot();
-    state.error = "";
-    if (state.detailID) {
-      try {
-        state.detail = await Service.getProject(state.detailID);
-      } catch {
-        state.detail = null;
-        location.hash = "#/projects";
-      }
+function presentSyncReport(report: SyncReport): void {
+  const run = report.run;
+  const key = `${run.startedAt}/${run.endedAt}`;
+  if (lastPresentedSync === key) return;
+  lastPresentedSync = key;
+  state.sync = { status: run.coverage, done: run.read, total: run.read, message: report.message, at: run.endedAt, report };
+  state.syncing = false;
+  const diagnostic = report.warnings?.[0];
+  const counts =
+    run.coverage === "partial" && (run.added || run.updated)
+      ? ` 新增 ${run.added ?? 0} 个，更新 ${run.updated ?? 0} 个。`
+      : "";
+  toast(
+    `${report.message}${counts}${diagnostic ? ` ${diagnostic}` : ""}`,
+    run.coverage === "complete" ? "success" : run.coverage === "failed" ? "error" : "default",
+  );
+  updateChrome();
+  void refreshAfterSync();
+  scheduleSyncClear();
+}
+
+function refreshAfterSync(): Promise<void> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      state.snapshot = await getSnapshotEx();
+      state.error = "";
+      if (state.detailID) await loadDetail(state.detailID);
+      else render();
+      refreshOnboardingAfterSync();
+    } catch (error) {
+      toast(messageOf(error), "error");
+    } finally {
+      refreshInFlight = null;
+      state.syncing = false;
+      updateChrome();
     }
-    render();
-  } catch (error) {
-    toast(messageOf(error), "error");
-  } finally {
-    refreshLock = false;
-    state.syncing = false;
-    updateChrome();
-  }
+  })();
+  return refreshInFlight;
 }
 
 function scheduleSyncClear(): void {
@@ -852,77 +1387,357 @@ function scheduleSyncClear(): void {
   }, 5000);
 }
 
-async function togglePin(id: number): Promise<void> {
-  const card = state.snapshot?.projects.find((project) => project.id === id);
-  if (!card) return;
+async function runLocalInspection(notify: boolean): Promise<void> {
+  if (state.localScanning) return;
+  state.localScanning = true;
+  updateChrome();
   try {
-    const detail = await Service.saveProjectMeta({
+    const statuses = await inspectLocalReposSafe();
+    const map = new Map(state.localMap);
+    map.clear();
+    for (const item of statuses) map.set(item.projectId, item);
+    state.localMap = map;
+    state.localCheckedAt = new Date().toISOString();
+    if (notify) {
+      const issues = statuses.filter((s) => !s.exists || !s.isGit || Boolean(s.error)).length;
+      const dirty = statuses.filter(
+        (s) => s.exists && s.isGit && !s.error && (s.dirty || s.ahead > 0 || s.behind > 0),
+      ).length;
+      const parts: string[] = [];
+      if (issues > 0) parts.push(`${issues} 个目录异常`);
+      if (dirty > 0) parts.push(`${dirty} 个有待处理改动`);
+      toast(
+        statuses.length === 0
+          ? "当前还没有绑定本地 Git 目录。"
+          : `已完成 ${statuses.length} 个本地仓库巡检${parts.length > 0 ? `，${parts.join("，")}` : "，工作树均干净"}。`,
+        issues > 0 ? "default" : "success",
+      );
+    }
+  } catch (error) {
+    if (notify) toast(messageOf(error), "error");
+  } finally {
+    state.localScanning = false;
+    render();
+  }
+}
+
+async function autoMatchLocalRepos(): Promise<void> {
+  if (readOnlyReason()) return;
+  const projects = state.snapshot?.projects ?? [];
+  if (projects.length > 0 && projects.every((p) => Boolean(p.localPath?.trim()))) {
+    toast("所有项目均已绑定本地目录，如需更换请进入项目详情调整。", "default");
+    return;
+  }
+  if (discoverRoot) {
+    openLocalDiscoverLoading(discoverRoot, localDiscoverCallbacks);
+  }
+  try {
+    const report = await discoverLocalReposSafe();
+    state.snapshot = await getSnapshotEx();
+    if (report.matched > 0) {
+      await runLocalInspection(false);
+    }
+    const uncertainCount = report.uncertain?.length ?? 0;
+    const unmatchedCount = report.unmatched?.length ?? 0;
+    if (uncertainCount === 0 && unmatchedCount === 0) {
+      closeLocalDiscoverModal();
+      toast(
+        report.matched > 0
+          ? `自动检索完成：扫描 ${report.scanned} 个目录，已全部绑定 ${report.matched} 个仓库。`
+          : "所有项目均已绑定本地目录。",
+        "success",
+      );
+    } else if (discoverRoot) {
+      showLocalDiscoverReport(discoverRoot, localDiscoverCallbacks, report);
+      if (report.matched > 0) {
+        toast(`已自动绑定 ${report.matched} 个确定仓库，其余 ${uncertainCount + unmatchedCount} 个可在弹窗中确认或手动选择。`, "success");
+      }
+    }
+    render();
+  } catch (error) {
+    closeLocalDiscoverModal();
+    toast(messageOf(error), "error");
+  }
+}
+
+async function pickLocalRepo(id: number): Promise<void> {
+  if (readOnlyReason() || id <= 0) return;
+  const prevPath = (
+    state.snapshot?.projects.find((p) => p.id === id)?.localPath ??
+    (state.detailID === id ? state.detail?.project.localPath : "") ??
+    ""
+  ).trim();
+  try {
+    const detail = await pickLocalRepoSafe(id);
+    replaceProject(detail.project);
+    if (state.detailID === id) {
+      const saved = newProjectDraft(detail.project);
+      projectDraft = projectDraft ? rebaseDraft(projectDraft, saved.base, true) : saved;
+      acceptProjectDetail(detail);
+    }
+    const nextPath = (detail.project.localPath ?? "").trim();
+    if (nextPath && nextPath !== prevPath) {
+      toast(`已绑定本地目录：${nextPath}`, "success");
+      await runLocalInspection(false);
+    }
+    render();
+    void quietlyRefreshSnapshot();
+  } catch (error) {
+    toast(messageOf(error), "error");
+  }
+}
+
+async function clearLocalRepo(id: number): Promise<void> {
+  if (readOnlyReason() || id <= 0) return;
+  try {
+    const detail = await clearLocalRepoSafe(id);
+    state.localMap.delete(id);
+    replaceProject(detail.project);
+    if (state.detailID === id) {
+      const saved = newProjectDraft(detail.project);
+      projectDraft = projectDraft ? rebaseDraft(projectDraft, saved.base, true) : saved;
+      acceptProjectDetail(detail);
+    }
+    toast("已解除本地目录绑定。", "success");
+    render();
+    void quietlyRefreshSnapshot();
+  } catch (error) {
+    toast(messageOf(error), "error");
+  }
+}
+
+async function openLocalTarget(id: number, target: LocalOpenTarget): Promise<void> {
+  try {
+    await openLocalTargetSafe(id, target);
+  } catch (error) {
+    toast(messageOf(error), "error");
+  }
+}
+
+async function copyAIContext(id: number): Promise<void> {
+  const detail = state.detail?.project.id === id ? state.detail : null;
+  if (!detail) return;
+  const text = buildAIContextMarkdown(detail, localStatusFor(id));
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("已复制项目 Markdown 上下文，可直接粘贴给 AI 助手。", "success");
+  } catch {
+    toast("无法访问系统剪贴板。", "error");
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Project Metadata Writes & Draft Conflict Resolution                 */
+/* ------------------------------------------------------------------ */
+
+function hasManualRevision(revision: string | undefined): boolean {
+  return typeof revision === "string" && /^[0-9a-f]{64}$/.test(revision);
+}
+
+function beginProjectWrite(id: number): boolean {
+  if (!exitGuardReady || exitApproved || writingProject !== null || readOnlyReason()) return false;
+  writingProject = id;
+  if (detailInFlight === id) {
+    detailRequest++;
+    detailInFlight = null;
+    deferredProjectRefresh = id;
+  }
+  updateProjectWriteControls();
+  return true;
+}
+
+function finishProjectWrite(id: number, refresh: boolean): void {
+  writingProject = null;
+  const refreshDetail = deferredProjectRefresh === id || refresh;
+  deferredProjectRefresh = null;
+  render();
+  if (refreshDetail && state.detailID === id) void loadDetail(id);
+  void quietlyRefreshSnapshot();
+}
+
+function updateProjectWriteControls(): void {
+  const form = document.querySelector<HTMLFormElement>("form#meta-form");
+  const unavailable = !exitGuardReady || exitApproved;
+  if (form) {
+    const disabled = unavailable || Boolean(readOnlyReason());
+    form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select").forEach((control) => {
+      control.disabled = disabled;
+    });
+    const save = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (save) {
+      save.disabled =
+        disabled ||
+        writingProject !== null ||
+        editorUnavailable ||
+        Boolean(projectDraft?.newer) ||
+        !hasManualRevision(projectDraft?.base.revision);
+      save.textContent = writingProject === projectDraft?.id ? "正在保存…" : "保存整理";
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('button[data-action="pin-project"], button[data-action="toggle-focus"]').forEach((button) => {
+    const currentDetail = Number(button.dataset.id) === state.detailID;
+    button.disabled =
+      unavailable ||
+      writingProject !== null ||
+      Boolean(readOnlyReason()) ||
+      (currentDetail && (editorUnavailable || Boolean(projectDraft?.newer)));
+  });
+}
+
+async function toggleQuickFlag(id: number, flag: "pinned" | "focus"): Promise<void> {
+  const card = state.detail?.project.id === id ? state.detail.project : state.snapshot?.projects.find((p) => p.id === id);
+  if (!card || (state.detailID === id && (editorUnavailable || projectDraft?.newer))) return;
+  if (!hasManualRevision(card.manualRevision)) {
+    toast("未读取到项目的保存版本，请重新读取后再试。", "error");
+    return;
+  }
+  if (!beginProjectWrite(id)) return;
+  let refresh = false;
+  try {
+    const payload = {
       id,
       stage: card.stage,
       tags: card.tags,
       notes: card.notes,
       nextStep: card.nextStep,
-      pinned: !card.pinned,
+      pinned: flag === "pinned" ? !card.pinned : card.pinned,
+      ifUnchanged: card.manualRevision,
+      ...(flag === "focus" ? { focus: !card.focus } : {}),
+    };
+    const detail = await saveProjectMetaEx(payload);
+    replaceProject(detail.project);
+    if (state.detailID === id) {
+      const saved = newProjectDraft(detail.project);
+      projectDraft = projectDraft ? rebaseDraft(projectDraft, saved.base, true) : saved;
+      acceptProjectDetail(detail);
+    }
+    if (flag === "pinned") {
+      toast(detail.project.pinned ? `已置顶 ${detail.project.name}` : `已取消置顶 ${detail.project.name}`, "success");
+    } else {
+      toast(detail.project.focus ? `已将 ${detail.project.name} 加入今日聚焦` : `已将 ${detail.project.name} 移出今日聚焦`, "success");
+    }
+  } catch (error) {
+    refresh = messageOf(error).includes("保存冲突");
+    toast(messageOf(error), "error");
+  } finally {
+    finishProjectWrite(id, refresh);
+  }
+}
+
+async function saveInlineCuration(id: number, form: HTMLFormElement): Promise<void> {
+  const card = state.snapshot?.projects.find((p) => p.id === id);
+  if (!card) return;
+  if (!hasManualRevision(card.manualRevision)) {
+    toast("未读取到项目版本，请刷新后重试。", "error");
+    return;
+  }
+  const data = new FormData(form);
+  const nextStep = String(data.get("nextStep") ?? "").trim();
+  const stage = (String(data.get("stage") ?? card.stage) as Stage) || card.stage;
+  if (!beginProjectWrite(id)) return;
+  let refresh = false;
+  try {
+    const detail = await saveProjectMetaEx({
+      id,
+      stage,
+      tags: card.tags,
+      notes: card.notes,
+      nextStep,
+      pinned: card.pinned,
+      ifUnchanged: card.manualRevision,
     });
     replaceProject(detail.project);
-    if (state.detail?.project.id === id) state.detail = detail;
-    toast(detail.project.pinned ? `已把 ${detail.project.name} 放到甲板顶部` : `已取消置顶 ${detail.project.name}`, "success");
-    render();
-    void quietlyRefreshSnapshot();
+    state.inlineEditId = null;
+    toast(`已更新 ${detail.project.name} 的下一步计划`, "success");
   } catch (error) {
+    refresh = messageOf(error).includes("保存冲突");
     toast(messageOf(error), "error");
+  } finally {
+    finishProjectWrite(id, refresh);
+  }
+}
+
+async function persistProjectDraft(): Promise<boolean> {
+  const draft = projectDraft;
+  if (!draft || draft.id !== state.detailID || draft.newer || editorUnavailable) return false;
+  if (!hasManualRevision(draft.base.revision)) {
+    toast("未读取到项目的保存版本，请重新读取后再试。", "error");
+    return false;
+  }
+  if (!beginProjectWrite(draft.id)) return false;
+  const submitted = { ...draft.values };
+  let refresh = false;
+  try {
+    const detail = await saveProjectMetaEx(projectMetaInput(draft.id, submitted, draft.base.revision, draft.base.values));
+    replaceProject(detail.project);
+    if (state.detailID === draft.id && projectDraft) {
+      projectDraft = acceptOwnSave(projectDraft, detail.project, submitted);
+      acceptProjectDetail(detail);
+    }
+    toast("已保存项目整理", "success");
+    return true;
+  } catch (error) {
+    refresh = messageOf(error).includes("保存冲突");
+    toast(messageOf(error), "error");
+    return false;
+  } finally {
+    finishProjectWrite(draft.id, refresh);
   }
 }
 
 async function saveMeta(form: HTMLFormElement): Promise<void> {
-  const id = Number(form.dataset.id ?? "0");
-  if (!id) return;
-  const data = new FormData(form);
-  const tags = String(data.get("tags") ?? "")
-    .split(/[,，、;；\n]/)
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-  const stage = String(data.get("stage") ?? "building") as Stage;
-  const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
-  if (button) {
-    button.disabled = true;
-    button.textContent = "保存中…";
-  }
-  try {
-    const detail = await Service.saveProjectMeta({
-      id,
-      stage,
-      tags,
-      notes: String(data.get("notes") ?? ""),
-      nextStep: String(data.get("nextStep") ?? ""),
-      pinned: data.get("pinned") === "on",
-    });
-    state.detail = detail;
-    replaceProject(detail.project);
-    toast("已保存这次整理", "success");
-    render();
-    void quietlyRefreshSnapshot();
-  } catch (error) {
-    toast(messageOf(error), "error");
-    if (button) {
-      button.disabled = false;
-      button.textContent = "保存整理";
-    }
-  }
+  if (Number(form.dataset.id) === projectDraft?.id) await persistProjectDraft();
 }
 
-function replaceProject(card: ProjectCard): void {
+function resolveProjectConflict(keepEdits: boolean): void {
+  if (!projectDraft?.newer || writingProject !== null) return;
+  projectDraft = rebaseDraft(projectDraft, projectDraft.newer, keepEdits);
+  render();
+  document.querySelector<HTMLElement>(keepEdits ? "#meta-form button[type=submit]" : "#meta-form [name=stage]")?.focus();
+}
+
+function replaceProject(card: ProjectCardEx): void {
   if (!state.snapshot) return;
-  const index = state.snapshot.projects.findIndex((project) => project.id === card.id);
+  const index = state.snapshot.projects.findIndex((p) => p.id === card.id);
   if (index >= 0) state.snapshot.projects[index] = card;
 }
 
 async function quietlyRefreshSnapshot(): Promise<void> {
   try {
-    state.snapshot = await Service.getSnapshot();
+    state.snapshot = await getSnapshotEx();
     updateChrome();
   } catch {
-    // The saved card is already on screen; a failed refresh is not worth a toast.
+    // Non-critical background refresh.
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Settings & Workspace Transfer                                       */
+/* ------------------------------------------------------------------ */
+
+function focusLegacyConfirm(): void {
+  requestAnimationFrame(() => {
+    const input = document.querySelector<HTMLInputElement>('#settings-form input[name="confirmLegacyOwner"]');
+    if (!input) return;
+    const box = input.closest<HTMLElement>("#legacy-confirm-box") ?? input.closest<HTMLElement>(".check-field") ?? input;
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus({ preventScroll: true });
+    box.classList.remove("is-highlighted");
+    void box.offsetWidth;
+    box.classList.add("is-highlighted");
+    window.setTimeout(() => box.classList.remove("is-highlighted"), 1800);
+  });
+}
+
+async function gotoLegacyConfirm(): Promise<void> {
+  if (state.page === "settings" && !state.detailID) {
+    focusLegacyConfirm();
+    return;
+  }
+  pendingFocusLegacyConfirm = true;
+  await navigateTo("#/settings");
+  if (location.hash !== "#/settings") {
+    pendingFocusLegacyConfirm = false;
   }
 }
 
@@ -933,9 +1748,18 @@ async function testConnection(): Promise<void> {
   const data = new FormData(form);
   const username = String(data.get("username") ?? "").trim();
   const token = String(data.get("token") ?? "").trim();
-  result.innerHTML = `<div class="connection-result is-loading"><span class="spinner"></span> 正在和 GitHub 握手…</div>`;
+  const allowExternalEl = form.querySelector<HTMLInputElement>('input[name="allowExternalToken"]');
+  const confirmLegacyEl = form.querySelector<HTMLInputElement>('input[name="confirmLegacyOwner"]');
+  const options: TestConnectionOptions = {
+    ...(allowExternalEl ? { allowExternalToken: allowExternalEl.checked } : {}),
+    ...(confirmLegacyEl ? { confirmLegacyOwner: confirmLegacyEl.checked } : {}),
+  };
+  const hasOptions = Object.keys(options).length > 0;
+  result.innerHTML = `<div class="connection-result is-loading"><span class="spinner"></span> 正在向 GitHub 验证凭据…</div>`;
   try {
-    const info = await Service.testConnection(username, token);
+    const info = await (hasOptions
+      ? Service.testConnectionWithOptions(username, token, options)
+      : Service.testConnection(username, token));
     result.innerHTML = connectionResultHTML(info);
   } catch (error) {
     result.innerHTML = `<div class="connection-result is-error">${icon("alert", 16)}<p>${escapeHTML(messageOf(error))}</p></div>`;
@@ -945,13 +1769,125 @@ async function testConnection(): Promise<void> {
 function connectionResultHTML(info: ConnectionInfo): string {
   const ok = info.login !== "" && info.message === "连接成功";
   if (!ok) {
-    return `<div class="connection-result is-error">${icon("alert", 17)}<div><b>连接没有通过</b><p>${escapeHTML(info.message)}</p></div></div>`;
+    return `<div class="connection-result is-error">${icon("alert", 16)}<div><b>连接验证未通过</b><p>${escapeHTML(info.message)}</p></div></div>`;
   }
+  const privatePart =
+    info.privateRepos > 0
+      ? ` · ${info.privateRepos}${info.privateReposKnown === false ? "+" : ""} 个私有仓库`
+      : info.hasPrivateAccess && !info.privateReposKnown
+        ? " · 已获私有仓库权限"
+        : info.privateReposKnown
+          ? " · 0 个私有仓库"
+          : "";
+  const sourcePart = info.hasToken && info.tokenSource ? ` · ${escapeHTML(info.tokenSource)}` : "";
   return `<div class="connection-result is-ok">
-    ${avatarHTML({ login: info.login, name: info.name, bio: info.bio, avatarURL: info.avatarURL, publicRepos: info.publicRepos, privateRepos: info.privateRepos }, 36)}
-    <div><b>${escapeHTML(info.login)}</b><p>${escapeHTML(info.message)} · ${info.publicRepos} 个公开仓库${info.privateRepos ? ` · ${info.privateRepos} 个私有仓库` : ""}</p></div>
+    ${avatarHTML({ login: info.login, name: info.name, bio: info.bio, avatarURL: info.avatarURL, publicRepos: info.publicRepos, privateRepos: info.privateRepos }, 34)}
+    <div><b>${escapeHTML(info.login)}</b><p>${escapeHTML(info.message)} · ${info.publicRepos} 个公开仓库${privatePart}${sourcePart}</p>${info.tokenWarning ? `<p>${escapeHTML(info.tokenWarning)}</p>` : ""}</div>
     <span class="connection-check">${icon("check", 14)}</span>
   </div>`;
+}
+
+function updateCloseToTrayControl(): void {
+  const control = document.querySelector<HTMLInputElement>("#close-to-tray");
+  if (!control) return;
+  control.checked = closeToTray.pending ?? closeToTray.saved ?? Boolean(state.snapshot?.settings.closeToTray);
+  control.disabled = Boolean(readOnlyReason());
+  if (closeToTray.pending === null) control.removeAttribute("aria-disabled");
+  else control.setAttribute("aria-disabled", "true");
+}
+
+function updateCloseActionUI(activeAction: CloseAction): void {
+  document.querySelectorAll<HTMLButtonElement>('button[data-action="set-close-action"]').forEach((btn) => {
+    const active = btn.dataset.closeAction === activeAction;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+    btn.disabled = closeToTray.pending !== null || Boolean(readOnlyReason());
+  });
+}
+
+async function saveCloseToTray(enabled: boolean): Promise<void> {
+  if (closeToTray.pending !== null || readOnlyReason()) {
+    updateCloseToTrayControl();
+    return;
+  }
+  closeToTray.pending = enabled;
+  updateCloseToTrayControl();
+  updateCloseActionUI(enabled ? "tray" : "exit");
+  try {
+    await Service.setCloseToTray(enabled);
+    closeToTray.saved = enabled;
+    if (state.snapshot) {
+      state.snapshot.settings.closeToTray = enabled;
+      (state.snapshot.settings as { closeAction?: CloseAction }).closeAction = enabled ? "tray" : "exit";
+    }
+    toast(enabled ? "关闭窗口时将收进系统托盘" : "关闭窗口时将退出 VibeDeck", "success");
+  } catch (error) {
+    toast(messageOf(error), "error");
+    void quietlyRefreshSnapshot();
+  } finally {
+    closeToTray.pending = null;
+    updateCloseToTrayControl();
+    const settled =
+      ((state.snapshot?.settings as { closeAction?: CloseAction } | undefined)?.closeAction) ??
+      (closeToTray.saved ? "tray" : "exit");
+    updateCloseActionUI(settled);
+  }
+}
+
+async function saveCloseAction(action: CloseAction): Promise<void> {
+  if (closeToTray.pending !== null || readOnlyReason()) return;
+  closeToTray.pending = action === "tray";
+  updateCloseToTrayControl();
+  updateCloseActionUI(action);
+  try {
+    const view = await setCloseActionSafe(action);
+    const savedAction = (view.closeAction as CloseAction | undefined) || action;
+    closeToTray.saved = savedAction === "tray";
+    if (state.snapshot) state.snapshot.settings = view;
+    const msg =
+      savedAction === "tray"
+        ? "关闭窗口时将自动收进系统托盘"
+        : savedAction === "ask"
+          ? "关闭窗口时将弹出选项由你决定"
+          : "关闭窗口时将直接退出 VibeDeck";
+    toast(msg, "success");
+  } catch (error) {
+    toast(messageOf(error), "error");
+    void quietlyRefreshSnapshot();
+  } finally {
+    closeToTray.pending = null;
+    updateCloseToTrayControl();
+    const settled =
+      ((state.snapshot?.settings as { closeAction?: CloseAction } | undefined)?.closeAction) ??
+      (closeToTray.saved ? "tray" : "exit");
+    updateCloseActionUI(settled);
+  }
+}
+
+async function saveLocalToolsPreference(): Promise<void> {
+  if (readOnlyReason()) return;
+  const editorEl = document.querySelector<HTMLSelectElement>("#preferred-editor");
+  const terminalEl = document.querySelector<HTMLSelectElement>("#preferred-terminal");
+  if (!editorEl || !terminalEl) return;
+  editorEl.disabled = true;
+  terminalEl.disabled = true;
+  try {
+    const view = await setLocalToolsSafe(editorEl.value, terminalEl.value);
+    if (state.snapshot) state.snapshot.settings = view;
+    editorEl.value = view.preferredEditor || "auto";
+    terminalEl.value = view.preferredTerminal || "auto";
+    toast("本地打开工具偏好已保存（仅保存在本机）", "success");
+  } catch (error) {
+    toast(messageOf(error), "error");
+    if (state.snapshot) {
+      editorEl.value = state.snapshot.settings.preferredEditor || "auto";
+      terminalEl.value = state.snapshot.settings.preferredTerminal || "auto";
+    }
+  } finally {
+    const ro = Boolean(readOnlyReason());
+    editorEl.disabled = ro;
+    terminalEl.disabled = ro;
+  }
 }
 
 async function saveSettings(form: HTMLFormElement): Promise<void> {
@@ -963,10 +1899,9 @@ async function saveSettings(form: HTMLFormElement): Promise<void> {
     token: String(data.get("token") ?? "").trim(),
     clearToken: false,
   };
-  if (!input.username) {
-    toast("请填写 GitHub 用户名", "error");
-    return;
-  }
+  const externalConsent = form.querySelector<HTMLInputElement>("input[name=allowExternalToken]");
+  if (externalConsent) input.allowExternalToken = externalConsent.checked;
+  if (data.get("confirmLegacyOwner") === "on") input.confirmLegacyOwner = true;
   const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
   if (button) {
     button.disabled = true;
@@ -974,11 +1909,12 @@ async function saveSettings(form: HTMLFormElement): Promise<void> {
   }
   try {
     await Service.saveSettings(input);
-    state.snapshot = await Service.getSnapshot();
+    state.snapshot = await getSnapshotEx();
     toast("设置已保存", "success");
     render();
   } catch (error) {
     toast(messageOf(error), "error");
+    void quietlyRefreshSnapshot();
     if (button) {
       button.disabled = false;
       button.textContent = "保存设置";
@@ -987,7 +1923,7 @@ async function saveSettings(form: HTMLFormElement): Promise<void> {
 }
 
 async function clearToken(): Promise<void> {
-  if (!window.confirm("清除保存在系统凭据里的 GitHub Token？环境变量或 gh CLI 提供的 Token 不受影响。")) return;
+  if (!window.confirm("在此工作区停用 GitHub Token？之后将仅同步已绑定账号的公开仓库。")) return;
   const snapshot = state.snapshot;
   if (!snapshot) return;
   try {
@@ -998,732 +1934,74 @@ async function clearToken(): Promise<void> {
       token: "",
       clearToken: true,
     });
-    state.snapshot = await Service.getSnapshot();
+    state.snapshot = await getSnapshotEx();
     render();
-    toast("已清除保存的 Token", "success");
+    toast("此工作区已停用 Token", "success");
   } catch (error) {
     toast(messageOf(error), "error");
+  }
+}
+
+async function resolveHistoricalExample(id: number, keep: boolean, action: HTMLElement): Promise<void> {
+  if (readOnlyReason() || !(action instanceof HTMLButtonElement)) return;
+  if (!keep && !window.confirm("确认这是历史示例？完整同步后，它会移入示例归档，原有备注和资料仍可导出。")) return;
+  action.disabled = true;
+  try {
+    await Service.resolveHistoricalExample(id, keep);
+    state.snapshot = await getSnapshotEx();
+    render();
+    toast(keep ? "已保留为项目" : "已确认为历史示例", "success");
+  } catch (error) {
+    toast(messageOf(error), "error");
+  } finally {
+    action.disabled = Boolean(readOnlyReason());
   }
 }
 
 async function exportData(): Promise<void> {
   try {
     const path = await Service.exportData();
-    if (path) toast(`已导出到 ${path}`, "success");
+    if (path) toast(`已导出工作区到 ${path}`, "success");
   } catch (error) {
     toast(messageOf(error), "error");
+  }
+}
+
+async function importWorkspace(): Promise<void> {
+  if (!state.snapshot?.canImport || isSyncing() || readOnlyReason() || importingWorkspace) return;
+  importingWorkspace = true;
+  try {
+    const preview = await Service.previewImport();
+    if (!preview.id) return;
+    const replace = window.confirm(
+      `从「${preview.fileName}」导入 ${preview.projectCount} 个项目？\n\n这会替换当前工作区（不会合并）。VibeDeck 会先备份当前数据，且不会覆盖系统凭据。`,
+    );
+    await Service.confirmImport(preview.id, replace);
+    if (replace) {
+      await reloadEverything();
+      toast("工作区已替换，原数据已自动备份。", "success");
+    }
+  } catch (error) {
+    toast(messageOf(error), "error");
+  } finally {
+    importingWorkspace = false;
   }
 }
 
 async function copyPath(): Promise<void> {
   const path = state.snapshot?.dataPath;
   if (!path) return;
+  await copyTextToClipboard(path, "数据目录路径已复制");
+}
+
+async function copyTextToClipboard(text: string, successMessage: string): Promise<void> {
+  if (!text) return;
   try {
-    await navigator.clipboard.writeText(path);
-    toast("数据路径已复制", "success");
+    await navigator.clipboard.writeText(text);
+    toast(successMessage, "success");
   } catch {
-    toast(path);
+    toast(text);
   }
-}
-
-/* ------------------------------------------------------------------ */
-/* Page: overview                                                      */
-/* ------------------------------------------------------------------ */
-
-function overviewPage(): string {
-  const snapshot = state.snapshot;
-  if (!snapshot) return loadingPage();
-  const projects = snapshot.projects;
-  if (projects.length === 0) return emptyWorkspacePage();
-  const stats = snapshot.stats;
-  const pinned = projects.filter((project) => project.pinned);
-  const focus = pinned.find((project) => project.nextStep.trim()) ?? projects.find((project) => project.nextStep.trim()) ?? pinned[0] ?? projects[0]!;
-  const attention = projects
-    .filter((project) => project.openIssues > 0 || daysSince(project.pushedAt) > 60 || project.health < 60)
-    .sort((a, b) => a.health - b.health)
-    .slice(0, 4);
-  const averageHealth = Math.round(projects.reduce((sum, project) => sum + project.health, 0) / projects.length);
-  const commits = projects
-    .flatMap((project) => (project.latestCommit ? [{ project, commit: project.latestCommit }] : []))
-    .sort((a, b) => new Date(b.commit.date).getTime() - new Date(a.commit.date).getTime())
-    .slice(0, 6);
-  const weekNow = projects.reduce((sum, project) => sum + (project.activity.at(-1) ?? 0), 0);
-  const weekBefore = projects.reduce((sum, project) => sum + (project.activity.at(-2) ?? 0), 0);
-
-  return `<div class="page overview-page">
-    ${noticeHTML(snapshot)}
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="live-dot"></span>${escapeHTML(longDate())} · 项目甲板</p>
-        <h1>让每个项目<br>都有<span class="mark">下一手</span>。</h1>
-        <p class="hero-sub">${escapeHTML(snapshot.user.name || snapshot.user.login)} 的 ${stats.total} 个项目在甲板上，${stats.active30} 个最近还在发热。先从最小的一步开始。</p>
-        <div class="hero-actions">
-          <button class="btn btn-primary" type="button" data-action="go-projects">${icon("projects", 16)} 浏览项目</button>
-          <button class="btn btn-ghost" type="button" data-action="sync" ${isSyncing() ? "disabled" : ""}>${icon("sync", 15)} ${isSyncing() ? "同步中…" : "同步 GitHub"}</button>
-        </div>
-      </div>
-      <aside class="focus-card">
-        <div class="focus-top">
-          <span class="kicker">NEXT MOVE</span>
-          ${healthRing(focus.health, 62)}
-        </div>
-        <p class="focus-label">今天可以推进</p>
-        <h2>${escapeHTML(focus.name)}</h2>
-        <p class="focus-next">${escapeHTML(focus.nextStep.trim() || "还没有写下下一步。打开项目，给它留一句话。")}</p>
-        <div class="focus-foot">
-          ${stageBadge(focus.stage)}
-          <button class="focus-link" type="button" data-action="open-project" data-id="${focus.id}">打开项目 ${icon("arrow", 14)}</button>
-        </div>
-        <span class="focus-orb"></span>
-      </aside>
-    </section>
-
-    <section class="stat-grid">
-      ${statCard("projects", "项目", stats.total, `${stats.public} 公开 · ${stats.private} 私有`, "projects")}
-      ${statCard("activity", "近 30 天活跃", stats.active30, `本周 ${weekNow} 次提交${deltaLabel(weekNow, weekBefore)}`, "spark")}
-      ${statCard("stars", "标星总数", stats.stars, `${stats.totalForks} 次 fork · ${stats.openIssues} 个 open issue`, "star")}
-      ${statCard("attention", "需要关注", stats.needsAttention, `平均健康度 ${averageHealth} / 100`, "alert", stats.needsAttention > 0 ? "warm" : "")}
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div><p class="kicker">PINNED · ${pinned.length}</p><h2>钉在甲板上的项目</h2></div>
-        <button class="text-link" type="button" data-action="go-projects">全部项目 ${icon("arrow", 14)}</button>
-      </div>
-      ${pinned.length > 0 ? `<div class="pin-grid">${pinned.slice(0, 3).map(pinCard).join("")}</div>` : emptyState("还没有置顶项目", "在项目列表里按下图钉，把最重要的放到这里。", `<button class="btn btn-ghost" data-action="go-projects" type="button">去挑一个</button>`)}
-    </section>
-
-    <div class="split-grid">
-      <section class="panel attention-panel">
-        <div class="panel-head">
-          <div><p class="kicker">LOOK BACK</p><h2>需要你回头</h2></div>
-          <span class="count-chip">${attention.length}</span>
-        </div>
-        ${attention.length > 0 ? `<div class="attention-list">${attention.map(attentionRow).join("")}</div>` : `<div class="all-clear">${icon("check", 18)}<p>暂时没有掉队的项目。</p></div>`}
-        <div class="panel-foot"><button class="text-link" type="button" data-action="go-insights">看完整洞察 ${icon("arrow", 14)}</button></div>
-      </section>
-
-      <section class="panel language-panel">
-        <div class="panel-head">
-          <div><p class="kicker">STACK</p><h2>语言构成</h2></div>
-          <span class="muted-label">${stats.languages.length} 种</span>
-        </div>
-        ${stats.languages.length > 0 ? donut(stats.languages, stats.total) : emptyState("还没有语言数据", "同步一次 GitHub 就能看到。")}
-      </section>
-    </div>
-
-    <div class="split-grid split-grid-wide">
-      <section class="panel commits-panel">
-        <div class="panel-head">
-          <div><p class="kicker">LATEST COMMITS</p><h2>最近提交</h2></div>
-          <span class="muted-label">跨 ${new Set(commits.map((item) => item.project.id)).size} 个项目</span>
-        </div>
-        ${commits.length > 0 ? `<div class="commit-list">${commits.map(commitRow).join("")}</div>` : emptyState("还没有提交记录", "同步 GitHub 后，这里会出现最近的动作。")}
-      </section>
-
-      <section class="panel stage-panel">
-        <div class="panel-head">
-          <div><p class="kicker">PIPELINE</p><h2>项目阶段</h2></div>
-          <span class="muted-label">${stats.total} 个</span>
-        </div>
-        <div class="stage-bar">${stats.stages.map((item) => item.count > 0 ? `<i class="stage-seg stage-${stageMeta[item.stage].tone}" style="width:${(item.count / stats.total) * 100}%" title="${stageMeta[item.stage].label} ${item.count}"></i>` : "").join("")}</div>
-        <div class="stage-legend">${stats.stages.map((item) => `<div class="stage-legend-row"><span class="stage-dot stage-${stageMeta[item.stage].tone}"></span><span>${stageMeta[item.stage].label}</span><b>${item.count}</b></div>`).join("")}</div>
-        <div class="panel-foot"><button class="text-link" type="button" data-action="go-insights">阶段与健康 ${icon("arrow", 14)}</button></div>
-      </section>
-    </div>
-  </div>`;
-}
-
-function noticeHTML(snapshot: Snapshot): string {
-  if (snapshot.lastSyncError) {
-    return `<div class="notice notice-warn">${icon("alert", 16)}<p>${escapeHTML(snapshot.lastSyncError)}</p><a href="#/settings">查看设置</a></div>`;
-  }
-  if (snapshot.lastSyncStatus === "seed") {
-    return `<div class="notice">${icon("spark", 16)}<p>当前展示的是内置示例数据。同步一次 GitHub，就会换成你仓库的实时状态。</p><button type="button" data-action="sync">现在同步</button></div>`;
-  }
-  return "";
-}
-
-function deltaLabel(now: number, before: number): string {
-  if (before === 0 && now === 0) return "";
-  if (before === 0) return " · 新的一周开张";
-  const diff = now - before;
-  if (diff === 0) return " · 与上周持平";
-  return ` · 较上周 ${diff > 0 ? "+" : ""}${diff}`;
-}
-
-function statCard(key: string, label: string, value: number, hint: string, iconName: IconName, extra = ""): string {
-  return `<article class="stat-card stat-${key} ${extra}">
-    <div class="stat-top"><span class="stat-icon">${icon(iconName, 17)}</span><span class="stat-label">${label}</span></div>
-    <strong class="stat-value">${formatNumber(value)}</strong>
-    <p class="stat-hint">${hint}</p>
-  </article>`;
-}
-
-function pinCard(project: ProjectCard): string {
-  return `<article class="pin-card" data-action="open-project" data-id="${project.id}" tabindex="0" role="button" aria-label="打开 ${escapeHTML(project.name)}">
-    <div class="pin-top">
-      ${stageBadge(project.stage)}
-      ${iconButton("pin", project.pinned ? "取消置顶" : "置顶", "pin-project", `data-id="${project.id}"`, "pin-toggle is-pinned")}
-    </div>
-    <h3>${escapeHTML(project.name)}</h3>
-    <p class="pin-desc">${escapeHTML(project.description || "还没有简介，打开项目补一句。")}</p>
-    <div class="next-line"><span>下一步</span><p>${escapeHTML(project.nextStep || "留一句话给下一次打开的自己。")}</p></div>
-    <div class="pin-foot">
-      ${healthRing(project.health, 46)}
-      <div class="pin-meta"><span>${escapeHTML(project.language || "未标注语言")}</span><small>${relativeTime(project.pushedAt)}更新</small></div>
-      ${sparkline(project.activity, { width: 64, height: 24 })}
-    </div>
-  </article>`;
-}
-
-function attentionRow(project: ProjectCard): string {
-  return `<button class="attention-row" type="button" data-action="open-project" data-id="${project.id}">
-    <span class="attention-mark" style="--tone:${languageColor(project.language || project.name)}">${monogram(project.name)}</span>
-    <span class="attention-copy"><b>${escapeHTML(project.name)}</b><small>${escapeHTML(attentionReason(project))}</small></span>
-    <span class="attention-health health-${healthTone(project.health)}">${project.health}</span>
-    ${icon("arrow", 15)}
-  </button>`;
-}
-
-function commitRow(item: { project: ProjectCard; commit: NonNullable<ProjectCard["latestCommit"]> }): string {
-  return `<button class="commit-row" type="button" data-action="open-project" data-id="${item.project.id}">
-    <span class="commit-mark" style="--tone:${languageColor(item.project.language || item.project.name)}"></span>
-    <span class="commit-copy"><b>${escapeHTML(truncate(item.commit.message, 74))}</b><small>${escapeHTML(item.project.name)} · ${escapeHTML(item.commit.author)} · ${relativeTime(item.commit.date)}</small></span>
-    <code>${escapeHTML(item.commit.sha.slice(0, 7))}</code>
-  </button>`;
-}
-
-/* ------------------------------------------------------------------ */
-/* Page: projects                                                      */
-/* ------------------------------------------------------------------ */
-
-function projectsPage(): string {
-  const snapshot = state.snapshot;
-  if (!snapshot) return loadingPage();
-  return `<div class="page projects-page">
-    <header class="page-head">
-      <div>
-        <p class="eyebrow">PROJECTS · ${snapshot.projects.length}</p>
-        <h1>项目档案</h1>
-        <p class="page-sub">每个仓库的简介、健康度、节奏和下一手，都在同一张卡片上。</p>
-      </div>
-      <div class="page-head-actions">
-        <button class="btn btn-ghost" type="button" data-action="sync" ${isSyncing() ? "disabled" : ""}>${icon("sync", 15)} ${isSyncing() ? "同步中…" : "同步"}</button>
-        <button class="btn btn-primary" type="button" data-action="open-palette">${icon("search", 15)} 搜索 <kbd>Ctrl K</kbd></button>
-      </div>
-    </header>
-    ${noticeHTML(snapshot)}
-    <section class="filter-bar">
-      <div class="search-box">
-        ${icon("search", 17)}
-        <input id="project-search" type="search" placeholder="搜索项目、描述、标签或语言…" value="${escapeHTML(state.query)}" autocomplete="off" spellcheck="false"/>
-        ${state.query ? `<button class="search-clear" type="button" data-action="clear-search" aria-label="清空搜索">${icon("close", 14)}</button>` : `<kbd>/</kbd>`}
-      </div>
-      <div class="filter-row">
-        <div class="chip-row" role="group" aria-label="可见性筛选">
-          ${visibilityChip("all", "全部")}
-          ${visibilityChip("pinned", "置顶")}
-          ${visibilityChip("public", "公开")}
-          ${visibilityChip("private", "私有")}
-          ${visibilityChip("fork", "Fork")}
-        </div>
-        <div class="select-row">
-          <label class="select-wrap"><span>阶段</span><select id="stage-filter">${stageFilterOptions()}</select>${icon("down", 14)}</label>
-          <label class="select-wrap"><span>排序</span><select id="sort-select">${sortOptions()}</select>${icon("down", 14)}</label>
-        </div>
-      </div>
-      ${snapshot.stats.tags.length > 0 ? `<div class="tag-filter-row">${snapshot.stats.tags.map((tag) => `<button class="tag-chip ${state.tag === tag.name ? "active" : ""}" type="button" data-action="filter-tag" data-tag="${escapeHTML(tag.name)}">#${escapeHTML(tag.name)} <b>${tag.count}</b></button>`).join("")}</div>` : ""}
-    </section>
-    <div class="results-head"><span id="project-count">${projectsCountText()}</span><span class="results-hint">按 ${sortLabel()} 排列 · 置顶优先</span></div>
-    <div id="project-results">${projectResultsHTML()}</div>
-  </div>`;
-}
-
-function renderProjectsPage(): void {
-  if (state.page !== "projects" || state.detailID) return;
-  const results = document.querySelector<HTMLElement>("#project-results");
-  const count = document.querySelector<HTMLElement>("#project-count");
-  if (results) results.innerHTML = projectResultsHTML();
-  if (count) count.textContent = projectsCountText();
-  document.querySelectorAll<HTMLElement>(".chip").forEach((chip) => {
-    chip.classList.toggle("active", chip.dataset.visibility === state.visibility);
-  });
-  document.querySelectorAll<HTMLElement>(".tag-chip").forEach((chip) => {
-    chip.classList.toggle("active", chip.dataset.tag === state.tag);
-  });
-}
-
-function updateProjectResults(): void {
-  const results = document.querySelector<HTMLElement>("#project-results");
-  const count = document.querySelector<HTMLElement>("#project-count");
-  if (results) results.innerHTML = projectResultsHTML();
-  if (count) count.textContent = projectsCountText();
-  const slot = document.querySelector<HTMLElement>(".search-box");
-  if (slot) {
-    const existing = slot.querySelector(".search-clear");
-    if (state.query && !existing) {
-      const button = document.createElement("button");
-      button.className = "search-clear";
-      button.type = "button";
-      button.dataset.action = "clear-search";
-      button.setAttribute("aria-label", "清空搜索");
-      button.innerHTML = icon("close", 14);
-      slot.querySelector("kbd")?.remove();
-      slot.appendChild(button);
-    } else if (!state.query) {
-      existing?.remove();
-      if (!slot.querySelector("kbd")) {
-        const kbd = document.createElement("kbd");
-        kbd.textContent = "/";
-        slot.appendChild(kbd);
-      }
-    }
-  }
-}
-
-function visibilityChip(value: Visibility, label: string): string {
-  return `<button class="chip ${state.visibility === value ? "active" : ""}" type="button" data-action="set-visibility" data-visibility="${value}">${label}</button>`;
-}
-
-function stageFilterOptions(): string {
-  return `<option value="all" ${state.stage === "all" ? "selected" : ""}>全部阶段</option>` +
-    (Object.entries(stageMeta) as Array<[Stage, (typeof stageMeta)[Stage]]>)
-      .map(([stage, meta]) => `<option value="${stage}" ${state.stage === stage ? "selected" : ""}>${meta.label}</option>`)
-      .join("");
-}
-
-function sortOptions(): string {
-  const options: Array<[SortKey, string]> = [
-    ["pushed", "最近推送"],
-    ["health", "健康度"],
-    ["stars", "Star 数"],
-    ["name", "名称"],
-  ];
-  return options.map(([value, label]) => `<option value="${value}" ${state.sort === value ? "selected" : ""}>${label}</option>`).join("");
-}
-
-function sortLabel(): string {
-  return { pushed: "最近推送", health: "健康度", stars: "Star 数", name: "名称" }[state.sort];
-}
-
-function filteredProjects(): ProjectCard[] {
-  if (!state.snapshot) return [];
-  const query = state.query.trim().toLowerCase();
-  let list = state.snapshot.projects.filter((project) => {
-    if (state.visibility === "public" && project.private) return false;
-    if (state.visibility === "private" && !project.private) return false;
-    if (state.visibility === "fork" && !project.fork) return false;
-    if (state.visibility === "pinned" && !project.pinned) return false;
-    if (state.stage !== "all" && project.stage !== state.stage) return false;
-    if (state.tag && !project.tags.some((tag) => tag === state.tag)) return false;
-    if (!query) return true;
-    const haystack = [
-      project.name,
-      project.fullName,
-      project.description,
-      project.language,
-      project.notes,
-      project.nextStep,
-      ...project.tags,
-      ...project.topics,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(query);
-  });
-  list = [...list].sort((a, b) => {
-    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-    switch (state.sort) {
-      case "health":
-        return b.health - a.health || a.name.localeCompare(b.name, "zh-CN");
-      case "stars":
-        return b.stars - a.stars || a.name.localeCompare(b.name, "zh-CN");
-      case "name":
-        return a.name.localeCompare(b.name, "zh-CN");
-      default:
-        return new Date(b.pushedAt).getTime() - new Date(a.pushedAt).getTime();
-    }
-  });
-  return list;
-}
-
-function projectsCountText(): string {
-  const total = state.snapshot?.projects.length ?? 0;
-  const shown = filteredProjects().length;
-  return shown === total ? `${total} 个项目` : `${shown} / ${total} 个项目`;
-}
-
-function projectResultsHTML(): string {
-  const list = filteredProjects();
-  if (list.length === 0) {
-    return emptyState("没有匹配的项目", "换个关键词，或者清掉筛选条件看看。", `<button class="btn btn-ghost" type="button" data-action="clear-filters">清空筛选</button>`);
-  }
-  return `<div class="project-list">${list.map(projectRow).join("")}</div>`;
-}
-
-function projectRow(project: ProjectCard): string {
-  const tags = project.tags.slice(0, 4);
-  return `<article class="project-row ${project.archived ? "is-archived" : ""}" data-action="open-project" data-id="${project.id}" tabindex="0" role="button" aria-label="打开 ${escapeHTML(project.name)}">
-    <span class="project-mark" style="--tone:${languageColor(project.language || project.name)}">${monogram(project.name)}</span>
-    <div class="project-copy">
-      <div class="project-heading">
-        <h3>${escapeHTML(project.name)}</h3>
-        ${project.private ? '<span class="badge badge-private">私有</span>' : ""}
-        ${project.fork ? '<span class="badge">Fork</span>' : ""}
-        ${project.archived ? '<span class="badge">归档</span>' : ""}
-        ${project.pinned ? `<span class="pinned-mark" title="已置顶">${icon("pin", 13)}</span>` : ""}
-      </div>
-      <p class="project-desc">${escapeHTML(project.description || "还没有简介，打开项目补一句。")}</p>
-      <div class="project-meta">
-        ${stageBadge(project.stage)}
-        <span class="meta-dot"></span>
-        <span>${escapeHTML(project.language || "未标注语言")}</span>
-        <span class="meta-dot"></span>
-        <span>${relativeTime(project.pushedAt)}更新</span>
-        ${project.stars > 0 ? `<span class="meta-item">${icon("star", 13)} ${project.stars}</span>` : ""}
-        ${project.openIssues > 0 ? `<span class="meta-item warn">${icon("issue", 13)} ${project.openIssues}</span>` : ""}
-      </div>
-      ${tags.length > 0 ? `<div class="row-tags">${tags.map((tag) => `<span>#${escapeHTML(tag)}</span>`).join("")}</div>` : ""}
-    </div>
-    <div class="project-signal">
-      ${sparkline(project.activity, { width: 82, height: 26 })}
-      <small>12 周节奏</small>
-    </div>
-    <div class="project-score">${healthRing(project.health, 48)}<small>${project.healthGrade} 级</small></div>
-    ${iconButton("pin", project.pinned ? "取消置顶" : "置顶", "pin-project", `data-id="${project.id}"`, `pin-toggle ${project.pinned ? "is-pinned" : ""}`)}
-  </article>`;
-}
-
-/* ------------------------------------------------------------------ */
-/* Page: project detail                                                */
-/* ------------------------------------------------------------------ */
-
-function detailPage(): string {
-  if (state.detailLoading) return detailSkeleton();
-  if (state.error && !state.detail) return errorPage(state.error, true);
-  const detail = state.detail;
-  if (!detail) return errorPage("找不到这个项目，可能刚刚被移除了。", true);
-  const project = detail.project;
-  const readme = project.hasReadme ? DOMPurify.sanitize(detail.readmeHTML, { ADD_ATTR: ["target", "rel"] }) : "";
-  const info = [
-    ["创建于", shortDate(project.createdAt)],
-    ["最近推送", relativeTime(project.pushedAt)],
-    ["默认分支", project.defaultBranch],
-    ["体积", formatBytes(project.sizeKB)],
-    ["许可证", project.license || "未声明"],
-    ["主页", project.homepage ? "有" : "未设置"],
-  ];
-  return `<div class="page detail-page">
-    <button class="back-link" type="button" data-action="back">${icon("back", 15)} 返回项目</button>
-    <header class="detail-head">
-      <div class="detail-title">
-        <span class="project-mark project-mark-lg" style="--tone:${languageColor(project.language || project.name)}">${monogram(project.name)}</span>
-        <div class="detail-title-copy">
-          <p class="eyebrow">${escapeHTML(project.fullName)}</p>
-          <h1>${escapeHTML(project.name)}</h1>
-          <p class="detail-desc">${escapeHTML(project.description || "还没有简介。")}</p>
-          <div class="detail-badges">
-            ${stageBadge(project.stage)}
-            ${project.private ? '<span class="badge badge-private">私有</span>' : '<span class="badge">公开</span>'}
-            ${project.fork ? '<span class="badge">Fork</span>' : ""}
-            ${project.archived ? '<span class="badge">已归档</span>' : ""}
-            ${project.license ? `<span class="badge">${escapeHTML(project.license)}</span>` : ""}
-          </div>
-        </div>
-      </div>
-      <div class="detail-actions">
-        ${iconButton("pin", project.pinned ? "取消置顶" : "置顶", "pin-project", `data-id="${project.id}"`, `pin-toggle detail-pin ${project.pinned ? "is-pinned" : ""}`)}
-        ${externalLink(project.url, "在 GitHub 打开", "btn btn-ghost")}
-      </div>
-    </header>
-    ${project.tags.length > 0 ? `<div class="detail-tags">${project.tags.map((tag) => `<span>#${escapeHTML(tag)}</span>`).join("")}</div>` : ""}
-
-    <div class="detail-grid">
-      <section class="readme-card">
-        <header class="readme-head">
-          <span class="kicker">README</span>
-          <span class="readme-source">${project.hasReadme ? `${escapeHTML(project.defaultBranch)} 分支` : "还没有 README"}</span>
-        </header>
-        ${readme ? `<div class="markdown" id="readme">${readme}</div>` : emptyState("这个项目还没有 README", "写一份简单的说明，别人（和三个月后的你）会轻松很多。")}
-      </section>
-
-      <aside class="detail-side">
-        <section class="panel health-card">
-          <div class="panel-head"><div><p class="kicker">HEALTH</p><h2>项目健康</h2></div><span class="grade-badge health-${healthTone(project.health)}">${project.healthGrade}</span></div>
-          <div class="health-hero">
-            ${healthRing(project.health, 96, { showGrade: false })}
-            <div><strong>${project.health}<small>/100</small></strong><p>${healthSummary(project.health)}</p></div>
-          </div>
-          <div class="health-parts">${detail.healthParts.map(healthBar).join("")}</div>
-        </section>
-
-        <section class="panel editor-card">
-          <div class="panel-head"><div><p class="kicker">CURATE</p><h2>整理这个项目</h2></div></div>
-          <form id="meta-form" data-id="${project.id}">
-            <label class="field"><span>阶段</span><select name="stage">${(Object.entries(stageMeta) as Array<[Stage, (typeof stageMeta)[Stage]]>).map(([stage, meta]) => `<option value="${stage}" ${project.stage === stage ? "selected" : ""}>${meta.label} — ${meta.description}</option>`).join("")}</select></label>
-            <label class="field"><span>标签 <small>逗号分隔，最多 12 个</small></span><input name="tags" type="text" value="${escapeHTML(project.tags.join(", "))}" placeholder="校园工具, Go, 自动化"/></label>
-            <label class="field"><span>下一步 <small>留给下一次打开</small></span><input name="nextStep" type="text" maxlength="300" value="${escapeHTML(project.nextStep)}" placeholder="例如：补一段安装说明"/></label>
-            <label class="field"><span>备注</span><textarea name="notes" rows="5" maxlength="5000" placeholder="踩过的坑、想法、需要记住的决定…">${escapeHTML(project.notes)}</textarea></label>
-            <label class="check-field"><input type="checkbox" name="pinned" ${project.pinned ? "checked" : ""}/><span>置顶到总览甲板</span></label>
-            <button class="btn btn-primary btn-block" type="submit">保存整理</button>
-          </form>
-        </section>
-
-        <section class="panel info-card">
-          <div class="panel-head"><div><p class="kicker">FACTS</p><h2>项目信息</h2></div></div>
-          <dl class="info-grid">${info.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHTML(value)}</dd></div>`).join("")}</dl>
-          ${project.homepage ? `<div class="info-link">${externalLink(project.homepage, "打开项目主页")}</div>` : ""}
-          <div class="info-counts">
-            <span>${icon("star", 14)} <b>${project.stars}</b> stars</span>
-            <span>${icon("fork", 14)} <b>${project.forks}</b> forks</span>
-            <span>${icon("issue", 14)} <b>${project.openIssues}</b> issues</span>
-          </div>
-        </section>
-
-        <section class="panel commits-card">
-          <div class="panel-head"><div><p class="kicker">COMMITS</p><h2>最近提交</h2></div><span class="muted-label">${detail.commits.length}</span></div>
-          ${detail.commits.length > 0 ? `<div class="commit-list compact">${detail.commits.slice(0, 6).map((commit) => `<a class="commit-row commit-link" href="${escapeHTML(commit.url)}" data-external><span class="commit-mark"></span><span class="commit-copy"><b>${escapeHTML(truncate(commit.message, 60))}</b><small>${escapeHTML(commit.author)} · ${relativeTime(commit.date)}</small></span><code>${escapeHTML(commit.sha.slice(0, 7))}</code></a>`).join("")}</div>` : emptyState("还没有提交", "第一次 push 之后，这里会留下痕迹。")}
-        </section>
-
-        ${detail.releases.length > 0 ? `<section class="panel releases-card"><div class="panel-head"><div><p class="kicker">RELEASES</p><h2>发布的版本</h2></div></div><div class="release-list">${detail.releases.map((release) => `<a href="${escapeHTML(release.url)}" data-external class="release-row"><span class="release-tag">${escapeHTML(release.tag)}</span><span>${escapeHTML(release.name)}</span><small>${relativeTime(release.publishedAt)}</small></a>`).join("")}</div></section>` : ""}
-      </aside>
-    </div>
-  </div>`;
-}
-
-function healthSummary(score: number): string {
-  if (score >= 85) return "状态很好，继续保持这个节奏。";
-  if (score >= 70) return "整体健康，补齐一两个细节会更好。";
-  if (score >= 55) return "还在运转，但有一段时间没照顾了。";
-  if (score >= 40) return "需要一次整理，先从 README 或下一步开始。";
-  return "暂时有点安静。决定继续、暂停，或者归档它。";
-}
-
-/* ------------------------------------------------------------------ */
-/* Page: insights                                                      */
-/* ------------------------------------------------------------------ */
-
-function insightsPage(): string {
-  const snapshot = state.snapshot;
-  if (!snapshot) return loadingPage();
-  const projects = snapshot.projects;
-  const sorted = [...projects].sort((a, b) => b.health - a.health);
-  const average = projects.length ? Math.round(projects.reduce((sum, project) => sum + project.health, 0) / projects.length) : 0;
-  const attention = projects
-    .filter((project) => project.openIssues > 0 || daysSince(project.pushedAt) > 60 || project.health < 60)
-    .sort((a, b) => a.health - b.health);
-  const totals = Array.from({ length: 12 }, (_, index) => projects.reduce((sum, project) => sum + (project.activity[index] ?? 0), 0));
-  return `<div class="page insights-page">
-    <header class="page-head">
-      <div><p class="eyebrow">INSIGHTS · ${projects.length} REPOS</p><h1>把项目放在一张图里</h1><p class="page-sub">语言、节奏和健康度，帮你决定下一步把时间放到哪里。</p></div>
-      <div class="page-head-actions"><button class="btn btn-ghost" type="button" data-action="go-projects">${icon("projects", 15)} 项目列表</button></div>
-    </header>
-    ${noticeHTML(snapshot)}
-    <section class="insight-stats">
-      ${miniStat("平均健康", String(average), "满分 100", "spark")}
-      ${miniStat("12 周提交", String(totals.reduce((sum, value) => sum + value, 0)), "所有项目合计", "activity")}
-      ${miniStat("活跃项目", `${snapshot.stats.active30}/${snapshot.stats.total}`, "近 30 天有推送", "clock")}
-      ${miniStat("资料完整", `${projects.filter((project) => project.hasReadme && project.description).length}/${projects.length}`, "有简介且有 README", "note")}
-    </section>
-
-    <div class="insight-grid">
-      <section class="panel language-panel insight-language">
-        <div class="panel-head"><div><p class="kicker">STACK MAP</p><h2>语言版图</h2></div><span class="muted-label">按主语言</span></div>
-        ${snapshot.stats.languages.length ? donut(snapshot.stats.languages, snapshot.stats.total, 196) : emptyState("还没有语言数据", "同步一次 GitHub 后出现。")}
-      </section>
-
-      <section class="panel rhythm-panel">
-        <div class="panel-head"><div><p class="kicker">RHYTHM · 12 WEEKS</p><h2>提交节奏</h2></div><span class="muted-label">${totals.reduce((sum, value) => sum + value, 0)} 次</span></div>
-        ${rhythmChart(projects, totals)}
-      </section>
-
-      <section class="panel health-ranking">
-        <div class="panel-head"><div><p class="kicker">HEALTH RANKING</p><h2>健康度排行</h2></div><span class="muted-label">越高越省心</span></div>
-        <div class="ranking-list">${sorted.map((project, index) => `<button class="ranking-row" type="button" data-action="open-project" data-id="${project.id}"><span class="rank">${String(index + 1).padStart(2, "0")}</span><span class="ranking-name">${escapeHTML(project.name)}<small>${escapeHTML(project.language || "未标注")}</small></span><span class="ranking-bar"><i class="health-${healthTone(project.health)}" style="width:${project.health}%"></i></span><b class="health-${healthTone(project.health)}">${project.health}</b></button>`).join("")}</div>
-      </section>
-
-      <section class="panel stage-panel insight-stages">
-        <div class="panel-head"><div><p class="kicker">LIFECYCLE</p><h2>阶段分布</h2></div><span class="muted-label">${projects.length} 个</span></div>
-        <div class="stage-stack">${(Object.entries(stageMeta) as Array<[Stage, (typeof stageMeta)[Stage]]>).map(([stage, meta]) => {
-          const count = snapshot.stats.stages.find((item) => item.stage === stage)?.count ?? 0;
-          const percent = projects.length ? Math.round((count / projects.length) * 100) : 0;
-          return `<button class="stage-stack-row" type="button" data-action="filter-stage" data-stage="${stage}"><span class="stage-dot stage-${meta.tone}"></span><span class="stage-stack-label">${meta.label}</span><span class="stage-stack-bar"><i class="stage-${meta.tone}" style="width:${percent}%"></i></span><b>${count}</b></button>`;
-        }).join("")}</div>
-        <p class="stage-note">阶段只是标签，不是进度条。允许一个项目停在“暂停”很久。</p>
-      </section>
-
-      <section class="panel tag-panel">
-        <div class="panel-head"><div><p class="kicker">TAGS</p><h2>常用标签</h2></div><span class="muted-label">${snapshot.stats.tags.length}</span></div>
-        <div class="tag-cloud">${snapshot.stats.tags.length ? snapshot.stats.tags.map((tag) => `<button type="button" class="tag-chip big" data-action="filter-tag" data-tag="${escapeHTML(tag.name)}">#${escapeHTML(tag.name)}<b>${tag.count}</b></button>`).join("") : emptyState("还没有标签", "在项目详情里给它们分组。")}</div>
-      </section>
-
-      <section class="panel attention-panel insight-attention">
-        <div class="panel-head"><div><p class="kicker">ACTION LIST</p><h2>如果只做一件事</h2></div><span class="count-chip">${attention.length}</span></div>
-        ${attention.length ? `<div class="attention-list">${attention.slice(0, 5).map(attentionRow).join("")}</div>` : `<div class="all-clear">${icon("check", 18)}<p>所有项目都在轨道上。</p></div>`}
-      </section>
-    </div>
-  </div>`;
-}
-
-function miniStat(label: string, value: string, hint: string, iconName: IconName): string {
-  return `<article class="mini-stat"><span class="mini-stat-icon">${icon(iconName, 16)}</span><strong>${value}</strong><span>${label}</span><small>${hint}</small></article>`;
-}
-
-function rhythmChart(projects: ProjectCard[], totals: number[]): string {
-  const max = Math.max(1, ...totals);
-  const today = new Date();
-  const monday = new Date(today);
-  monday.setHours(0, 0, 0, 0);
-  const day = (monday.getDay() + 6) % 7;
-  monday.setDate(monday.getDate() - day);
-  const labels = totals.map((_, index) => {
-    const date = new Date(monday);
-    date.setDate(date.getDate() - (11 - index) * 7);
-    return `${date.getMonth() + 1}/${date.getDate()}`;
-  });
-  const top = [...projects].sort((a, b) => b.activity.reduce((sum, value) => sum + value, 0) - a.activity.reduce((sum, value) => sum + value, 0)).slice(0, 3);
-  return `<div class="rhythm-wrap">
-    <div class="rhythm-chart" role="img" aria-label="最近 12 周每周提交数">
-      ${totals.map((value, index) => `<div class="rhythm-col ${index === totals.length - 1 ? "is-current" : ""}" title="${labels[index]} 当周 ${value} 次提交"><span class="rhythm-value">${value || ""}</span><i style="height:${Math.max(3, (value / max) * 100)}%"></i><small>${index % 3 === 0 || index === 11 ? labels[index] : ""}</small></div>`).join("")}
-    </div>
-    <div class="rhythm-top">${top.map((project) => `<span><i style="background:${languageColor(project.language || project.name)}"></i>${escapeHTML(project.name)} <b>${project.activity.reduce((sum, value) => sum + value, 0)}</b></span>`).join("")}</div>
-    <p class="rhythm-note">柱子的高度是每周提交数；空的一周不代表失败，只代表那周在别处。</p>
-  </div>`;
-}
-
-/* ------------------------------------------------------------------ */
-/* Page: settings                                                      */
-/* ------------------------------------------------------------------ */
-
-function settingsPage(): string {
-  const snapshot = state.snapshot;
-  if (!snapshot) return loadingPage();
-  const settings = snapshot.settings;
-  const user = snapshot.user;
-  const tokenActive = settings.tokenHint !== "";
-  const tokenState = tokenActive ? `${settings.tokenSource} ${settings.tokenHint}` : "未配置 Token";
-  const themes: Array<[Theme, string]> = [
-    ["auto", "跟随系统"],
-    ["light", "浅色"],
-    ["dark", "深色"],
-  ];
-  return `<div class="page settings-page">
-    <header class="page-head">
-      <div><p class="eyebrow">SETTINGS · LOCAL FIRST</p><h1>把 GitHub 接上</h1><p class="page-sub">项目元数据会保存在本机；Token 只写进系统凭据，不会进入 JSON。</p></div>
-    </header>
-    ${noticeHTML(snapshot)}
-    <div class="settings-grid">
-      <section class="panel profile-card">
-        <div class="profile-main">
-          ${avatarHTML(user, 64)}
-          <div><p class="kicker">GITHUB ACCOUNT</p><h2>${escapeHTML(user.name || user.login)}</h2><p class="profile-bio">${escapeHTML(user.bio || "还没有填写简介。")}</p></div>
-        </div>
-        <div class="profile-stats">
-          <div><b>${user.publicRepos}</b><span>公开仓库</span></div>
-          <div><b>${user.privateRepos || "—"}</b><span>私有仓库</span></div>
-          <div><b>${snapshot.stats.stars}</b><span>标星</span></div>
-          <div><b>${snapshot.stats.total}</b><span>已整理</span></div>
-        </div>
-        <div class="profile-links">${externalLink(`https://github.com/${user.login}`, `github.com/${user.login}`)}<span>·</span><span>${tokenActive ? `${settings.tokenSource} 已连接` : "仅公开数据"}</span></div>
-      </section>
-
-      <section class="panel form-card">
-        <div class="panel-head"><div><p class="kicker">CONNECTION</p><h2>GitHub 连接</h2></div><span class="token-badge ${tokenActive ? "saved" : ""}">${icon("key", 13)} ${escapeHTML(settings.tokenSource)}</span></div>
-        <form id="settings-form">
-          <label class="field"><span>GitHub 用户名</span><input name="username" type="text" value="${escapeHTML(settings.username)}" placeholder="xiaomai1011" autocomplete="username" spellcheck="false"/></label>
-          <label class="field"><span>个人访问令牌 <small>PAT，可选；填写后会保存到系统凭据</small></span>
-            <div class="input-action"><input name="token" id="token-input" type="password" placeholder="${tokenActive ? `${escapeHTML(tokenState)}，留空则不修改` : "ghp_… 或 github_pat_…"}" autocomplete="off" spellcheck="false"/><button class="btn btn-ghost btn-small" type="button" data-action="test-connection">测试连接</button></div>
-            <small class="field-note">${tokenActive ? `当前可用：${escapeHTML(tokenState)}。${settings.tokenSaved ? "Token 保存在系统凭据中。" : "Token 来自外部来源，不会写进应用数据。"}` : "当前没有可用 Token；私有仓库需要 Token 才能读取。"}</small>
-          </label>
-          <div id="connection-result"></div>
-          <div class="check-grid">
-            <label class="check-field"><input type="checkbox" name="includeForks" ${settings.includeForks ? "checked" : ""}/><span>同步时包含 fork 仓库</span></label>
-            <label class="check-field"><input type="checkbox" name="syncOnStart" ${settings.syncOnStart ? "checked" : ""}/><span>打开应用时自动同步</span></label>
-          </div>
-          <div class="form-actions"><button class="btn btn-primary" type="submit">保存设置</button>${settings.tokenSaved ? `<button class="text-btn danger" type="button" data-action="clear-token">清除保存的 Token</button>` : ""}</div>
-        </form>
-      </section>
-
-      <section class="panel sync-card">
-        <div class="panel-head"><div><p class="kicker">SYNC</p><h2>同步与数据</h2></div><span class="status-dot ${snapshot.lastSyncStatus === "error" ? "error" : "idle"}"></span></div>
-        <dl class="settings-list">
-          <div><dt>上次同步</dt><dd>${snapshot.lastSync ? `${relativeTime(snapshot.lastSync)} · ${shortDate(snapshot.lastSync)}` : "还没有"}</dd></div>
-          <div><dt>同步状态</dt><dd>${syncStatusText(snapshot.lastSyncStatus)}</dd></div>
-          <div><dt>数据文件</dt><dd class="path-cell"><code>${escapeHTML(snapshot.dataPath)}</code><button class="copy-btn" type="button" data-action="copy-path" title="复制路径">${icon("note", 14)}</button></dd></div>
-        </dl>
-        ${snapshot.lastSyncError ? `<div class="inline-warning">${icon("alert", 15)}<p>${escapeHTML(snapshot.lastSyncError)}</p></div>` : ""}
-        <div class="sync-actions"><button class="btn btn-primary" type="button" data-action="sync" ${isSyncing() ? "disabled" : ""}>${icon("sync", 15)} ${isSyncing() ? "同步中…" : "立即同步"}</button><button class="btn btn-ghost" type="button" data-action="export">${icon("download", 15)} 导出 JSON</button></div>
-        <p class="field-note">整理结果保存在 <code>vibedeck.json</code>；同步会保留你的阶段、标签、备注、下一步和置顶。</p>
-      </section>
-
-      <section class="panel theme-card">
-        <div class="panel-head"><div><p class="kicker">APPEARANCE</p><h2>外观</h2></div></div>
-        <div class="segmented">${themes.map(([value, label]) => `<button class="${state.theme === value ? "active" : ""}" type="button" data-action="set-theme" data-theme="${value}">${value === "dark" ? icon("moon", 14) : value === "light" ? icon("sun", 14) : icon("laptop", 14)} ${label}</button>`).join("")}</div>
-        <p class="field-note">深色模式会跟随 <code>prefers-color-scheme</code>，也可以手动固定。</p>
-      </section>
-
-      <section class="panel about-card">
-        <div class="panel-head"><div><p class="kicker">ABOUT</p><h2>关于 VibeDeck</h2></div><span class="version-chip">v${escapeHTML(snapshot.appVersion)}</span></div>
-        <p class="about-copy">一个把 GitHub 仓库整理成“项目甲板”的本地应用：看得见状态，也记得下一步。</p>
-        <div class="about-meta"><span>${icon("laptop", 15)} Go + MyGo</span><span>${icon("note", 15)} 数据本地优先</span><span>${icon("github", 15)} xiaomai1011</span></div>
-        <div class="about-links">${externalLink("https://github.com/xiaomai1011", "GitHub 主页")}<span>·</span><span>MIT License</span></div>
-      </section>
-    </div>
-  </div>`;
-}
-
-function syncStatusText(status: string): string {
-  switch (status) {
-    case "ok":
-      return "同步正常";
-    case "error":
-      return "上次同步失败";
-    case "seed":
-      return "内置示例数据";
-    default:
-      return "还没有同步过";
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Shared pieces                                                       */
-/* ------------------------------------------------------------------ */
-
-function avatarHTML(user: UserProfile | null, size: number): string {
-  if (!user) return `<span class="avatar-fallback" style="width:${size}px;height:${size}px">?</span>`;
-  const fallback = `<span class="avatar-fallback" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.34)}px">${escapeHTML(initials(user.name || user.login))}</span>`;
-  if (!user.avatarURL) return fallback;
-  return `<span class="avatar-img" style="width:${size}px;height:${size}px">${fallback}<img src="${escapeHTML(user.avatarURL)}" alt="" width="${size}" height="${size}" loading="lazy"/></span>`;
-}
-
-function loadingPage(): string {
-  return `<div class="page loading-page">
-    <div class="skeleton skeleton-eyebrow"></div>
-    <div class="skeleton skeleton-title"></div>
-    <div class="skeleton skeleton-sub"></div>
-    <div class="skeleton-grid"><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div></div>
-    <div class="skeleton skeleton-block"></div>
-  </div>`;
-}
-
-function errorPage(message: string, back = false): string {
-  return `<div class="page error-page"><div class="error-mark">${icon("alert", 28)}</div><p class="eyebrow">SOMETHING WENT SIDEWAYS</p><h1>暂时没读出来</h1><p class="error-copy">${escapeHTML(message)}</p><div class="error-actions"><button class="btn btn-primary" type="button" data-action="retry">再试一次</button>${back ? `<button class="btn btn-ghost" type="button" data-action="back">返回项目</button>` : ""}</div></div>`;
-}
-
-function emptyWorkspacePage(): string {
-  return `<div class="page empty-page"><div class="empty-mark">${brandMark(54)}</div><p class="eyebrow">A CLEAN DECK</p><h1>甲板还是空的</h1><p class="error-copy">同步 GitHub 之后，你的仓库会出现在这里。</p><button class="btn btn-primary" type="button" data-action="sync">${icon("sync", 15)} 同步 GitHub</button></div>`;
-}
-
-function detailSkeleton(): string {
-  return `<div class="page detail-page"><div class="skeleton skeleton-back"></div><div class="detail-head"><div class="skeleton skeleton-avatar"></div><div class="detail-title-copy"><div class="skeleton skeleton-eyebrow"></div><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div></div><div class="detail-grid"><div class="skeleton skeleton-readme"></div><div class="detail-side"><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div></div></div></div>`;
-}
-
-function messageOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (typeof error === "string") return error;
-  if (error && typeof error === "object" && "message" in error) return String((error as { message: unknown }).message);
-  return "发生了一个未知错误";
 }
 
 void boot();

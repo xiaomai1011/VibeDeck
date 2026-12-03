@@ -1,0 +1,372 @@
+/* Frameless Zero-Sidebar Top-Nav Planetarium Shell */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Frameless native WebView2 top-edge resize strip */
+.frameless-resize-strip {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  z-index: 9999;
+  pointer-events: auto;
+}
+
+html.is-frameless-host:not(.is-maximized) .frameless-resize-strip {
+  display: flex;
+}
+
+.frameless-resize-strip .fr-nw {
+  width: 10px;
+  height: 100%;
+  cursor: nwse-resize;
+}
+
+.frameless-resize-strip .fr-n {
+  flex: 1;
+  height: 100%;
+  cursor: ns-resize;
+}
+
+.frameless-resize-strip .fr-ne {
+  width: 10px;
+  height: 100%;
+  cursor: nesw-resize;
+}
+
+/* Unified Minimal Topbar */
+.topbar {
+  position: relative;
+  height: var(--topbar-height);
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 0 22px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+html.is-frameless-host .topbar {
+  padding-right: 0;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--fg);
+  padding: 3px 6px 3px 2px;
+  border-radius: var(--radius-md);
+  transition: background-color 140ms var(--ease-out);
+}
+
+.brand-link:hover {
+  background: var(--surface-hover);
+}
+
+.brand-mark,
+.mygo-emblem {
+  border-radius: 5px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.brand-word {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* MyGO!!!!! 5-bar subtle chromatic signature */
+.mygo-marks {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.mygo-marks i {
+  display: block;
+  width: 2px;
+  border-radius: 1px;
+  transform: skewX(-10deg);
+}
+
+.mygo-marks .mk-1 { height: 9px; background: var(--mygo-tomori); }
+.mygo-marks .mk-2 { height: 11px; background: var(--mygo-anon); }
+.mygo-marks .mk-3 { height: 8px; background: var(--mygo-rana); }
+.mygo-marks .mk-4 { height: 10px; background: var(--mygo-soyo); }
+.mygo-marks .mk-5 { height: 8.5px; background: var(--mygo-taki); }
+
+.mygo-marks.is-pulsing i {
+  animation: mygo-wave 860ms var(--ease-out) infinite alternate;
+}
+
+.mygo-marks.is-pulsing .mk-2 { animation-delay: 110ms; }
+.mygo-marks.is-pulsing .mk-3 { animation-delay: 220ms; }
+.mygo-marks.is-pulsing .mk-4 { animation-delay: 330ms; }
+.mygo-marks.is-pulsing .mk-5 { animation-delay: 440ms; }
+
+@keyframes mygo-wave {
+  from { opacity: 0.42; transform: skewX(-10deg) scaleY(0.65); }
+  to { opacity: 1; transform: skewX(-10deg) scaleY(1.06); }
+}
+
+.topbar-sep {
+  color: var(--border-strong);
+  font-size: 12px;
+}
+
+.topbar-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Minimal 3-entry Center Navigation */
+.top-nav {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 28px;
+  height: 100%;
+}
+
+.top-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 4px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--fg-muted);
+  transition: color 140ms var(--ease-out);
+}
+
+.top-nav-link:hover {
+  color: var(--fg);
+}
+
+.top-nav-link.active {
+  color: var(--fg);
+  font-weight: 650;
+}
+
+.top-nav-link.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--reticle);
+}
+
+.top-nav-count,
+.top-nav-dot {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--fg-muted);
+}
+
+.top-nav-dot {
+  color: var(--reticle);
+  font-weight: 700;
+}
+
+/* Right actions & fused frameless window controls */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+}
+
+.topbar-actions .sync-pill {
+  padding: 5px 12px;
+  font-size: 12.5px;
+  gap: 6px;
+}
+
+.top-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.top-icon-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+.top-icon-btn.is-busy .icon {
+  animation: spin 1s linear infinite;
+}
+
+.window-controls {
+  display: none;
+  align-items: stretch;
+  align-self: stretch;
+  height: 100%;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+.window-controls::before {
+  content: "";
+  width: 1px;
+  height: 18px;
+  align-self: center;
+  background: var(--border);
+  margin: 0 6px 0 4px;
+  flex-shrink: 0;
+}
+
+html.is-frameless-host .window-controls {
+  display: inline-flex;
+}
+
+.win-ctrl-btn {
+  width: 44px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  transition: background-color 110ms var(--ease-out), color 110ms var(--ease-out);
+}
+
+.win-ctrl-btn:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+.win-ctrl-btn.is-close:hover {
+  background: #c6384f;
+  color: #ffffff;
+}
+
+.win-ctrl-btn .win-icon-restore {
+  display: none;
+}
+
+html.is-maximized .win-ctrl-btn .win-icon-max {
+  display: none;
+}
+
+html.is-maximized .win-ctrl-btn .win-icon-restore {
+  display: block;
+}
+
+/* Hairline Sync Progress Bar along topbar bottom edge */
+.topbar-sync-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.topbar-sync-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--mygo-tomori), var(--reticle));
+  transition: width 220ms var(--ease-out);
+}
+
+/* Main workspace viewport */
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.page-host {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 24px 36px 48px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+  animation: page-settle 180ms var(--ease-out);
+}
+
+@keyframes page-settle {
+  from {
+    opacity: 0.9;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 780px) {
+  .topbar {
+    grid-template-columns: auto 1fr auto;
+    padding: 0 10px;
+  }
+  .topbar-sep,
+  .topbar-meta {
+    display: none;
+  }
+  .top-nav {
+    justify-content: center;
+    gap: 14px;
+  }
+  .page-host {
+    padding: 14px 14px 32px;
+  }
+}

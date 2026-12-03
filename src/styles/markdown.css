@@ -1,0 +1,206 @@
+/* Sanitized Markdown README Reading Surface */
+.markdown {
+  max-width: 72ch;
+  min-width: 0;
+  font-size: 14.5px;
+  line-height: 1.78;
+  color: var(--fg);
+  overflow-wrap: break-word;
+  overflow-x: auto;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  color: var(--fg);
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 1.65em;
+  margin-bottom: 0.55em;
+}
+
+.markdown h1 {
+  font-size: 21px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+.markdown h2 {
+  font-size: 17.5px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.markdown h3 {
+  font-size: 15.5px;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown blockquote,
+.markdown pre,
+.markdown table {
+  margin-top: 0;
+  margin-bottom: 1em;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.45em;
+}
+
+.markdown li + li {
+  margin-top: 0.32em;
+}
+
+.markdown code {
+  font-size: 0.88em;
+  padding: 0.14em 0.42em;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+}
+
+.markdown pre {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  overflow-x: auto;
+  line-height: 1.6;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: transparent;
+  font-size: 12.8px;
+}
+
+.markdown blockquote {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--fg-secondary);
+}
+
+.markdown hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.6em 0;
+}
+
+.markdown table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.markdown th,
+.markdown td {
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.markdown th {
+  background: var(--surface-subtle);
+  font-weight: 650;
+}
+
+.markdown img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  display: block;
+  margin: 10px 0;
+}
+
+/* App-owned passive README link & click-to-load image buttons */
+.readme-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  font: inherit;
+  cursor: pointer;
+}
+
+.readme-link:hover {
+  color: var(--primary-hover);
+}
+
+.readme-image-link,
+.readme-badge-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  margin: 3px 4px 3px 0;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+  transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), color 130ms var(--ease-out);
+}
+
+.readme-image-link {
+  border: 1px dashed var(--primary-border);
+}
+
+.readme-badge-link {
+  border: 1px solid var(--primary-border);
+}
+
+.readme-image-link:hover:not(:disabled),
+.readme-badge-link:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+.readme-task-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  vertical-align: -2px;
+}
+
+.readme-task-checkbox[aria-checked="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.readme-task-checkbox[aria-checked="true"]::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid var(--fg-inverse);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg) translate(-0.5px, -0.5px);
+}

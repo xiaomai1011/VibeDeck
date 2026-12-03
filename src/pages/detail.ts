@@ -1,0 +1,318 @@
+import type { Stage } from "../bridge";
+import { webURL } from "../readme";
+import { manualValues, type ProjectDraft } from "../project-draft";
+import { icon } from "../icons";
+import {
+  escapeHTML,
+  formatBytes,
+  healthLabel,
+  healthScore,
+  healthSummary,
+  healthTone,
+  projectPushLabel,
+  relativeTime,
+  shortDate,
+  stageMeta,
+  truncate,
+} from "../format";
+import {
+  cadenceStrip,
+  celestialRepoGlyph,
+  emptyState,
+  externalLink,
+  healthBar,
+  iconButton,
+  localGitBadge,
+  maintenanceBadge,
+  provenanceTick,
+  stageBadge,
+} from "../components/charts";
+import { localStatusFor, readOnlyReason, state } from "../state";
+import { detailSkeleton, errorPage } from "./states";
+
+export interface DetailRenderContext {
+  projectDraft: ProjectDraft | null;
+  editorUnavailable: boolean;
+}
+
+export function detailPage(ctx: DetailRenderContext): string {
+  if (state.detailLoading) return detailSkeleton();
+  if (state.error && !state.detail) return errorPage(state.error, true);
+  const detail = state.detail;
+  if (!detail) return errorPage("找不到这个项目，可能刚刚被移除了。", true);
+
+  const project = detail.project;
+  const draft = ctx.projectDraft?.id === project.id ? ctx.projectDraft : null;
+  const manual = draft?.values ?? manualValues(project);
+  const local = localStatusFor(project.id);
+  const hasLocal = Boolean(project.localPath?.trim());
+  const canManageLocal = Boolean(state.snapshot?.canManageLocal);
+  const ro = Boolean(readOnlyReason());
+
+  const hasPreview = Boolean(detail.readmeHTML);
+  const previewNotice = detail.readmePreviewNotice;
+  const readmeAbsent = Boolean(project.readmeAbsentConfirmed);
+  const originalReadme = webURL(project.url) ? externalLink(project.url, "在 GitHub 查看原文", "btn btn-ghost") : "";
+
+  const score = healthScore(project);
+  const info: Array<[string, string]> = [
+    ["创建日期", shortDate(project.createdAt)],
+    ["最近推送", projectPushLabel(project)],
+    ["默认分支", project.defaultBranch || "main"],
+    ["仓库体积", formatBytes(project.sizeKB)],
+    ["许可证", project.license || "未声明"],
+    ["最新版本", project.latestRelease ? project.latestRelease.tag : project.releasesQuality === "unknown" ? "未测绘" : "无发布"],
+  ];
+
+  const readmeStatusLabel = readmeAbsent
+    ? "已核验无 README"
+    : detail.readmeNotice
+      ? project.hasReadme
+        ? "保留上次快照"
+        : "暂未读取"
+      : project.hasReadme
+        ? `${project.defaultBranch || "main"} 分支`
+        : "暂无内容";
+
+  return `<div class="page detail-page">
+    <div class="detail-nav-row">
+      <button class="back-link" type="button" data-action="back">${icon("back", 15)} 返回全部项目</button>
+      <div class="detail-nav-tools">
+        <button class="btn btn-ghost btn-small" type="button" data-action="copy-ai-context" data-id="${project.id}" title="复制结构化 Markdown 上下文给 AI 编程助手">${icon("copy", 14)} 复制 AI 上下文</button>
+        <button class="btn btn-ghost btn-small ${project.focus ? "is-active-btn" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" ${ro ? "disabled" : ""}>${icon("focus", 14)} ${project.focus ? "已聚焦" : "加入聚焦"}</button>
+        ${iconButton("pin", project.pinned ? "取消置顶" : "置顶项目", "pin-project", `data-id="${project.id}"`, `pin-toggle detail-pin ${project.pinned ? "is-pinned" : ""}`)}
+        ${externalLink(project.url, "GitHub 原页", "btn btn-ghost btn-small")}
+      </div>
+    </div>
+
+    <header class="detail-head">
+      <span class="detail-glyph-slot">${celestialRepoGlyph(project, local, { size: 42 })}</span>
+      <div class="detail-title-copy">
+        <div class="detail-title-row">
+          <h1>${escapeHTML(project.name)}</h1>
+          <code class="detail-fullname">${escapeHTML(project.fullName)}</code>
+        </div>
+        <p class="detail-desc">${escapeHTML(project.description || "这个仓库还没有填写 GitHub 简介。")}</p>
+        <div class="detail-badges">
+          ${stageBadge(project.stage)}
+          ${maintenanceBadge(project)}
+          ${project.private ? '<span class="badge badge-private">私有</span>' : '<span class="badge">公开</span>'}
+          ${project.fork ? '<span class="badge">Fork</span>' : ""}
+          ${project.archived ? '<span class="badge badge-archived">已归档</span>' : ""}
+          ${project.license ? `<span class="badge badge-mono">${escapeHTML(project.license)}</span>` : ""}
+          ${project.tags.map((tag) => `<button type="button" class="inline-tag" data-action="filter-tag" data-tag="${escapeHTML(tag)}">#${escapeHTML(tag)}</button>`).join("")}
+        </div>
+      </div>
+    </header>
+
+    ${
+      hasLocal || canManageLocal
+        ? `<section class="local-workspace-bar ${local && !local.exists ? "is-missing" : local?.dirty ? "is-dirty" : ""}" aria-label="本地 Git 工作区">
+            <div class="local-bar-info">
+              <span class="local-bar-label">${icon("folder", 15)} 本地工作区</span>
+              ${
+                hasLocal
+                  ? `<code class="local-path-code" title="${escapeHTML(project.localPath ?? "")}">${escapeHTML(project.localPath ?? "")}</code>
+                     <button class="icon-btn" type="button" data-action="copy-local-path" data-path="${escapeHTML(project.localPath ?? "")}" title="复制本地路径" aria-label="复制本地路径">${icon("copy", 14)}</button>
+                     ${localGitBadge(project.localPath, local)}`
+                  : `<span class="local-unbound-text">尚未绑定本机目录。绑定后可直接查看分支脏态并一键启动终端或编辑器。</span>`
+              }
+            </div>
+            <div class="local-bar-actions">
+              ${
+                hasLocal
+                  ? (() => {
+                      const missingLocal = Boolean(local && !local.exists);
+                      const disabledAttr = missingLocal ? ' disabled title="本地目录不存在，请重新绑定或检查路径"' : "";
+                      return `<button class="btn btn-ghost btn-small" type="button" data-action="open-local" data-target="folder" data-id="${project.id}"${disabledAttr}>${icon("folder", 14)} 目录</button>
+                     <button class="btn btn-ghost btn-small" type="button" data-action="open-local" data-target="terminal" data-id="${project.id}"${disabledAttr}>${icon("terminal", 14)} 终端</button>
+                     <button class="btn btn-primary btn-small" type="button" data-action="open-local" data-target="editor" data-id="${project.id}"${disabledAttr}>${icon("code", 14)} 编辑器</button>
+                     <button class="icon-btn" type="button" data-action="inspect-local" title="重新巡检本地 Git 状态" aria-label="重新巡检本地 Git 状态">${icon("sync", 14)}</button>
+                     ${canManageLocal && !ro ? `<button class="icon-btn" type="button" data-action="pick-local" data-id="${project.id}" title="更换本地目录" aria-label="更换本地目录">${icon("edit", 14)}</button><button class="icon-btn" type="button" data-action="clear-local" data-id="${project.id}" title="解除目录绑定" aria-label="解除目录绑定">${icon("unlink", 14)}</button>` : ""}`;
+                    })()
+                  : `<button class="btn btn-ghost btn-small" type="button" data-action="pick-local" data-id="${project.id}" ${ro ? "disabled" : ""}>${icon("folder", 14)} 绑定本地目录</button>`
+              }
+            </div>
+          </section>`
+        : ""
+    }
+
+    <div class="detail-grid">
+      <section class="readme-card surface-panel" aria-labelledby="readme-heading">
+        <header class="readme-head">
+          <div class="readme-head-left">
+            <h2 id="readme-heading">项目说明</h2>
+            <span class="readme-source">${escapeHTML(readmeStatusLabel)}</span>
+          </div>
+          ${provenanceTick(project.readmeQuality ?? (project.hasReadme ? "confirmed" : "unknown"), readmeAbsent)}
+        </header>
+        ${
+          detail.readmeNotice && (hasPreview || previewNotice)
+            ? `<div class="inline-warning" role="status">${icon("note", 15)}<p>${escapeHTML(detail.readmeNotice)}</p></div>`
+            : ""
+        }
+        ${
+          hasPreview
+            ? `<div class="markdown" id="readme"></div>`
+            : previewNotice
+              ? emptyState("README 无法在本地安全预览", previewNotice, originalReadme)
+              : readmeAbsent
+                ? emptyState("已核验该仓库暂无 README 文件", "已通过 GitHub 目录接口确认默认分支下无 README，不会再拖累同步状态。", originalReadme)
+                : emptyState(
+                    detail.readmeNotice ? "暂未读取 README" : "暂无 README 内容",
+                    detail.readmeNotice || "可以前往 GitHub 查看该仓库的完整文件列表。",
+                    originalReadme,
+                  )
+        }
+      </section>
+
+      <aside class="detail-side">
+        <section class="surface-panel editor-card" aria-labelledby="curate-heading">
+          <div class="panel-head">
+            <h2 id="curate-heading">整理与决策</h2>
+            <span class="curation-pill">仅本机策展</span>
+          </div>
+
+          ${
+            ctx.editorUnavailable
+              ? `<div class="project-edit-alert" role="status"><p>暂时无法读取最新项目信息，你的草稿仍在，请重新读取后再保存。</p><button class="btn btn-ghost btn-small" type="button" data-action="retry">重新读取</button></div>`
+              : draft?.newer
+                ? `<div class="project-edit-alert" role="status"><p><strong>此项目在编辑期间已更新。</strong>可以选择载入已保存内容，或保留你的修改重新提交。</p><div class="project-draft-actions"><button class="btn btn-ghost btn-small" type="button" data-action="resolve-project-reload">载入已保存内容</button><button class="btn btn-primary btn-small" type="button" data-action="resolve-project-keep">保留我的修改</button></div></div>`
+                : ""
+          }
+
+          <form id="meta-form" data-id="${project.id}">
+            <label class="field">
+              <span>生命周期阶段</span>
+              <div class="field-select-wrap">
+                <select name="stage">
+                  ${(Object.entries(stageMeta) as Array<[Stage, (typeof stageMeta)[Stage]]>)
+                    .map(([stage, meta]) => `<option value="${stage}" ${manual.stage === stage ? "selected" : ""}>${meta.label} — ${meta.description}</option>`)
+                    .join("")}
+                </select>
+                ${icon("down", 14)}
+              </div>
+            </label>
+
+            <label class="field">
+              <span>下一步计划 <small>最多 300 字</small></span>
+              <input name="nextStep" type="text" maxlength="300" value="${escapeHTML(manual.nextStep)}" placeholder="例如：补全安装文档并打 v0.2.0 tag"/>
+            </label>
+
+            <label class="field">
+              <span>自定义标签 <small>逗号分隔，最多 12 个</small></span>
+              <input name="tags" type="text" value="${escapeHTML(manual.tags)}" placeholder="CLI, 个人工具, 待重构"/>
+            </label>
+
+            <div class="curation-checks">
+              <label class="check-field"><input type="checkbox" name="focus" ${manual.focus ? "checked" : ""}/><span>加入今日聚焦（最多 3 项）</span></label>
+              <label class="check-field"><input type="checkbox" name="pinned" ${manual.pinned ? "checked" : ""}/><span>置顶在列表前列</span></label>
+              <label class="check-field"><input type="checkbox" name="blocked" ${manual.blocked ? "checked" : ""}/><span>标记为阻塞状态</span></label>
+            </div>
+
+            <label class="field blocker-note-field" id="blocker-note-wrap" ${manual.blocked ? "" : "hidden"}>
+              <span>阻塞原因 <small>最多 300 字</small></span>
+              <input name="blockerNote" type="text" maxlength="300" value="${escapeHTML(manual.blockerNote)}" placeholder="例如：等上游 API 变更，或待定交互方案"/>
+            </label>
+
+            <label class="field">
+              <span>项目备注</span>
+              <textarea name="notes" rows="5" maxlength="5000" placeholder="记录踩过的坑、架构取舍、待验证边界…">\n${escapeHTML(manual.notes)}</textarea>
+            </label>
+
+            <button class="btn btn-primary btn-block" type="submit">保存整理</button>
+          </form>
+        </section>
+
+        <section class="surface-panel health-card" aria-labelledby="health-heading">
+          <div class="panel-head">
+            <h2 id="health-heading">维护证据拆解</h2>
+            <span class="grade-chip ${project.healthQuality === "complete" ? `score-${healthTone(project.health)}` : ""}">${escapeHTML(healthLabel(project))}</span>
+          </div>
+          <div class="health-hero">
+            <div class="health-summary-copy">
+              <div class="health-score-row">
+                <strong class="${score === null ? "score-none" : `score-${healthTone(score)}`}">${score ?? "—"}${score === null ? "" : "<small>/100</small>"}</strong>
+                <span class="health-weight-badge">证据权重 ${project.healthKnownWeight}/100</span>
+              </div>
+              <p>${project.healthQuality === "complete" ? healthSummary(project.health) : `暂不输出总分${project.healthQuality === "stale" ? "（含旧快照）" : "（部分维度未核验）"}`}</p>
+            </div>
+            ${
+              score === null
+                ? `<div class="health-overview-bar is-unknown" role="img" aria-label="证据未完整"></div>`
+                : `<div class="health-overview-bar" role="img" aria-label="维护健康分 ${score} / 100"><i class="score-bg-${healthTone(score)}" style="width:${score}%"></i></div>`
+            }
+          </div>
+          <div class="detail-cadence-bar">
+            <span>近 12 周提交节律</span>
+            ${cadenceStrip(project.activity, project.commitsQuality, { width: 112, height: 22 })}
+          </div>
+          <div class="health-parts">${detail.healthParts.map(healthBar).join("")}</div>
+        </section>
+
+        <section class="surface-panel info-card" aria-labelledby="facts-heading">
+          <div class="panel-head">
+            <h2 id="facts-heading">仓库档案事实</h2>
+            ${provenanceTick(project.repoQuality)}
+          </div>
+          <dl class="info-grid">
+            ${info.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHTML(value)}</dd></div>`).join("")}
+          </dl>
+          ${project.homepage ? `<div class="info-homepage">${externalLink(project.homepage, "打开项目主页")}</div>` : ""}
+          <div class="info-counts">
+            <span>${icon("star", 13)} <b>${project.repoQuality === "confirmed" || project.repoQuality === "stale" ? project.stars : "—"}</b> Stars</span>
+            <span>${icon("fork", 13)} <b>${project.repoQuality === "confirmed" || project.repoQuality === "stale" ? project.forks : "—"}</b> Forks</span>
+            <span>${icon("issue", 13)} <b>${project.repoQuality === "confirmed" ? project.openIssues : "—"}</b> Issue/PR</span>
+          </div>
+        </section>
+
+        <section class="surface-panel commits-card" aria-labelledby="detail-commits-heading">
+          <div class="panel-head">
+            <h2 id="detail-commits-heading">最近提交</h2>
+            ${provenanceTick(project.commitsQuality)}
+          </div>
+          ${
+            detail.commits.length > 0
+              ? `<div class="commit-feed compact">${detail.commits
+                  .slice(0, 6)
+                  .map(
+                    (commit) => `<a class="commit-item commit-link" href="${escapeHTML(commit.url)}" data-external>
+                      <span class="commit-dot"></span>
+                      <div class="commit-body">
+                        <strong>${escapeHTML(truncate(commit.message, 58))}</strong>
+                        <span class="commit-meta">${escapeHTML(commit.author)} · ${relativeTime(commit.date)}</span>
+                      </div>
+                      <code class="commit-sha">${escapeHTML(commit.sha.slice(0, 7))}</code>
+                    </a>`,
+                  )
+                  .join("")}</div>`
+              : emptyState(
+                  project.commitsQuality === "unknown" ? "提交记录未核验" : "暂无提交记录",
+                  project.commitsQuality === "unknown" ? "本轮未能拉取提交列表，未按零处理。" : "第一次推送后，这里会记录最近的提交。",
+                )
+          }
+        </section>
+
+        <section class="surface-panel releases-card" aria-labelledby="detail-releases-heading">
+          <div class="panel-head">
+            <h2 id="detail-releases-heading">发布版本${detail.releases.length >= 5 ? `<span class="readme-source"> · 最近 ${detail.releases.length} 个</span>` : ""}</h2>
+            ${provenanceTick(project.releasesQuality ?? (detail.releases.length > 0 ? "confirmed" : "unknown"))}
+          </div>
+          ${
+            detail.releases.length > 0
+              ? `<div class="release-list">${detail.releases
+                  .map(
+                    (release) => `<a href="${escapeHTML(release.url)}" data-external class="release-row">
+                      <span class="release-tag">${escapeHTML(release.tag)}</span>
+                      <span class="release-name">${escapeHTML(release.name)}</span>
+                      <small>${relativeTime(release.publishedAt)}</small>
+                    </a>`,
+                  )
+                  .join("")}</div>`
+              : `<p class="quiet-empty">${project.releasesQuality === "unknown" ? "发布列表暂未核验。" : "该仓库尚未发布 GitHub Release。"}</p>`
+          }
+        </section>
+      </aside>
+    </div>
+  </div>`;
+}

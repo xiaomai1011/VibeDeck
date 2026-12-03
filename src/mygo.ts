@@ -21,10 +21,31 @@ export interface ConnectionInfo {
   avatarURL: string;
   publicRepos: number;
   privateRepos: number;
+  privateReposKnown?: boolean;
+  hasPrivateAccess?: boolean;
   hasToken: boolean;
   tokenSource: string;
+  tokenExternal: boolean;
+  tokenWarning: string;
+  tokenValid: boolean;
   message: string;
 }
+
+/** TestConnectionOptions forwards live unsaved consent flags when testing a connection. */
+export interface TestConnectionOptions {
+  allowExternalToken?: boolean;
+  confirmLegacyOwner?: boolean;
+}
+
+export type DataQuality = "confirmed" | "stale" | "unknown" | "not_applicable";
+
+/** ExampleReview identifies a local project requiring an explicit provenance decision. */
+export interface ExampleReview {
+  id: number;
+  fullName: string;
+}
+
+export type FetchStatus = "ok" | "not_modified" | "absent_confirmed" | "unauthorized" | "forbidden" | "rate_limited" | "transient_error" | "unavailable" | "empty_confirmed" | "moved";
 
 /** HealthPart is one ingredient of a project's health score. */
 export interface HealthPart {
@@ -35,12 +56,75 @@ export interface HealthPart {
   detail: string;
 }
 
+export interface ImportPreview {
+  id: string;
+  fileName: string;
+  projectCount: number;
+}
+
 /** LanguageStat is one language's share of all repository bytes. */
 export interface LanguageStat {
   name: string;
   bytes: number;
   count: number;
   percent: number;
+}
+
+export interface LocalMatchItem {
+  projectId: number;
+  fullName: string;
+  path: string;
+}
+
+export interface LocalCandidateOption {
+  path: string;
+  remote?: string;
+  matchKind: "exact-duplicate" | "name-similar";
+  reason: string;
+}
+
+export interface LocalUncertainMatch {
+  projectId: number;
+  name: string;
+  fullName: string;
+  reason: string;
+  candidates: LocalCandidateOption[];
+}
+
+export interface LocalUnmatchedProject {
+  projectId: number;
+  name: string;
+  fullName: string;
+}
+
+export interface LocalMatchReport {
+  rootPath: string;
+  searchedRoots?: string[];
+  scanned: number;
+  matched: number;
+  skipped: number;
+  matches: LocalMatchItem[];
+  uncertain?: LocalUncertainMatch[];
+  unmatched?: LocalUnmatchedProject[];
+}
+
+export interface LocalRepoStatus {
+  projectId: number;
+  path: string;
+  exists: boolean;
+  isGit: boolean;
+  branch: string;
+  headSHA: string;
+  detached: boolean;
+  dirty: boolean;
+  staged: number;
+  unstaged: number;
+  untracked: number;
+  ahead: number;
+  behind: number;
+  hasUpstream: boolean;
+  checkedAt: string;
+  error?: string;
 }
 
 /**
@@ -74,17 +158,35 @@ export interface ProjectCard {
   notes: string;
   nextStep: string;
   pinned: boolean;
+  manualRevision: string;
   hasReadme: boolean;
   health: number;
   healthGrade: string;
+  healthQuality: string;
+  healthKnownWeight: number;
+  repoQuality: DataQuality;
+  commitsQuality: DataQuality;
+  needsAttention: boolean;
   activity: number[];
   latestCommit: Commit | null;
+  focus: boolean;
+  blocked: boolean;
+  blockerNote: string;
+  localPath: string;
+  readmeQuality: DataQuality;
+  readmeAbsentConfirmed: boolean;
+  releasesQuality: DataQuality;
+  commits30: number;
+  latestRelease: Release | null;
+  maintenanceStatus: "active" | "steady" | "drifting" | "blocked" | "paused" | "archived" | "unknown";
 }
 
 /** ProjectDetail is a project with everything the detail page shows. */
 export interface ProjectDetail {
   project: ProjectCard;
   readmeHTML: string;
+  readmeNotice?: string;
+  readmePreviewNotice?: string;
   commits: Commit[];
   releases: Release[];
   healthParts: HealthPart[];
@@ -98,6 +200,10 @@ export interface ProjectMetaInput {
   notes: string;
   nextStep: string;
   pinned: boolean;
+  ifUnchanged?: string;
+  focus?: boolean;
+  blocked?: boolean;
+  blockerNote?: string;
 }
 
 /** Release is one published release. */
@@ -115,6 +221,8 @@ export interface SettingsInput {
   syncOnStart: boolean;
   token: string;
   clearToken: boolean;
+  allowExternalToken?: boolean;
+  confirmLegacyOwner?: boolean;
 }
 
 /**
@@ -125,9 +233,23 @@ export interface SettingsView {
   username: string;
   includeForks: boolean;
   syncOnStart: boolean;
+  closeToTray: boolean;
+  closeAction: string;
+  canCloseToTray: boolean;
+  preferredEditor: string;
+  preferredTerminal: string;
   tokenSaved: boolean;
   tokenHint: string;
   tokenSource: string;
+  tokenExternal: boolean;
+  tokenWarning: string;
+  tokenValid: boolean;
+  tokenInvalid: boolean;
+  tokenConsentSource: string;
+  allowExternalToken: boolean;
+  canConfigureToken: boolean;
+  accountLogin: string;
+  accountState: string;
 }
 
 /** Snapshot is everything the workspace page needs in one call. */
@@ -136,12 +258,20 @@ export interface Snapshot {
   projects: ProjectCard[];
   stats: Stats;
   settings: SettingsView;
+  /** last verified complete run */
   lastSync: string;
+  lastSyncRun?: SyncRun;
+  exampleMode: boolean;
+  archivedExamples: number;
+  exampleReviews: ExampleReview[];
   lastSyncStatus: string;
   lastSyncError: string;
   dataPath: string;
   appVersion: string;
   syncRunning: boolean;
+  readOnlyReason: string;
+  canImport: boolean;
+  canManageLocal: boolean;
 }
 
 /** Stage is the lifecycle stage of a project, chosen by hand. */
@@ -166,9 +296,16 @@ export interface Stats {
   active30: number;
   stale60: number;
   needsAttention: number;
+  healthEvaluated: number;
+  averageHealth: number;
+  repoMetricsCount: number;
+  activityEvaluated: number;
   languages: LanguageStat[];
   stages: StageStat[];
   tags: TagStat[];
+  focused: number;
+  blocked: number;
+  localBound: number;
 }
 
 /** SyncProgress is broadcast while a sync runs and when it ends. */
@@ -178,16 +315,48 @@ export interface SyncProgress {
   total: number;
   message: string;
   at: string;
+  report?: SyncReport;
 }
 
-/** SyncReport says what one sync changed. */
+/** SyncReport says what one sync verified and actually changed. */
 export interface SyncReport {
+  run: SyncRun;
+  message: string;
   added: number;
   updated: number;
   removed: number;
   warnings: string[];
+  warningDetails?: SyncWarning[];
+  /** set only when this attempt completes */
   syncedAt: string;
   usedToken: boolean;
+}
+
+/**
+ * SyncRun records one attempt. The field counts describe detail endpoints;
+ * a valid 304 contributes to verification, never to a content change.
+ */
+export interface SyncRun {
+  startedAt: string;
+  endedAt: string;
+  listed: number;
+  read: number;
+  errorCount: number;
+  coverage: string;
+  complete: boolean;
+  verifiedFields?: number;
+  failedFields?: number;
+  added?: number;
+  updated?: number;
+}
+
+/** SyncWarning carries only local context and safe diagnostics, never raw bodies or URLs. */
+export interface SyncWarning {
+  repoId?: number;
+  endpoint: string;
+  status: FetchStatus;
+  message: string;
+  requestID?: string;
 }
 
 /** TagStat counts how often a tag is used. */
@@ -213,6 +382,23 @@ export interface UserProfile {
  * typed client in src/mygo.ts. Every method is safe to call concurrently.
  */
 export const Service = {
+  autoMatchLocalRepos: bind<[], LocalMatchReport>("Service.AutoMatchLocalRepos", () => []),
+  bindLocalCandidate: bind<[number, string], ProjectDetail>(
+    "Service.BindLocalCandidate",
+    (projectID: number, candidatePath: string) => [projectID, candidatePath],
+  ),
+  clearLocalRepo: bind<[number], ProjectDetail>("Service.ClearLocalRepo", (projectID: number) => [projectID]),
+  discoverLocalRepos: bind<[], LocalMatchReport>("Service.DiscoverLocalRepos", () => []),
+  /**
+   * ConfirmImport replaces, never merges. Changing the current workspace after
+   * preview invalidates the confirmation; open the chooser again to continue.
+   */
+  confirmImport: bind<[string, boolean], void>("Service.ConfirmImport", (id: string, replace: boolean) => [id, replace]),
+  /**
+   * EnableExitGuard is called after the trusted editor subscribes and before it
+   * accepts edits. Other callers cannot arm or resolve the main window's request.
+   */
+  enableExitGuard: bind<[], boolean>("Service.EnableExitGuard", () => []),
   /** ExportData writes a self-contained JSON copy of the workspace. */
   exportData: bind<[], string>("Service.ExportData", () => []),
   /** GetProject returns the detail page for one project. */
@@ -225,11 +411,33 @@ export const Service = {
    * effects.
    */
   init: bind<[], void>("Service.Init", () => []),
+  inspectLocalRepos: bind<[], LocalRepoStatus[]>("Service.InspectLocalRepos", () => []),
   /**
    * OpenExternal opens a link in the user's browser. Only http(s) URLs are
    * accepted so a README cannot ask the app to launch anything else.
    */
   openExternal: bind<[string], void>("Service.OpenExternal", (rawURL: string) => [rawURL]),
+  openLocalTarget: bind<[number, string], void>("Service.OpenLocalTarget", (projectID: number, target: string) => [projectID, target]),
+  pickLocalRepo: bind<[number], ProjectDetail>("Service.PickLocalRepo", (projectID: number) => [projectID]),
+  /** PreviewImport displays a native file picker; the renderer cannot supply paths. */
+  previewImport: bind<[], ImportPreview>("Service.PreviewImport", () => []),
+  /**
+   * ResolveExit consumes the exact outstanding request, never another window's
+   * or a duplicate response. App.Quit returns through the same guarded hooks.
+   */
+  resolveExit: bind<[number, boolean], boolean>("Service.ResolveExit", (request: number, allow: boolean) => [request, allow]),
+  /**
+   * ResolveHistoricalExample records a local provenance decision. It neither
+   * deletes data nor binds a GitHub identity. Confirmed rows are archived by the
+   * normal example retirement transaction; kept rows rejoin the workspace.
+   */
+  resolveHistoricalExample: bind<[number, boolean], void>("Service.ResolveHistoricalExample", (id: number, keep: boolean) => [id, keep]),
+  /**
+   * RestoreLastGood restores the last complete save after preserving the
+   * current bytes. It is intended for the explicit recovery path after Load
+   * reports a corrupt primary; it never runs automatically.
+   */
+  restoreLastGood: bind<[], void>("Service.RestoreLastGood", () => []),
   /** SaveProjectMeta stores the fields the user edits by hand. */
   saveProjectMeta: bind<[ProjectMetaInput], ProjectDetail>("Service.SaveProjectMeta", (in_: ProjectMetaInput) => [in_]),
   /**
@@ -237,6 +445,15 @@ export const Service = {
    * The token itself is never written to the JSON file.
    */
   saveSettings: bind<[SettingsInput], SettingsView>("Service.SaveSettings", (in_: SettingsInput) => [in_]),
+  /** SetCloseToTray saves the Windows close behavior independently of GitHub settings. */
+  setCloseToTray: bind<[boolean], void>("Service.SetCloseToTray", (enabled: boolean) => [enabled]),
+  /** SetCloseAction saves this machine's window-close preference and touches nothing else. */
+  setCloseAction: bind<[string], SettingsView>("Service.SetCloseAction", (action: string) => [action]),
+  /**
+   * SetLocalTools saves this machine's preferred editor and terminal and
+   * touches nothing else. Both values are canonical tool names or "auto".
+   */
+  setLocalTools: bind<[string, string], SettingsView>("Service.SetLocalTools", (editor: string, terminal: string) => [editor, terminal]),
   /**
    * SyncNow fetches every repository from GitHub, preserving the notes, stage,
    * tags, next step and pin of projects that already exist.
@@ -244,6 +461,11 @@ export const Service = {
   syncNow: bind<[], SyncReport>("Service.SyncNow", () => []),
   /** TestConnection checks a username and token without saving either. */
   testConnection: bind<[string, string], ConnectionInfo>("Service.TestConnection", (username: string, token: string) => [username, token]),
+  /** TestConnectionWithOptions checks a username, token, and unsaved form toggles without saving. */
+  testConnectionWithOptions: bind<[string, string, TestConnectionOptions], ConnectionInfo>(
+    "Service.TestConnectionWithOptions",
+    (username: string, token: string, options: TestConnectionOptions) => [username, token, options],
+  ),
 } as const;
 
 // ---- Events ----
@@ -251,4 +473,6 @@ export const Service = {
 /** Events sent by the Go side. Subscribe with `events.name.on(listener)`. */
 export const events = {
   syncProgress: event<SyncProgress>("sync:progress"),
+  trayUnavailable: event<string>("tray:unavailable"),
+  desktopExitRequested: event<number>("desktop:exit-requested"),
 } as const;
