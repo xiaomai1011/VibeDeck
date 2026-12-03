@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -403,6 +404,7 @@ func projectDetail(p *Project) ProjectDetail {
 		ReadmeHTML:          readme,
 		ReadmeNotice:        p.readmeNotice(),
 		ReadmePreviewNotice: previewNotice,
+		RemoteNotice:        p.remoteNotice(),
 		Commits:             commits,
 		Releases:            releases,
 		HealthParts:         parts,
@@ -477,6 +479,190 @@ func (s *Service) saveProjectMeta(in ProjectMetaInput) (*Project, error) {
 		return nil, fmt.Errorf("保存失败：%w", err)
 	}
 	return p, nil
+}
+
+// RemoveProject removes one project record from the workspace. It only edits
+// VibeDeck's own workspace data: the GitHub repository and every file at the
+// project's local path are left untouched.
+func (s *Service) RemoveProject(projectID int64) (Snapshot, error) {
+	if projectID <= 0 {
+		return Snapshot{}, errors.New("无效的项目 ID")
+	}
+	s.mu.Lock()
+	err := s.removalGuardLocked()
+	if err == nil && s.findLocked(projectID) == nil {
+		err = errors.New("找不到这个项目")
+	}
+	if err == nil {
+		err = s.removeProjectIDsLocked([]int64{projectID})
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return s.GetSnapshot()
+}
+
+// RemoveMissingProjects removes every visible project that a complete GitHub
+// list already reported as missing. It is the same workspace-only removal as
+// RemoveProject, applied to the current missing set.
+func (s *Service) RemoveMissingProjects() (Snapshot, error) {
+	s.mu.Lock()
+	err := s.removalGuardLocked()
+	var ids []int64
+	if err == nil {
+		for _, p := range s.state.visibleProjects() {
+			if p != nil && p.isRemoteMissing() {
+				ids = append(ids, p.ID)
+			}
+		}
+		if len(ids) > 0 {
+			err = s.removeProjectIDsLocked(ids)
+		}
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return s.GetSnapshot()
+}
+
+func (s *Service) removalGuardLocked() error {
+	if s.isolatedPreview {
+		return errors.New("离线预览不支持移除项目")
+	}
+	if s.state == nil {
+		return errors.New("工作区还没有加载完成")
+	}
+	if s.syncing.Load() {
+		return errors.New("正在同步 GitHub，请等待同步完成后再移除项目。")
+	}
+	return s.checkWritableLocked()
+}
+
+// removeProjectIDsLocked expects the workspace lock and its guard checks.
+func (s *Service) removeProjectIDsLocked(ids []int64) error {
+	removed := make(map[int64]struct{}, len(ids))
+	for _, id := range ids {
+		if id > 0 {
+			removed[id] = struct{}{}
+		}
+	}
+	if len(removed) == 0 {
+		return nil
+	}
+	next := *s.state
+	next.Projects = make([]*Project, 0, len(s.state.Projects))
+	for _, p := range s.state.Projects {
+		if p == nil {
+			next.Projects = append(next.Projects, nil)
+			continue
+		}
+		if _, gone := removed[p.ID]; gone {
+			continue
+		}
+		retained := *p // computeHealth mutates scalar fields; do not touch committed state.
+		next.Projects = append(next.Projects, &retained)
+	}
+	if len(next.Projects) == len(s.state.Projects) {
+		return nil // Nothing visible matched the requested IDs.
+	}
+	computeHealth(next.Projects, time.Now())
+	next.User.PublicRepos, next.User.PrivateRepos = 0, 0
+	for _, p := range next.visibleProjects() {
+		if p.Private {
+			next.User.PrivateRepos++
+		} else {
+			next.User.PublicRepos++
+		}
+	}
+	next.PublicListProof = prunePublicListProof(next.PublicListProof, removed)
+	next.AuthListProof = pruneAuthListProof(next.AuthListProof, removed)
+	next.SyncError = clearRemovedMissingSyncError(next.SyncError, removed)
+	if err := s.commitStateLocked(&next); err != nil {
+		return fmt.Errorf("移除项目失败：%w", err)
+	}
+	for id := range removed {
+		delete(s.listed.ids, id)
+		for key, entry := range s.etags {
+			if entry.RepoID == id {
+				delete(s.etags, key)
+			}
+		}
+	}
+	return nil
+}
+
+func prunePublicListProof(proof *publicRepoListProof, removed map[int64]struct{}) *publicRepoListProof {
+	if proof == nil {
+		return nil
+	}
+	ids := make([]int64, 0, len(proof.IDs))
+	for _, id := range proof.IDs {
+		if _, gone := removed[id]; !gone {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	clone := *proof
+	clone.IDs = ids
+	return &clone
+}
+
+func pruneAuthListProof(proof *authRepoListProof, removed map[int64]struct{}) *authRepoListProof {
+	if proof == nil {
+		return nil
+	}
+	ids := make([]int64, 0, len(proof.IDs))
+	for _, id := range proof.IDs {
+		if _, gone := removed[id]; !gone {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	clone := *proof
+	clone.IDs = ids
+	return &clone
+}
+
+// clearRemovedMissingSyncError strips only MissingFromList warnings that belong
+// to removed projects. Warnings for retained projects and unrelated sync errors
+// are always preserved.
+func clearRemovedMissingSyncError(message string, removed map[int64]struct{}) string {
+	if message == "" {
+		return ""
+	}
+	parts := strings.Split(message, "；")
+	kept := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if id, ok := missingWarningRepoID(part); ok {
+			if _, gone := removed[id]; gone {
+				continue
+			}
+		}
+		kept = append(kept, part)
+	}
+	return strings.Join(kept, "；")
+}
+
+func missingWarningRepoID(part string) (int64, bool) {
+	rest, ok := strings.CutPrefix(strings.TrimSpace(part), "仓库 #")
+	if !ok {
+		return 0, false
+	}
+	digits, rest, ok := strings.Cut(rest, " ")
+	if !ok || digits == "" {
+		return 0, false
+	}
+	id, err := strconv.ParseInt(digits, 10, 64)
+	if err != nil || id <= 0 || !strings.HasPrefix(rest, "list (unavailable)：") {
+		return 0, false
+	}
+	return id, strings.Contains(rest, remoteMissingMarker)
 }
 
 func cleanTags(tags []string) []string {
@@ -674,6 +860,7 @@ func (s *Service) SaveSettings(in SettingsInput) (SettingsView, error) {
 	next.CredentialSelection = selection
 	if changedScope {
 		next.PublicListProof = nil
+		next.AuthListProof = nil
 	}
 	if err := s.commitStateLocked(&next); err != nil {
 		if newToken != "" {
@@ -1066,6 +1253,9 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 	canReportMissing := !list.overlap && strings.EqualFold(s.listed.login, observation.login) && s.listed.credential == observation.credential
 	previousPublic := s.state.PublicListProof
 	comparePublic := client.token == "" && identityProven && !list.overlap && previousPublic.matches(list.user.Value.ID, includeForks)
+	previousAuth := s.state.AuthListProof
+	authDigest := credentialDigest(s.state.CreatedAt, client.token)
+	compareAuth := client.token != "" && identityProven && !list.overlap && previousAuth.matches(list.user.Value.ID, includeForks, authDigest)
 	merged := make([]*Project, 0, max(len(list.repos), len(existing)))
 	mergedIDs := make(map[int64]struct{}, len(list.repos))
 	exampleArchive := s.state.ExampleArchive
@@ -1118,8 +1308,14 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 		merged = append(merged, &retained)
 		_, present := observation.ids[old.ID]
 		_, seenBefore := s.listed.ids[old.ID]
-		if !present && (includeForks || !old.Fork) &&
-			(canReportMissing && seenBefore || comparePublic && slices.Contains(previousPublic.IDs, old.ID)) {
+		provenMissing := canReportMissing && seenBefore ||
+			comparePublic && slices.Contains(previousPublic.IDs, old.ID) ||
+			compareAuth && slices.Contains(previousAuth.IDs, old.ID)
+		// An already-persisted MissingFromList marker is durable evidence. Keep
+		// it when a complete, identity-proven list still omits the repository,
+		// even if the in-memory proof was lost by a restart or a scope change.
+		keepMissing := !list.overlap && identityProven && !blockedDemo && old.isRemoteMissing()
+		if !present && (includeForks || !old.Fork) && (provenMissing || keepMissing) {
 			meta := FetchMeta{Status: FetchUnavailable, Message: "MissingFromList：完整列表未列出仓库，已保留本地项目。"}
 			fields := previousFields(old)
 			fields.Repo = fields.Repo.observe(meta, now)
@@ -1155,6 +1351,17 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 			ids = append(ids, repo.ID)
 		}
 		next.PublicListProof = &publicRepoListProof{UserID: list.user.Value.ID, IncludeForks: includeForks, IDs: ids}
+	}
+	if list.overlap || client.token == "" {
+		next.AuthListProof = nil
+	} else if identityProven && !blockedDemo {
+		ids := make([]int64, 0, len(list.repos))
+		for _, repo := range list.repos {
+			ids = append(ids, repo.ID)
+		}
+		next.AuthListProof = &authRepoListProof{
+			UserID: list.user.Value.ID, CredentialDigest: authDigest, IncludeForks: includeForks, IDs: ids,
+		}
 	}
 	coverage := syncComplete
 	switch {

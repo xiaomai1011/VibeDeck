@@ -125,6 +125,8 @@ const METHODS = Object.freeze({
   'Service.OpenExternal': (args) => args.length === 1 && externalURL(args[0]) !== null,
   'Service.ExportData': empty,
   'Service.InspectLocalRepos': empty,
+  'Service.RemoveProject': (args) => args.length === 1 && positiveID(args[0]),
+  'Service.RemoveMissingProjects': empty,
 });
 
 function isCallAllowed(method, args) {

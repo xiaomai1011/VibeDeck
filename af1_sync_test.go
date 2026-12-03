@@ -237,18 +237,24 @@ func TestAF1RestartRetainsRepositoriesWithProofBoundToScope(t *testing.T) {
 	cases := []struct {
 		name         string
 		token        string
+		secondToken  string // non-empty: the second round uses a different credential
 		includeForks bool
 		wantMissing  bool
 	}{
 		{name: "same confirmed public scope", includeForks: true, wantMissing: true},
 		{name: "changed fork scope"},
-		{name: "authenticated grant cannot be proven", token: "synthetic-restart-token", includeForks: true},
+		// The authenticated list proof is persisted (as a salted digest only),
+		// so the same credential still proves an omission after a restart.
+		{name: "same authenticated credential", token: "synthetic-restart-token", includeForks: true, wantMissing: true},
+		// A different credential is not the same list scope and must not
+		// produce a false positive.
+		{name: "rotated authenticated credential", token: "synthetic-restart-token", secondToken: "synthetic-other-token", includeForks: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var omitted atomic.Bool
 			dir := t.TempDir()
-			client := testGitHubClient(t, tc.token, func(w http.ResponseWriter, r *http.Request) {
+			handler := func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/users/example", "/user":
 					fmt.Fprint(w, `{"id":81,"login":"example"}`)
@@ -268,7 +274,8 @@ func TestAF1RestartRetainsRepositoriesWithProofBoundToScope(t *testing.T) {
 					t.Errorf("unexpected request %s", r.URL.Path)
 					w.WriteHeader(404)
 				}
-			})
+			}
+			client := testGitHubClient(t, tc.token, handler)
 			previous := &Service{}
 			if err := previous.openWorkspaceLocked(dir); err != nil {
 				t.Fatal(err)
@@ -287,7 +294,13 @@ func TestAF1RestartRetainsRepositoriesWithProofBoundToScope(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = reopened.closeWorkspace() })
 			omitted.Store(true)
-			report, err := reopened.runSync(t.Context(), client, "example", tc.includeForks, tc.token != "")
+			secondClient := client
+			secondToken := tc.token
+			if tc.secondToken != "" {
+				secondToken = tc.secondToken
+				secondClient = testGitHubClient(t, secondToken, handler)
+			}
+			report, err := reopened.runSync(t.Context(), secondClient, "example", tc.includeForks, secondToken != "")
 			if err != nil || report.Removed != 0 {
 				t.Fatalf("second round: %+v, %v", report.Run, err)
 			}
@@ -298,6 +311,9 @@ func TestAF1RestartRetainsRepositoriesWithProofBoundToScope(t *testing.T) {
 			missing := len(report.WarningDetails) == 1 && report.WarningDetails[0].Endpoint == "list" && report.WarningDetails[0].RepoID == 11
 			if missing != tc.wantMissing || (projects[0].Fields.Repo.Quality == QualityStale) != tc.wantMissing {
 				t.Fatalf("incorrect missing evidence for scope: warning=%v quality=%s", report.Warnings, projects[0].Fields.Repo.Quality)
+			}
+			if projects[0].isRemoteMissing() != tc.wantMissing {
+				t.Fatalf("remoteMissing projection = %v, want %v", projects[0].isRemoteMissing(), tc.wantMissing)
 			}
 		})
 	}

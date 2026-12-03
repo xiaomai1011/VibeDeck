@@ -143,6 +143,7 @@ type workspaceCommon struct {
 	ExampleReviewVersion    int                  `json:"exampleReviewVersion,omitempty"`
 	CompleteSyncVerified    bool                 `json:"completeSyncVerified,omitempty"`
 	PublicListProof         *publicRepoListProof `json:"publicListProof,omitempty"`
+	AuthListProof           *authRepoListProof   `json:"authListProof,omitempty"`
 	AccountID               int64                `json:"accountID,omitempty"`
 	LegacyLoginFromSettings bool                 `json:"legacyLoginFromSettings,omitempty"`
 	ImportedIdentityPending bool                 `json:"importedIdentityPending,omitempty"`
@@ -255,6 +256,7 @@ func workspaceCommonFrom(s *appState) workspaceCommon {
 		WeeklyPlans: s.WeeklyPlans, Inbox: s.Inbox, Snapshots: s.Snapshots, SyncRuns: s.SyncRuns,
 		ExamplesClassified: s.ExamplesClassified, ExampleReviewVersion: s.ExampleReviewVersion, ExampleArchive: workspaceMapSlice(s.ExampleArchive, workspaceProjectFrom),
 		CompleteSyncVerified: s.CompleteSyncVerified, PublicListProof: s.PublicListProof,
+		AuthListProof: s.AuthListProof,
 		AccountID: s.AccountID, LegacyLoginFromSettings: s.LegacyLoginFromSettings,
 		ImportedIdentityPending: s.ImportedIdentityPending, CredentialSelection: s.CredentialSelection,
 	}
@@ -267,6 +269,7 @@ func (c workspaceCommon) state(projects []*Project) *appState {
 		Projects: projects, WeeklyPlans: c.WeeklyPlans, Inbox: c.Inbox, Snapshots: c.Snapshots, SyncRuns: c.SyncRuns,
 		ExamplesClassified: c.ExamplesClassified, ExampleReviewVersion: c.ExampleReviewVersion, ExampleArchive: workspaceMapSlice(c.ExampleArchive, workspaceProject.project),
 		CompleteSyncVerified: c.CompleteSyncVerified, PublicListProof: c.PublicListProof,
+		AuthListProof: c.AuthListProof,
 		AccountID: c.AccountID, LegacyLoginFromSettings: c.LegacyLoginFromSettings,
 		ImportedIdentityPending: c.ImportedIdentityPending, CredentialSelection: c.CredentialSelection,
 	}
@@ -438,6 +441,17 @@ func validateWorkspace(s *appState) error {
 		for _, id := range proof.IDs {
 			if id <= 0 || !addWorkspaceKey(seen, id) {
 				return errors.New("公开仓库清单证据无效")
+			}
+		}
+	}
+	if proof := s.AuthListProof; proof != nil {
+		if proof.UserID <= 0 || len(proof.IDs) > 1000 || !validCredentialDigest(proof.CredentialDigest) {
+			return errors.New("认证仓库清单证据无效")
+		}
+		seen := make(map[int64]struct{}, len(proof.IDs))
+		for _, id := range proof.IDs {
+			if id <= 0 || !addWorkspaceKey(seen, id) {
+				return errors.New("认证仓库清单证据无效")
 			}
 		}
 	}

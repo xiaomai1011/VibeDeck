@@ -32,6 +32,7 @@ type appState struct {
 	ExampleReviewVersion    int                  `json:"exampleReviewVersion,omitempty"`
 	CompleteSyncVerified    bool                 `json:"completeSyncVerified,omitempty"`
 	PublicListProof         *publicRepoListProof `json:"publicListProof,omitempty"`
+	AuthListProof           *authRepoListProof   `json:"authListProof,omitempty"`
 	AccountID               int64                `json:"accountID,omitempty"`
 	LegacyLoginFromSettings bool                 `json:"legacyLoginFromSettings,omitempty"`
 	ImportedIdentityPending bool                 `json:"importedIdentityPending,omitempty"`
@@ -281,6 +282,7 @@ func projectCard(p *Project, now time.Time) ProjectCard {
 		Pinned: p.Pinned, ManualRevision: p.manualRevision(), HasReadme: strings.TrimSpace(p.Readme) != "",
 		Health: evaluation.Score, HealthGrade: evaluation.Grade, HealthQuality: evaluation.Quality,
 		HealthKnownWeight: evaluation.KnownWeight, RepoQuality: fields.Repo.Quality, CommitsQuality: fields.Commits.Quality,
+		RemoteMissing: p.isRemoteMissing(), RemoteNotice: p.remoteNotice(),
 		NeedsAttention: needsAttention(p, evaluation, now), Activity: normalizeWeeks(p.Activity),
 		Focus: p.Focus, Blocked: p.Blocked, BlockerNote: p.BlockerNote, LocalPath: p.LocalPath,
 		ReadmeQuality:         fields.Readme.Quality,

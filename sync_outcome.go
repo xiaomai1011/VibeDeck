@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"reflect"
@@ -21,6 +23,47 @@ type publicRepoListProof struct {
 
 func (p *publicRepoListProof) matches(userID int64, includeForks bool) bool {
 	return p != nil && userID > 0 && p.UserID == userID && p.IncludeForks == includeForks
+}
+
+// authRepoListProof is the authenticated counterpart of publicRepoListProof.
+// It stores only a salted digest of the credential, never the token itself, so
+// a restart can still prove that the same credential saw this exact list.
+type authRepoListProof struct {
+	UserID           int64   `json:"userId"`
+	CredentialDigest string  `json:"credentialDigest"`
+	IncludeForks     bool    `json:"includeForks"`
+	IDs              []int64 `json:"repoIds"`
+}
+
+func (p *authRepoListProof) matches(userID int64, includeForks bool, digest string) bool {
+	return p != nil && userID > 0 && p.UserID == userID && p.IncludeForks == includeForks &&
+		p.CredentialDigest != "" && p.CredentialDigest == digest
+}
+
+// credentialDigest salts the token with a non-secret workspace value so the
+// persisted proof can identify one credential without ever storing it.
+func credentialDigest(salt time.Time, token string) string {
+	if token == "" {
+		return ""
+	}
+	workspaceSalt := salt.UTC().Format(time.RFC3339Nano)
+	if workspaceSalt == "" || salt.IsZero() {
+		workspaceSalt = "vibedeck"
+	}
+	sum := sha256.Sum256([]byte(workspaceSalt + "\x00" + token))
+	return hex.EncodeToString(sum[:])
+}
+
+func validCredentialDigest(digest string) bool {
+	if len(digest) != 2*sha256.Size {
+		return false
+	}
+	for _, c := range digest {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *appState) recordSyncRun(run SyncRun, diagnostic string) {

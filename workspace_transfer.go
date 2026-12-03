@@ -48,6 +48,7 @@ func encodeWorkspaceExport(state *State, now time.Time) ([]byte, error) {
 	portable.Settings.PreferredEditor = ""
 	portable.Settings.PreferredTerminal = ""
 	portable.PublicListProof = nil
+	portable.AuthListProof = nil
 	portable.CredentialSelection = ""
 	data, err := encodeWorkspaceV2(&portable)
 	if err != nil {
@@ -122,6 +123,7 @@ func decodeWorkspaceExport(data []byte) (*State, error) {
 	state.ExampleReviewVersion = exampleReviewVersion
 	state.ImportedIdentityPending = state.AccountID > 0
 	state.PublicListProof = nil
+	state.AuthListProof = nil
 	return state, nil
 }
 
@@ -160,7 +162,7 @@ func noTransferSecrets(d *json.Decoder) bool {
 				}
 				seen[lower] = true
 				switch strings.NewReplacer("_", "", "-", "").Replace(lower) {
-				case "authorization", "token", "accesstoken", "refreshtoken", "githubtoken", "ghtoken", "vibedeckgithubtoken", "credentialselection", "etag", "etags", "authid", "publiclistproof":
+				case "authorization", "token", "accesstoken", "refreshtoken", "githubtoken", "ghtoken", "vibedeckgithubtoken", "credentialselection", "etag", "etags", "authid", "publiclistproof", "authlistproof":
 					return false
 				}
 				if !walk(depth + 1) {

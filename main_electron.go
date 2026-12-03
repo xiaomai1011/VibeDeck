@@ -95,6 +95,14 @@ func (s *Service) invokeDesktop(method, payload string) (any, error) {
 			return nil, err
 		}
 		return nil, s.ResolveHistoricalExample(id, keep)
+	case "Service.RemoveProject":
+		projectID, err := argsAs[int64](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		return s.RemoveProject(projectID)
+	case "Service.RemoveMissingProjects":
+		return s.RemoveMissingProjects()
 	case "Service.SaveProjectMeta":
 		in, err := argsAs[ProjectMetaInput](args, 0)
 		if err != nil {

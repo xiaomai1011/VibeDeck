@@ -196,6 +196,20 @@ test('IPC allows TestConnectionWithOptions, optional settings flags, and termina
   assert.equal(progressFromJSON(JSON.stringify({ ...terminal, report: 'bad' })), null);
 });
 
+test('IPC allows workspace-only project removal with strict arity and positive IDs', () => {
+  assert.equal(isCallAllowed('Service.RemoveProject', [101]), true);
+  assert.equal(isCallAllowed('Service.RemoveMissingProjects', []), true);
+  for (const args of [
+    [], [101, 102], ['101'], [0], [-1], [1.5], [Number.MAX_SAFE_INTEGER + 1],
+    [null], [true], [{}], [{ id: 101 }], [undefined], [Number.NaN], [Infinity],
+  ]) {
+    assert.equal(isCallAllowed('Service.RemoveProject', args), false, JSON.stringify(args));
+  }
+  for (const args of [[101], [0], [null], [undefined], [true], ['x']]) {
+    assert.equal(isCallAllowed('Service.RemoveMissingProjects', args), false, JSON.stringify(args));
+  }
+});
+
 test('createWasmFS polyfills O_DIRECTORY cleanly for directories and rejects regular files', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-wasmfs-'));
   const file = path.join(dir, 'note.txt');

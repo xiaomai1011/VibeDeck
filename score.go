@@ -421,6 +421,9 @@ func ComputeStats(projects []*Project, now time.Time) Stats {
 		if p.LocalPath != "" {
 			stats.LocalBound++
 		}
+		if p.isRemoteMissing() {
+			stats.RemoteMissing++
+		}
 		if previousFields(p).Repo.Quality == QualityConfirmed {
 			stats.RepoMetricsCount++
 			stats.Stars += p.Stars

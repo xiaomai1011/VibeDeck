@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"strings"
 	"time"
 )
 
@@ -95,6 +96,28 @@ type Project struct {
 	LocalPath         string              `json:"localPath,omitempty"`
 }
 
+// remoteMissingMarker is written into the repo field state when a complete
+// repository list no longer contains a project that was observed earlier.
+const remoteMissingMarker = "MissingFromList"
+
+// isRemoteMissing reports whether a complete GitHub list has already told us
+// that this repository is gone from the account. The marker is persisted in the
+// field state, so it also recognizes records written before this projection
+// existed, without any migration.
+func (p *Project) isRemoteMissing() bool {
+	return p != nil && p.Fields != nil && p.Fields.Repo.FetchStatus == FetchUnavailable &&
+		strings.Contains(p.Fields.Repo.Message, remoteMissingMarker)
+}
+
+// remoteNotice explains, in user-facing terms, why a missing repository is
+// still part of the workspace.
+func (p *Project) remoteNotice() string {
+	if !p.isRemoteMissing() {
+		return ""
+	}
+	return "GitHub 完整列表未返回该仓库，可能已在远端删除、转为私有或当前令牌无权限；本地笔记与绑定已保留。"
+}
+
 // manualRevision identifies the current manual metadata within this project.
 func (p *Project) manualRevision() string {
 	data := binary.AppendVarint(nil, p.ID)
@@ -177,6 +200,8 @@ type ProjectCard struct {
 	HealthKnownWeight     int              `json:"healthKnownWeight"`
 	RepoQuality           DataQuality      `json:"repoQuality"`
 	CommitsQuality        DataQuality      `json:"commitsQuality"`
+	RemoteMissing         bool             `json:"remoteMissing,omitempty"`
+	RemoteNotice          string           `json:"remoteNotice,omitempty"`
 	NeedsAttention        bool             `json:"needsAttention"`
 	Activity              []int            `json:"activity"`
 	LatestCommit          *Commit          `json:"latestCommit"`
@@ -198,6 +223,7 @@ type ProjectDetail struct {
 	ReadmeHTML          string       `json:"readmeHTML"`
 	ReadmeNotice        string       `json:"readmeNotice,omitempty"`
 	ReadmePreviewNotice string       `json:"readmePreviewNotice,omitempty"`
+	RemoteNotice        string       `json:"remoteNotice,omitempty"`
 	Commits             []Commit     `json:"commits"`
 	Releases            []Release    `json:"releases"`
 	HealthParts         []HealthPart `json:"healthParts"`
@@ -246,6 +272,7 @@ type Stats struct {
 	Focused           int            `json:"focused"`
 	Blocked           int            `json:"blocked"`
 	LocalBound        int            `json:"localBound"`
+	RemoteMissing     int            `json:"remoteMissing,omitempty"`
 }
 
 // UserProfile is the GitHub account the workspace belongs to.
