@@ -1,92 +1,213 @@
-from PIL import Image, ImageDraw, ImageFilter
+"""Generate the VibeDeck (Maisei Planetarium / MyGO!!!!! Edition) application icon.
+
+Visual motif: Sculptural flat-print Planetarium Astrolabe emblem ("迷星星盘").
+Matte midnight sky plate (#070B14) with a crisp 1px rim (#24314A), subtle outer
+celestial orbit ring, dashed warm-amber telescope reticle (#E09858), razor-sharp
+4-point geometric Polaris star (#EEF2FA), and two orbiting companion stars
+(amber focus beacon + Tomori sky star). Zero glossy gradients or plastic bevels;
+engineered for instant legibility from 16x16 Windows tray up to 256x256 Desktop.
+"""
+
+from io import BytesIO
 import math
+import os
+from pathlib import Path
+import shutil
+import struct
 
-S = 2048
-img = Image.new("RGBA", (S, S), (8, 20, 17, 255))
-px = img.load()
+from PIL import Image, ImageDraw
 
-# radial gradient background
-cx, cy = S * 0.46, S * 0.42
-maxd = math.hypot(S, S) * 0.72
-for y in range(S):
-    for x in range(0, S, 2):
-        d = math.hypot(x - cx, y - cy) / maxd
-        t = max(0.0, min(1.0, d))
-        r = int(26 * (1 - t) + 7 * t)
-        g = int(62 * (1 - t) + 19 * t)
-        b = int(51 * (1 - t) + 15 * t)
-        px[x, y] = (r, g, b, 255)
-        if x + 1 < S:
-            px[x + 1, y] = (r, g, b, 255)
+ROOT = Path(__file__).resolve().parents[1]
+S = 1024
 
-draw = ImageDraw.Draw(img, "RGBA")
+SKY_BG = (7, 11, 20, 255)          # #070B14 matte planetarium midnight
+RIM_COL = (36, 49, 74, 255)        # #24314A crisp architectural rim
+OUTER_ORBIT = (238, 242, 250, 62)  # faint chalk-white outer orbit
+AMBER_RETICLE = (224, 152, 88, 220)  # #E09858 night-vision amber reticle
+STAR_CHALK = (238, 242, 250, 255)  # #EEF2FA geometric Polaris star
+STAR_TOMORI = (119, 187, 221, 255) # #77BBDD Tomori sky companion star
+STAR_AMBER = (224, 152, 88, 255)   # #E09858 locked focus star
 
-# soft glow behind the cards
-glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-gd = ImageDraw.Draw(glow)
-gd.ellipse((S * 0.18, S * 0.18, S * 0.86, S * 0.86), fill=(216, 243, 122, 26))
-glow = glow.filter(ImageFilter.GaussianBlur(120))
-img.alpha_composite(glow)
 
-card_w, card_h = 860, 600
-front = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 0))
-fd = ImageDraw.Draw(front)
-fd.rounded_rectangle((0, 0, card_w, card_h), radius=74, fill=(244, 240, 230, 255))
-# top bar: little window dots
-fd.rounded_rectangle((54, 52, 108, 106), radius=18, fill=(19, 45, 37, 255))
-fd.rounded_rectangle((126, 52, 180, 106), radius=18, fill=(216, 243, 122, 255))
-fd.rounded_rectangle((198, 52, 252, 106), radius=18, fill=(242, 191, 94, 255))
-# big V
-try:
-    from PIL import ImageFont
-    font = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 300)
-    fd.text((58, 135), "V", font=font, fill=(15, 48, 38, 255))
-except Exception:
-    fd.polygon([(100, 190), (210, 190), (300, 450), (390, 190), (500, 190), (350, 520), (250, 520)], fill=(15, 48, 38, 255))
-# activity bars along the bottom
-bars = [18, 34, 26, 46, 38, 60, 52]
-x = 60
-for i, h in enumerate(bars):
-    color = (216, 243, 122, 255) if i >= 5 else (19, 45, 37, 235)
-    fd.rounded_rectangle((x, 548 - h, x + 46, 548), radius=16, fill=color)
-    x += 62
-# caption line to the right of the bars
-fd.rounded_rectangle((520, 514, 700, 528), radius=7, fill=(19, 45, 37, 110))
-fd.rounded_rectangle((520, 542, 610, 556), radius=7, fill=(19, 45, 37, 70))
+def draw_dashed_circle(
+    draw: ImageDraw.ImageDraw,
+    cx: int,
+    cy: int,
+    radius: int,
+    color: tuple[int, int, int, int],
+    width: int,
+    segments: int = 12,
+    duty: float = 0.56,
+) -> None:
+    bbox = (cx - radius, cy - radius, cx + radius, cy + radius)
+    step = 360.0 / segments
+    arc_span = step * duty
+    for i in range(segments):
+        start = i * step + 12.0
+        draw.arc(bbox, start=start, end=start + arc_span, fill=color, width=width)
 
-# shadow behind front card
-shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-sd = ImageDraw.Draw(shadow)
-sd.rounded_rectangle((S / 2 - card_w / 2 + 12, S / 2 - card_h / 2 + 36, S / 2 + card_w / 2 + 12, S / 2 + card_h / 2 + 36), radius=74, fill=(0, 0, 0, 150))
-shadow = shadow.filter(ImageFilter.GaussianBlur(36))
-img.alpha_composite(shadow)
 
-# side cards, fanned
-def side_card(angle, fill):
-    layer = Image.new("RGBA", (card_w + 80, card_h + 80), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    d.rounded_rectangle((40, 40, card_w + 40, card_h + 40), radius=74, fill=fill)
-    layer = layer.rotate(angle, resample=Image.BICUBIC, expand=True)
-    return layer
+def make_icon() -> Image.Image:
+    # 2x supersampling for crisp anti-aliased geometry.
+    scale = 2
+    size = S * scale
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
 
-left = side_card(14, (216, 243, 122, 255))
-right = side_card(-11, (242, 191, 94, 255))
-img.alpha_composite(left, (int(S * 0.16), int(S * 0.24)))
-img.alpha_composite(right, (int(S * 0.39), int(S * 0.21)))
-img.alpha_composite(front, (int((S - card_w) / 2), int((S - card_h) / 2) + 30))
+    pad = 24 * scale
+    radius = 220 * scale
+    draw.rounded_rectangle(
+        (pad, pad, size - pad, size - pad),
+        radius=radius,
+        fill=SKY_BG,
+        outline=RIM_COL,
+        width=20 * scale,
+    )
 
-# sparkle top right
-def sparkle(d, cx, cy, r, fill):
-    pts = []
-    for i in range(16):
-        a = math.pi * 2 * i / 16 - math.pi / 2
-        rr = r if i % 4 == 0 else (r * 0.32 if i % 2 == 0 else r * 0.13)
-        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
-    d.polygon(pts, fill=fill)
+    cx = size // 2
+    cy = size // 2
 
-sparkle(draw, S * 0.83, S * 0.18, 106, (242, 191, 94, 255))
-sparkle(draw, S * 0.16, S * 0.83, 48, (244, 240, 230, 220))
+    # Outer celestial orbit circle
+    outer_r = 324 * scale
+    draw.ellipse(
+        (cx - outer_r, cy - outer_r, cx + outer_r, cy + outer_r),
+        outline=OUTER_ORBIT,
+        width=18 * scale,
+    )
 
-img = img.resize((1024, 1024), Image.LANCZOS)
-img.save(r"D:\Documents\deepseek-harness\default-workspace\vibedeck\resources\icon.png")
-print("icon written")
+    # Inner dashed night-vision amber reticle ring
+    inner_r = 186 * scale
+    draw_dashed_circle(draw, cx, cy, inner_r, AMBER_RETICLE, width=20 * scale, segments=8, duty=0.55)
+
+    # Razor-sharp 4-point Polaris geometric star (no glossy facets)
+    tip = 304 * scale
+    waist = 44 * scale
+    star_pts = [
+        (cx, cy - tip),
+        (cx + waist, cy - waist),
+        (cx + tip, cy),
+        (cx + waist, cy + waist),
+        (cx, cy + tip),
+        (cx - waist, cy + waist),
+        (cx - tip, cy),
+        (cx - waist, cy - waist),
+    ]
+    draw.polygon(star_pts, fill=STAR_CHALK)
+
+    # Subtle matte midnight pinhole at very center for precision instrument look
+    pin_r = 22 * scale
+    draw.ellipse((cx - pin_r, cy - pin_r, cx + pin_r, cy + pin_r), fill=SKY_BG)
+
+    # Top-right orbiting amber focus beacon on outer orbit (-45 deg)
+    ax = int(cx + math.cos(-math.pi / 4) * outer_r)
+    ay = int(cy + math.sin(-math.pi / 4) * outer_r)
+    ar = 56 * scale
+    draw.ellipse((ax - ar - 14 * scale, ay - ar - 14 * scale, ax + ar + 14 * scale, ay + ar + 14 * scale), fill=SKY_BG)
+    draw.ellipse((ax - ar, ay - ar, ax + ar, ay + ar), fill=STAR_AMBER)
+
+    # Bottom-left Tomori sky companion star on outer orbit (+135 deg)
+    tx = int(cx + math.cos(3 * math.pi / 4) * outer_r)
+    ty = int(cy + math.sin(3 * math.pi / 4) * outer_r)
+    tr = 38 * scale
+    draw.ellipse((tx - tr - 10 * scale, ty - tr - 10 * scale, tx + tr + 10 * scale, ty + tr + 10 * scale), fill=SKY_BG)
+    draw.ellipse((tx - tr, ty - tr, tx + tr, ty + tr), fill=STAR_TOMORI)
+
+    return img.resize((S, S), Image.Resampling.LANCZOS)
+
+
+def encode_ico_bmp_entry(img: Image.Image) -> bytes:
+    """Encode a <=128px RGBA frame as a standard 32-bit BGRA BMP/DIB ICO entry."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    pixels = rgba.tobytes()
+
+    xor_rows = bytearray()
+    row_stride = w * 4
+    for y in range(h - 1, -1, -1):
+        start = y * row_stride
+        row = pixels[start : start + row_stride]
+        for x in range(0, row_stride, 4):
+            r, g, b, a = row[x], row[x + 1], row[x + 2], row[x + 3]
+            xor_rows.extend((b, g, r, a))
+
+    and_row_bytes = ((w + 31) // 32) * 4
+    and_mask = bytearray()
+    for y in range(h - 1, -1, -1):
+        row_bits = bytearray(and_row_bytes)
+        start = y * row_stride
+        for x in range(w):
+            a = pixels[start + x * 4 + 3]
+            if a < 16:
+                row_bits[x // 8] |= 1 << (7 - (x % 8))
+        and_mask.extend(row_bits)
+
+    header = struct.pack(
+        "<IiiHHIIiiII",
+        40,
+        w,
+        h * 2,
+        1,
+        32,
+        0,
+        len(xor_rows) + len(and_mask),
+        0,
+        0,
+        0,
+        0,
+    )
+    return header + xor_rows + and_mask
+
+
+def save_windows_ico(master: Image.Image, target: Path) -> None:
+    sizes = [16, 24, 32, 48, 64, 128, 256]
+    entries: list[tuple[int, bytes]] = []
+    for sz in sizes:
+        frame = master.resize((sz, sz), Image.Resampling.LANCZOS)
+        if sz >= 256:
+            buf = BytesIO()
+            frame.save(buf, format="PNG")
+            entries.append((sz, buf.getvalue()))
+        else:
+            entries.append((sz, encode_ico_bmp_entry(frame)))
+
+    out = bytearray()
+    out.extend(struct.pack("<HHH", 0, 1, len(entries)))
+    offset = 6 + 16 * len(entries)
+    for sz, blob in entries:
+        dim = 0 if sz >= 256 else sz
+        out.extend(struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(blob), offset))
+        offset += len(blob)
+    for _, blob in entries:
+        out.extend(blob)
+    target.write_bytes(bytes(out))
+
+
+def main() -> None:
+    image = make_icon()
+    resources = ROOT / "resources"
+    resources.mkdir(exist_ok=True)
+    icon_png = resources / "icon.png"
+    icon_ico = resources / "VibeDeck.ico"
+    image.save(icon_png)
+    save_windows_ico(image, icon_ico)
+
+    assets = ROOT / "src" / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(icon_png, assets / "icon.png")
+
+    public_dir = ROOT / "public"
+    public_dir.mkdir(exist_ok=True)
+    image.resize((64, 64), Image.Resampling.LANCZOS).save(public_dir / "favicon.png")
+    shutil.copyfile(icon_ico, public_dir / "favicon.ico")
+
+    local_app = os.environ.get("LOCALAPPDATA")
+    if local_app:
+        local_dir = Path(local_app) / "VibeDeck"
+        local_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(icon_ico, local_dir / "VibeDeck.ico")
+
+    print("wrote sculptural Planetarium ICO to resources/VibeDeck.ico, public/favicon.ico, and %LOCALAPPDATA%\\VibeDeck\\VibeDeck.ico")
+
+
+if __name__ == "__main__":
+    main()

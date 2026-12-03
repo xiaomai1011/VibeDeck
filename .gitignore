@@ -3,7 +3,11 @@ dist/
 build/
 build-e2e/
 .data*/
+/userdata/
 .webview2*/
 .gotmp/
+.tmp/
+.impeccable/
+shots/
 *.log
 vibedeck.exe
