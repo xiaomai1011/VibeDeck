@@ -18,36 +18,41 @@ import (
 	"unicode/utf8"
 )
 
-const appVersion = "1.0.0"
+const appVersion = fallbackAppVersion
 const closeToTraySupported = runtime.GOOS == "windows"
 
 // Service is the value bound to the frontend. Its exported methods become the
 // typed client in src/mygo.ts. Every method is safe to call concurrently.
 type Service struct {
-	mu                 sync.Mutex
-	state              *appState
-	path               string
-	dataPath           string
-	dataDir            string
-	token              tokenInfo
-	tokenDeps          *tokenPolicyDeps           // immutable; synthetic overrides only
-	clientFactory      func(string) *githubClient // synthetic HTTP tests only
-	initErr            error
-	initFailStamp      workspaceStamp
-	initialized        bool
-	closeToTrayEnabled atomic.Bool // committed preference, safe for the window thread to read
-	syncing            atomic.Bool
-	listed             observedRepoList // in-memory evidence only; v1 has no persisted scope proof
-	etags              etagCache
-	cacheGeneration    uint64
-	settingsRevision   uint64
-	requestScope       context.Context
-	cancelRequests     context.CancelCauseFunc
-	lastRun            SyncRun
-	workspace          *workspaceGuard
-	store              *JSONStore
-	pendingImport      *pendingWorkspaceImport
-	isolatedPreview    bool                                          // only the offline Electron host constructs this variant
+	mu                   sync.Mutex
+	state                *appState
+	path                 string
+	dataPath             string
+	dataDir              string
+	token                tokenInfo
+	tokenDeps            *tokenPolicyDeps           // immutable; synthetic overrides only
+	clientFactory        func(string) *githubClient // synthetic HTTP tests only
+	initErr              error
+	initFailStamp        workspaceStamp
+	initialized          bool
+	closeToTrayEnabled   atomic.Bool // committed preference, safe for the window thread to read
+	syncing              atomic.Bool
+	listed               observedRepoList // in-memory evidence only; v1 has no persisted scope proof
+	etags                etagCache
+	cacheGeneration      uint64
+	settingsRevision     uint64
+	requestScope         context.Context
+	cancelRequests       context.CancelCauseFunc
+	lastRun              SyncRun
+	workspace            *workspaceGuard
+	store                *JSONStore
+	pendingImport        *pendingWorkspaceImport
+	updaterBackend       appUpdaterBackend
+	updateState          UpdateState
+	updateCandidate      *appUpdateCandidate
+	installedUpdate      *appUpdateCandidate
+	updateOperation      *appUpdateOperation
+	isolatedPreview      bool                                          // only the offline Electron host constructs this variant
 	pickDirFn            func(context.Context, string) (string, error) // synthetic tests only
 	discoverRootsFn      func() []string                               // synthetic tests only
 	discoveredCandidates map[int64]map[string]bool                     // server-approved paths from latest discovery
@@ -81,12 +86,16 @@ func (s *Service) scopedRequest(ctx context.Context, generation uint64) (context
 	if err := s.checkWritableLocked(); err != nil {
 		return nil, nil, err
 	}
+	request, cancel := context.WithCancelCause(ctx)
+	stop := context.AfterFunc(s.requestScopeLocked(), func() { cancel(errSyncScopeChanged) })
+	return request, func() { stop(); cancel(nil) }, nil
+}
+
+func (s *Service) requestScopeLocked() context.Context {
 	if s.requestScope == nil {
 		s.requestScope, s.cancelRequests = context.WithCancelCause(context.Background())
 	}
-	request, cancel := context.WithCancelCause(ctx)
-	stop := context.AfterFunc(s.requestScope, func() { cancel(errSyncScopeChanged) })
-	return request, func() { stop(); cancel(nil) }, nil
+	return s.requestScope
 }
 
 var errSyncScopeChanged = errors.New("同步期间更改了 GitHub 帐号或工作区，本轮结果未保存。")
@@ -125,6 +134,9 @@ func (s *Service) Init() error {
 				log.Print("启动同步未完成，请在应用内查看同步状态")
 			}
 		}()
+	}
+	if s.workspace.readOnly == nil && !s.isolatedPreview && !s.state.Settings.DisableAutoUpdateCheck && s.updater().CanCheck() {
+		go s.checkForUpdateOnStartup(s.requestScopeLocked())
 	}
 	return nil
 }
@@ -230,17 +242,19 @@ func (s *Service) RestoreLastGood() error {
 	return nil
 }
 
-// Called when the native event loop has shut down, not exported to the renderer.
+// Releases the workspace before MyGo launches a replacement process.
 func (s *Service) closeWorkspace() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.resetETagsLocked()
 	s.pendingImport = nil
 	s.discoveredCandidates = nil
-	if s.store != nil {
-		return s.store.Close()
+	if s.store == nil {
+		return nil
 	}
-	return nil
+	err := s.store.Close()
+	s.store, s.path = nil, ""
+	return err
 }
 
 func (s *Service) settingsViewLocked() SettingsView {
@@ -257,8 +271,10 @@ func (s *Service) settingsViewLocked() SettingsView {
 		CloseAction:    action,
 		CanCloseToTray: canCloseToTray(),
 		// The renderer always gets a canonical tool name, never "".
-		PreferredEditor:   localToolView(preferredEditor),
-		PreferredTerminal: localToolView(preferredTerminal),
+		PreferredEditor:         localToolView(preferredEditor),
+		PreferredTerminal:       localToolView(preferredTerminal),
+		AutoCheckUpdates:        !s.state.Settings.DisableAutoUpdateCheck,
+		UpdateIncludePrerelease: s.state.Settings.UpdateIncludePrerelease,
 		// TokenSaved means "this app owns a credential in the OS store".
 		// A token picked up from gh or the environment is active but cannot be
 		// cleared here, so the UI must not offer a delete button for it.

@@ -9,6 +9,22 @@ import (
 	"os"
 )
 
+func broadcastUpdateState(UpdateState) {}
+
+type disabledAppUpdater struct{}
+
+func newPlatformUpdater() appUpdaterBackend       { return disabledAppUpdater{} }
+func (disabledAppUpdater) CurrentVersion() string { return fallbackAppVersion }
+func (disabledAppUpdater) CanCheck() bool         { return false }
+func (disabledAppUpdater) CanSelfUpdate() bool    { return false }
+func (disabledAppUpdater) DisabledReason() string {
+	return "当前运行环境不支持检查或安装更新。"
+}
+func (u disabledAppUpdater) Check(context.Context, bool) (*appUpdateCandidate, error) {
+	return nil, errors.New(u.DisabledReason())
+}
+func (u disabledAppUpdater) Relaunch(context.Context) error { return errors.New(u.DisabledReason()) }
+
 func seedUserProfile(username string) UserProfile {
 	return UserProfile{Login: username, Name: "VibeDeck 示例", Bio: "内置演示工作区。"}
 }

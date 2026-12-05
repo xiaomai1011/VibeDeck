@@ -1,4 +1,4 @@
-import type { SettingsViewEx } from "../bridge";
+import type { SettingsViewEx, UpdateStatus } from "../bridge";
 import { icon, mygoFiveMarks } from "../icons";
 import { escapeHTML, relativeTime, shortDate, syncAttemptLabel } from "../format";
 import { avatarHTML, externalLink, noticeHTML } from "../components/charts";
@@ -23,6 +23,63 @@ export function renderTokenWarningHTML(settings: SettingsViewEx): string {
     return `<p class="field-note token-warning-collapsed">已收起 ${escapeHTML(settings.tokenSource)} 权限提醒 · <button class="text-btn" type="button" data-action="restore-token-warning">展开查看</button></p>`;
   }
   return `<div class="inline-warning token-warning-box">${icon("alert", 15)}<p>${escapeHTML(settings.tokenWarning)}</p><button class="text-btn token-warning-dismiss" type="button" data-action="dismiss-token-warning">收起</button></div>`;
+}
+
+const releasesURL = "https://github.com/xiaomai1011/VibeDeck/releases";
+
+export function renderUpdateCard(): string {
+  const snapshot = state.snapshot;
+  if (!snapshot) return "";
+  const u = state.update;
+  const version = u?.currentVersion || snapshot.appVersion;
+  const status = u?.status ?? "idle";
+  const percent = Math.round(Math.min(100, Math.max(0, u?.percent ?? 0)));
+  const busy = status === "checking" || status === "downloading";
+  const ro = Boolean(readOnlyReason());
+  const labels: Record<UpdateStatus, string> = {
+    idle: u?.lastCheckedAt ? "已是最新" : u?.canCheck ? "尚未检查" : "无法检查",
+    checking: "检查中…",
+    available: `发现 v${u?.availableVersion ?? ""}`,
+    downloading: `下载并验签 ${percent}%`,
+    ready: "已就绪 · 待重启",
+    error: "检查失败",
+  };
+  const showRelease = u?.availableVersion && (status === "available" || status === "downloading" || status === "ready");
+  const displayTime = u?.lastCheckedAt ? new Date(u.lastCheckedAt).toLocaleString("zh-CN", { hour12: false }) : "尚未检查";
+  const downloadedMB = ((u?.downloadedBytes ?? 0) / (1024 * 1024)).toFixed(1);
+  const totalMB = u?.totalBytes ? ` / ${(u.totalBytes / (1024 * 1024)).toFixed(1)}` : "";
+  const disablePreferences = ro || !u?.canCheck;
+
+  return `<section class="surface-panel update-card" id="set-update" aria-labelledby="set-update-title">
+    <div class="panel-head">
+      <h2 id="set-update-title">应用版本与自动更新</h2>
+      <span class="version-chip">v${escapeHTML(version)}</span>
+    </div>
+    <div class="update-meta">
+      <span class="update-status" data-update-status="${status}" ${status === "downloading" ? "" : 'role="status"'}>${escapeHTML(labels[status])}</span>
+      <span class="field-note">上次检查 · ${escapeHTML(displayTime)}</span>
+    </div>
+    <div class="check-grid">
+      <label class="check-field"><input type="checkbox" name="autoCheckUpdates" ${(u?.autoCheck ?? snapshot.settings.autoCheckUpdates) ? "checked" : ""} ${disablePreferences ? "disabled" : ""}/><span>启动应用时自动检查更新</span></label>
+      <label class="check-field"><input type="checkbox" name="updateIncludePrerelease" ${(u?.includePrerelease ?? snapshot.settings.updateIncludePrerelease) ? "checked" : ""} ${disablePreferences ? "disabled" : ""}/><span>接收预发布版本（Preview）</span></label>
+    </div>
+    ${showRelease ? `<div class="update-release-box">
+      <div class="update-meta"><strong>v${escapeHTML(u.availableVersion ?? "")}</strong>${u.publishedAt ? `<span class="field-note">${escapeHTML(shortDate(u.publishedAt))}</span>` : ""}</div>
+      ${u.releaseNotes ? `<div class="update-notes" tabindex="0" role="region" aria-label="更新说明">${escapeHTML(u.releaseNotes)}</div>` : ""}
+      ${status === "downloading" ? `<div class="update-progress-track" role="progressbar" aria-label="更新下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div class="update-progress-fill" style="width:${percent}%"></div></div>
+      <span class="field-note">${downloadedMB}${totalMB} MB</span>` : ""}
+    </div>` : ""}
+    ${u?.error ? `<div class="inline-warning" role="status">${icon("alert", 15)}<p>${escapeHTML(u.error)}</p></div>` : ""}
+    ${!u?.canSelfUpdate ? `<p class="field-note">${escapeHTML(u?.disabledReason || "当前运行环境无法检查或安装更新。")}</p>` : ""}
+    <div class="sync-actions">
+      <button class="btn btn-ghost" type="button" data-action="check-update" ${!u?.canCheck || busy ? "disabled" : ""}>检查更新</button>
+      ${status === "available" && u?.canSelfUpdate ? `
+        <button class="btn btn-primary" type="button" data-action="install-and-relaunch">一键更新并重启</button>
+        <button class="btn btn-ghost" type="button" data-action="download-update">仅下载更新</button>` : ""}
+      ${status === "ready" ? `<button class="btn btn-primary" type="button" data-action="relaunch-update">立即重启生效</button>` : ""}
+      ${externalLink(u?.releaseURL || releasesURL, "查看 Releases")}
+    </div>
+  </section>`;
 }
 
 export function settingsPage(): string {
@@ -336,6 +393,8 @@ export function settingsPage(): string {
           </div>
           <p class="field-note">导出仅包含项目与策展记录，不含凭据和本机目录路径。导入仅接受 VibeDeck v2 导出，确认后先自动备份再整体替换。</p>
         </section>
+
+        ${renderUpdateCard()}
 
         ${
           reviews.length

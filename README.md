@@ -6,7 +6,7 @@
 
 **把 GitHub 上的 vibe coding 项目整理成一张每天都能看一眼的甲板**
 
-![Version](https://img.shields.io/badge/version-1.0.0-3388BB?labelColor=162A42)
+![Version](https://img.shields.io/badge/version-1.1.0-3388BB?labelColor=162A42)
 [![License](https://img.shields.io/badge/license-MIT-7777AA)](LICENSE)
 <br>
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-246F9E?logo=windows&logoColor=white)
@@ -80,7 +80,7 @@ npm run build
 
 ```text
 build/windows-amd64/VibeDeck.exe
-build/windows-amd64/vibedeck-setup-1.0.0-amd64.exe
+build/windows-amd64/vibedeck-setup-1.1.0-amd64.exe
 ```
 
 需要保留 WebView 调试器时使用 `go tool mygo build -debug`。其他平台可加 `-platform`，具体见 `go tool mygo build -help`。
@@ -235,6 +235,6 @@ VibeDeck 现在解决「看清楚」，下一步补「处理」：
 - Fork 默认参与同步。关闭后，后续同步会跳过 Fork 的详情请求，已保存的项目和手写字段会保留。
 - README 超过 256 KiB 或达到解析预算时，可通过原页查看完整内容。第三方徽章和图片可以在系统浏览器打开。
 - 健康度是启发式评分，不适合作为绩效或项目价值的唯一依据。
-- 默认构建没有代码签名，也还没有自动更新；发布新版本需要重新构建。
+- 正式版默认在启动时检查更新。可在「同步与设置 → 应用版本与自动更新」手动检查或选择接收预发布版本。支持应用内安装的构建会用内置 Ed25519 公钥验证更新包，安装后可一键重启生效。更新包签名与 Windows 安装器的代码签名是独立的。
 
 MIT © 2026 xiaomai1011

@@ -47,6 +47,8 @@ func encodeWorkspaceExport(state *State, now time.Time) ([]byte, error) {
 	portable.Settings.CloseAction = ""
 	portable.Settings.PreferredEditor = ""
 	portable.Settings.PreferredTerminal = ""
+	portable.Settings.DisableAutoUpdateCheck = false
+	portable.Settings.UpdateIncludePrerelease = false
 	portable.PublicListProof = nil
 	portable.AuthListProof = nil
 	portable.CredentialSelection = ""
@@ -119,6 +121,8 @@ func decodeWorkspaceExport(data []byte) (*State, error) {
 	state.Settings.CloseAction = ""
 	// Local desktop tools belong to the importing machine, never to the file.
 	state.Settings.PreferredEditor, state.Settings.PreferredTerminal = "", ""
+	state.Settings.DisableAutoUpdateCheck = false
+	state.Settings.UpdateIncludePrerelease = false
 	state.ExamplesClassified = true // do not infer seed provenance from a portable dataset
 	state.ExampleReviewVersion = exampleReviewVersion
 	state.ImportedIdentityPending = state.AccountID > 0
@@ -272,6 +276,8 @@ func (s *Service) ConfirmImport(ctx context.Context, id string, replace bool) er
 	p.state.Settings.CloseAction = s.state.Settings.CloseAction
 	p.state.Settings.PreferredEditor = s.state.Settings.PreferredEditor
 	p.state.Settings.PreferredTerminal = s.state.Settings.PreferredTerminal
+	p.state.Settings.DisableAutoUpdateCheck = s.state.Settings.DisableAutoUpdateCheck
+	p.state.Settings.UpdateIncludePrerelease = s.state.Settings.UpdateIncludePrerelease
 	p.state.CredentialSelection = disconnectedCredential
 	computeHealth(p.state.Projects, time.Now())
 	if err := s.store.Save(ctx, p.state); err != nil {

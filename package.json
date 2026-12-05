@@ -1,7 +1,7 @@
 {
   "name": "vibedeck",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "A local desk for GitHub projects",
   "license": "MIT",

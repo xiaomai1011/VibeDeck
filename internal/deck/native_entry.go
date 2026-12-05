@@ -91,10 +91,14 @@ func Run() {
 			focusWindow()
 		}
 	})
-	runErr := mygo.App.Run()
-	if err := service.closeWorkspace(); err != nil {
-		log.Print("未能正常关闭工作区")
+	closeWorkspace := func() {
+		if err := service.closeWorkspace(); err != nil {
+			log.Print("未能正常关闭工作区")
+		}
 	}
+	mygo.App.OnQuit(closeWorkspace)
+	runErr := mygo.App.Run()
+	closeWorkspace()
 	if runErr != nil {
 		log.Fatal("桌面窗口运行失败")
 	}

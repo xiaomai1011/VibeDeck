@@ -13,18 +13,24 @@ import {
   events,
   autoMatchLocalReposSafe,
   bindLocalCandidateSafe,
+  checkForUpdateSafe,
   clearLocalRepoSafe,
   discoverLocalReposSafe,
+  downloadAndInstallUpdateSafe,
   getProjectEx,
   getSnapshotEx,
+  getUpdateStateSafe,
   inspectLocalReposSafe,
+  onUpdateStatus,
   openLocalTargetSafe,
   pickLocalRepoSafe,
+  relaunchForUpdateSafe,
   removeMissingProjectsSafe,
   removeProjectSafe,
   saveProjectMetaEx,
   setCloseActionSafe,
   setLocalToolsSafe,
+  setUpdatePreferencesSafe,
   type CloseAction,
   type ConnectionInfo,
   type LocalMatchReport,
@@ -36,6 +42,7 @@ import {
   type SyncProgress,
   type SyncReport,
   type TestConnectionOptions,
+  type UpdateState,
 } from "./bridge";
 import { icon } from "./icons";
 import { buildAIContextMarkdown, escapeHTML, messageOf } from "./format";
@@ -85,7 +92,7 @@ import { computeStarMap, mountPlanetarium, type LegendFilter, type PlanetariumCo
 import { projectsPage, renderProjectsListInPlace, updateProjectSearchInPlace } from "./pages/projects";
 import { detailPage } from "./pages/detail";
 import { insightsPage } from "./pages/insights";
-import { renderTokenWarningHTML, settingsPage } from "./pages/settings";
+import { renderTokenWarningHTML, renderUpdateCard, settingsPage } from "./pages/settings";
 import { errorPage, loadingPage } from "./pages/states";
 import {
   countLocalBound,
@@ -133,6 +140,10 @@ let planetariumCtrl: PlanetariumController | null = null;
 let legendPinned: LegendFilter = "";
 let lastAutoLocalInspect = 0;
 let pendingFocusLegacyConfirm = false;
+let pendingScrollToUpdate = false;
+let savingUpdatePreferences = false;
+let updateActionInFlight = false;
+let restartingForUpdate = false;
 const closeToTray = { saved: null as boolean | null, pending: null as boolean | null };
 
 const paletteCallbacks: PaletteCallbacks = {
@@ -304,6 +315,10 @@ async function boot(): Promise<void> {
     state.error = messageOf(error);
   }
 
+  const updateAtBoot = state.update;
+  void getUpdateStateSafe().then((update) => {
+    if (update && state.update === updateAtBoot) applyUpdateState(update);
+  });
   state.loading = false;
   await applyRoute();
   render();
@@ -337,6 +352,7 @@ function bindEvents(): void {
     void applyRoute();
   });
   events.syncProgress.on(onSyncProgress);
+  onUpdateStatus(applyUpdateState);
   events.desktopExitRequested.on((request: number) => {
     void onDesktopExitRequested(request);
   });
@@ -538,6 +554,9 @@ async function applyRoute(): Promise<void> {
     if (pendingFocusLegacyConfirm && state.page === "settings" && !state.detailID) {
       pendingFocusLegacyConfirm = false;
       focusLegacyConfirm();
+    } else if (pendingScrollToUpdate && state.page === "settings" && !state.detailID) {
+      pendingScrollToUpdate = false;
+      scrollToUpdate();
     } else {
       document.querySelector<HTMLElement>("#main")?.scrollTo({ top: 0 });
     }
@@ -839,6 +858,17 @@ function onDocumentClick(event: MouseEvent): void {
     case "goto-legacy-confirm":
       void gotoLegacyConfirm();
       break;
+    case "goto-update":
+      void gotoUpdate();
+      break;
+    case "check-update":
+    case "download-update":
+    case "install-and-relaunch":
+      void runUpdateAction(action);
+      break;
+    case "relaunch-update":
+      void restartForUpdate(true);
+      break;
     case "set-insights-forks": {
       const exclude = actionEl.dataset.exclude === "1";
       if (state.insightsExcludeForks !== exclude) {
@@ -1058,6 +1088,10 @@ function onDocumentChange(event: Event): void {
   updateProjectInput(event);
   if (target instanceof HTMLInputElement && target.id === "close-to-tray") {
     void saveCloseToTray(target.checked);
+    return;
+  }
+  if (target instanceof HTMLInputElement && (target.name === "autoCheckUpdates" || target.name === "updateIncludePrerelease")) {
+    void saveUpdatePreferences();
     return;
   }
   if (!(target instanceof HTMLSelectElement)) return;
@@ -1832,6 +1866,128 @@ async function quietlyRefreshSnapshot(): Promise<void> {
 /* ------------------------------------------------------------------ */
 /* Settings & Workspace Transfer                                       */
 /* ------------------------------------------------------------------ */
+
+function scrollToUpdate(): void {
+  document.querySelector("#set-update")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function gotoUpdate(): Promise<void> {
+  if (state.page === "settings" && !state.detailID) {
+    scrollToUpdate();
+    return;
+  }
+  pendingScrollToUpdate = true;
+  await navigateTo("#/settings");
+  if (location.hash !== "#/settings") pendingScrollToUpdate = false;
+}
+
+function renderUpdateCardInPlace(): void {
+  if (state.page !== "settings" || state.detailID) return;
+  const card = pageEl.querySelector("#set-update");
+  if (!card) return;
+  const active = document.activeElement;
+  const control = active instanceof HTMLElement && card.contains(active) ? active : null;
+  const name = control instanceof HTMLInputElement ? control.name : "";
+  const action = control?.dataset.action;
+  const link = control instanceof HTMLAnchorElement;
+  const notes = card.querySelector(".update-notes");
+  const notesScroll = notes?.scrollTop;
+  card.outerHTML = renderUpdateCard();
+  const updated = pageEl.querySelector("#set-update");
+  const updatedNotes = updated?.querySelector(".update-notes");
+  if (updatedNotes && notesScroll !== undefined) updatedNotes.scrollTop = notesScroll;
+  if (savingUpdatePreferences) {
+    updated?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((input) => { input.disabled = true; });
+  }
+  const focus = name ? `input[name="${CSS.escape(name)}"]`
+    : action ? `[data-action="${CSS.escape(action)}"]`
+    : link ? "a[data-external]"
+    : control && control === notes ? ".update-notes" : "";
+  if (focus) updated?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+}
+
+function applyUpdateState(update: UpdateState): void {
+  state.update = update;
+  if (state.snapshot) {
+    state.snapshot.settings.autoCheckUpdates = update.autoCheck;
+    state.snapshot.settings.updateIncludePrerelease = update.includePrerelease;
+  }
+  updateChrome();
+  renderUpdateCardInPlace();
+}
+
+async function saveUpdatePreferences(): Promise<void> {
+  if (savingUpdatePreferences || readOnlyReason()) return;
+  const card = pageEl.querySelector("#set-update");
+  const autoCheck = card?.querySelector<HTMLInputElement>('input[name="autoCheckUpdates"]');
+  const prerelease = card?.querySelector<HTMLInputElement>('input[name="updateIncludePrerelease"]');
+  if (!autoCheck || !prerelease) return;
+  savingUpdatePreferences = true;
+  autoCheck.disabled = prerelease.disabled = true;
+  const previous = state.update;
+  try {
+    const update = await setUpdatePreferencesSafe(autoCheck.checked, prerelease.checked);
+    if (state.update === previous) applyUpdateState(update);
+  } catch (error) {
+    toast(messageOf(error), "error");
+  } finally {
+    savingUpdatePreferences = false;
+    renderUpdateCardInPlace();
+  }
+}
+
+async function runUpdateAction(action: "check-update" | "download-update" | "install-and-relaunch"): Promise<void> {
+  if (updateActionInFlight || restartingForUpdate) return;
+  updateActionInFlight = true;
+  const previous = state.update;
+  try {
+    const update = await (action === "check-update" ? checkForUpdateSafe() : downloadAndInstallUpdateSafe());
+    if (state.update === previous || state.update?.status === "checking" || state.update?.status === "downloading") {
+      applyUpdateState(update);
+    }
+    switch (update.status) {
+      case "idle":
+        if (update.lastCheckedAt) toast(`已是最新版本 v${update.currentVersion}`, "success");
+        break;
+      case "available":
+        toast(`发现新版本 v${update.availableVersion}`, "success");
+        break;
+      case "ready":
+        if (action === "install-and-relaunch") {
+          await restartForUpdate(false);
+        } else {
+          toast("更新已就绪，重启 VibeDeck 后生效。", "success");
+        }
+        break;
+    }
+  } catch (error) {
+    toast(messageOf(error), "error");
+  } finally {
+    updateActionInFlight = false;
+  }
+}
+
+async function restartForUpdate(confirmDraft: boolean): Promise<void> {
+  if (restartingForUpdate || handlingExitRequest) return;
+  restartingForUpdate = true;
+  try {
+    if (!confirmDraft && (projectHasDraft() || writingProject !== null)) {
+      toast("更新已就绪。请先保存项目编辑，再重启应用。", "default");
+      return;
+    }
+    if (!(await permitProjectLeave(true))) return;
+    exitApproved = true;
+    updateProjectWriteControls();
+    toast("更新已就绪，正在重启 VibeDeck…", "success");
+    await relaunchForUpdateSafe();
+  } catch (error) {
+    exitApproved = false;
+    updateProjectWriteControls();
+    toast(messageOf(error), "error");
+  } finally {
+    restartingForUpdate = exitApproved;
+  }
+}
 
 function focusLegacyConfirm(): void {
   requestAnimationFrame(() => {

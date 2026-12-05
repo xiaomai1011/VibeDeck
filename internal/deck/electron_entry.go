@@ -264,6 +264,24 @@ func (s *Service) invokeLiveDesktop(ctx context.Context, method string, args []j
 			return nil, err
 		}
 		return s.SetCloseAction(action)
+	case "Service.GetUpdateState":
+		return s.GetUpdateState(), nil
+	case "Service.SetUpdatePreferences":
+		autoCheck, err := argsAs[bool](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		includePrerelease, err := argsAs[bool](args, 1)
+		if err != nil {
+			return nil, err
+		}
+		return s.SetUpdatePreferences(autoCheck, includePrerelease)
+	case "Service.CheckForUpdate":
+		return s.CheckForUpdate(ctx)
+	case "Service.DownloadAndInstallUpdate":
+		return s.DownloadAndInstallUpdate(ctx)
+	case "Service.RelaunchForUpdate":
+		return nil, s.RelaunchForUpdate(ctx)
 	default:
 		return nil, errors.New("unsupported desktop method")
 	}

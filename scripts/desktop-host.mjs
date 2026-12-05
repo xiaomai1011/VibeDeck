@@ -1369,6 +1369,13 @@ async function startWasmBackend() {
         }
       }
     },
+    sendUpdateStatus(json) {
+      try {
+        broadcastEvent("update:status", JSON.parse(json));
+      } catch {
+        // Ignore malformed update events.
+      }
+    },
     request: (url, method, headersJSON, signal, maxBytes) =>
       requestGitHub(false, url, method, headersJSON, signal, maxBytes),
     readToken: () => dpapiReadSecret("github-token"),
@@ -1466,7 +1473,7 @@ const BRIDGE_SCRIPT = `(() => {
       try { fn(data); } catch {}
     }
   }
-  for (const name of ["sync:progress", "tray:unavailable", "desktop:exit-requested", "desktop:close-action-changed"]) {
+  for (const name of ["sync:progress", "update:status", "tray:unavailable", "desktop:exit-requested", "desktop:close-action-changed"]) {
     es.addEventListener(name, (ev) => {
       try { dispatch(name, JSON.parse(ev.data)); } catch {}
     });

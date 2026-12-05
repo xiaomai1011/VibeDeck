@@ -22,6 +22,8 @@ import {
   type SyncRun,
   type TagStat,
   type TestConnectionOptions,
+  type UpdateState,
+  type UpdateStatus,
   type UserProfile,
 } from "./mygo";
 
@@ -44,8 +46,47 @@ export {
   type SyncRun,
   type TagStat,
   type TestConnectionOptions,
+  type UpdateState,
+  type UpdateStatus,
   type UserProfile,
 };
+
+export async function getUpdateStateSafe(): Promise<UpdateState | null> {
+  try {
+    return (await Service.getUpdateState?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setUpdatePreferencesSafe(autoCheck: boolean, includePrerelease: boolean): Promise<UpdateState> {
+  if (!Service.setUpdatePreferences) throw new Error("当前运行环境不支持修改更新设置。");
+  return Service.setUpdatePreferences(autoCheck, includePrerelease);
+}
+
+export async function checkForUpdateSafe(): Promise<UpdateState> {
+  if (!Service.checkForUpdate) throw new Error("当前运行环境不支持检查更新。");
+  return Service.checkForUpdate();
+}
+
+export async function downloadAndInstallUpdateSafe(): Promise<UpdateState> {
+  if (!Service.downloadAndInstallUpdate) throw new Error("当前运行环境不支持安装更新。");
+  return Service.downloadAndInstallUpdate();
+}
+
+export async function relaunchForUpdateSafe(): Promise<void> {
+  if (!Service.relaunchForUpdate) throw new Error("当前运行环境不支持重启应用更新。");
+  return Service.relaunchForUpdate();
+}
+
+export function onUpdateStatus(listener: (state: UpdateState) => void): void {
+  if (events.updateStatus?.on) {
+    events.updateStatus.on(listener);
+    return;
+  }
+  const raw = (globalThis as { mygo?: { on?: (event: string, callback: typeof listener) => void } }).mygo;
+  raw?.on?.("update:status", listener);
+}
 
 export type MaintenanceStatus =
   | "active"

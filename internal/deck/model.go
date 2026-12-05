@@ -314,31 +314,36 @@ type Settings struct {
 	// an import, and an empty value means "choose automatically".
 	PreferredEditor   string `json:"preferredEditor,omitempty"`
 	PreferredTerminal string `json:"preferredTerminal,omitempty"`
+	// Missing preferences enable startup checks and select stable releases.
+	DisableAutoUpdateCheck  bool `json:"disableAutoUpdateCheck,omitempty"`
+	UpdateIncludePrerelease bool `json:"updateIncludePrerelease,omitempty"`
 }
 
 // SettingsView is the settings plus what the app knows about the token,
 // without ever sending the token itself to the frontend.
 type SettingsView struct {
-	Username           string `json:"username"`
-	IncludeForks       bool   `json:"includeForks"`
-	SyncOnStart        bool   `json:"syncOnStart"`
-	CloseToTray        bool   `json:"closeToTray"`
-	CloseAction        string `json:"closeAction"`
-	CanCloseToTray     bool   `json:"canCloseToTray"`
-	PreferredEditor    string `json:"preferredEditor"`
-	PreferredTerminal  string `json:"preferredTerminal"`
-	TokenSaved         bool   `json:"tokenSaved"`
-	TokenHint          string `json:"tokenHint"`
-	TokenSource        string `json:"tokenSource"`
-	TokenExternal      bool   `json:"tokenExternal"`
-	TokenWarning       string `json:"tokenWarning"`
-	TokenValid         bool   `json:"tokenValid"`
-	TokenInvalid       bool   `json:"tokenInvalid"`
-	TokenConsentSource string `json:"tokenConsentSource"`
-	AllowExternalToken bool   `json:"allowExternalToken"`
-	CanConfigureToken  bool   `json:"canConfigureToken"`
-	AccountLogin       string `json:"accountLogin"`
-	AccountState       string `json:"accountState"`
+	Username                string `json:"username"`
+	IncludeForks            bool   `json:"includeForks"`
+	SyncOnStart             bool   `json:"syncOnStart"`
+	CloseToTray             bool   `json:"closeToTray"`
+	CloseAction             string `json:"closeAction"`
+	CanCloseToTray          bool   `json:"canCloseToTray"`
+	PreferredEditor         string `json:"preferredEditor"`
+	PreferredTerminal       string `json:"preferredTerminal"`
+	AutoCheckUpdates        bool   `json:"autoCheckUpdates"`
+	UpdateIncludePrerelease bool   `json:"updateIncludePrerelease"`
+	TokenSaved              bool   `json:"tokenSaved"`
+	TokenHint               string `json:"tokenHint"`
+	TokenSource             string `json:"tokenSource"`
+	TokenExternal           bool   `json:"tokenExternal"`
+	TokenWarning            string `json:"tokenWarning"`
+	TokenValid              bool   `json:"tokenValid"`
+	TokenInvalid            bool   `json:"tokenInvalid"`
+	TokenConsentSource      string `json:"tokenConsentSource"`
+	AllowExternalToken      bool   `json:"allowExternalToken"`
+	CanConfigureToken       bool   `json:"canConfigureToken"`
+	AccountLogin            string `json:"accountLogin"`
+	AccountState            string `json:"accountState"`
 }
 
 // ExampleReview identifies a local project requiring an explicit provenance decision.

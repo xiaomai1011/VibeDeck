@@ -1,4 +1,4 @@
-import type { LocalRepoStatus, ProjectCardEx, ProjectDetailEx, SnapshotEx, Stage, SyncProgress } from "./bridge";
+import type { LocalRepoStatus, ProjectCardEx, ProjectDetailEx, SnapshotEx, Stage, SyncProgress, UpdateState } from "./bridge";
 import type { IconName } from "./icons";
 import { deriveMaintenanceStatus, healthScore, maintenanceMeta, projectTimestamp } from "./format";
 
@@ -27,6 +27,7 @@ export interface ViewState {
   sort: SortKey;
   tag: string | null;
   sync: SyncProgress | null;
+  update: UpdateState | null;
   syncing: boolean;
   localMap: Map<number, LocalRepoStatus>;
   localScanning: boolean;
@@ -123,6 +124,7 @@ export const state: ViewState = {
   sort: "pushed",
   tag: null,
   sync: null,
+  update: null,
   syncing: false,
   localMap: new Map<number, LocalRepoStatus>(),
   localScanning: false,

@@ -2620,6 +2620,70 @@
   flex-wrap: wrap;
 }
 
+.update-card {
+  scroll-margin-top: 16px;
+}
+
+.update-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.update-status {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--fg-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.update-status:is([data-update-status="available"], [data-update-status="downloading"], [data-update-status="ready"]) {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.update-status[data-update-status="error"] {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.update-release-box {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.update-notes {
+  max-height: 14rem;
+  overflow: auto;
+  color: var(--fg-secondary);
+  font-size: 13px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.update-progress-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+
+.update-progress-fill {
+  height: 100%;
+  background: var(--primary);
+}
+
 .local-tools-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

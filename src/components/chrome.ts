@@ -40,6 +40,7 @@ export function renderShell(): string {
         <button class="top-icon-btn" type="button" data-action="toggle-theme" id="theme-button" title="切换星图深色 / 晴空蓝图浅色" aria-label="切换浅色/深色主题">
           ${icon("moon", 15)}
         </button>
+        <button class="btn btn-ghost btn-small" type="button" id="update-pill" hidden><span></span></button>
         <button class="btn btn-primary btn-small sync-pill" type="button" data-action="sync" id="sync-button" title="从 GitHub 同步仓库与明细">
           ${icon("sync", 13)}<span id="sync-label">同步</span>
         </button>
@@ -129,6 +130,23 @@ export function updateChromeView(effectiveDark: boolean): void {
   if (track && fill) {
     track.hidden = !syncing;
     fill.style.width = `${syncPercent()}%`;
+  }
+
+  const updatePill = document.querySelector<HTMLButtonElement>("#update-pill");
+  if (updatePill) {
+    const update = state.update;
+    const ready = update?.status === "ready";
+    const downloading = update?.status === "downloading";
+    const available = update?.status === "available";
+    updatePill.hidden = !ready && !downloading && !available;
+    updatePill.disabled = downloading;
+    updatePill.dataset.action = ready ? "relaunch-update" : "goto-update";
+    updatePill.classList.toggle("btn-primary", ready);
+    updatePill.classList.toggle("btn-ghost", !ready);
+    const label = ready ? "重启更新" : downloading ? `更新中 ${update.percent ?? 0}%` : `新版本 v${update?.availableVersion ?? ""}`;
+    updatePill.title = label;
+    const text = updatePill.querySelector("span");
+    if (text) text.textContent = label;
   }
 
   const syncLabel = document.querySelector<HTMLElement>("#sync-label");

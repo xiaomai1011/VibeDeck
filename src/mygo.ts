@@ -241,6 +241,8 @@ export interface SettingsView {
   canCloseToTray: boolean;
   preferredEditor: string;
   preferredTerminal: string;
+  autoCheckUpdates: boolean;
+  updateIncludePrerelease: boolean;
   tokenSaved: boolean;
   tokenHint: string;
   tokenSource: string;
@@ -378,6 +380,28 @@ export interface TestConnectionOptions {
   confirmLegacyOwner?: boolean;
 }
 
+export interface UpdateState {
+  currentVersion: string;
+  status: UpdateStatus;
+  availableVersion?: string;
+  releaseNotes?: string;
+  releaseURL?: string;
+  publishedAt?: string;
+  downloadedBytes?: number;
+  totalBytes?: number;
+  percent?: number;
+  lastCheckedAt?: string;
+  error?: string;
+  canCheck: boolean;
+  canSelfUpdate: boolean;
+  disabledReason?: string;
+  autoCheck: boolean;
+  includePrerelease: boolean;
+  restartRequired: boolean;
+}
+
+export type UpdateStatus = "idle" | "checking" | "available" | "downloading" | "ready" | "error";
+
 /** UserProfile is the GitHub account the workspace belongs to. */
 export interface UserProfile {
   login: string;
@@ -407,6 +431,7 @@ export const Service = {
    * AutoMatchLocalRepos scan. Arbitrary renderer-supplied paths are rejected.
    */
   bindLocalCandidate: bind<[number, string], ProjectDetail>("Service.BindLocalCandidate", (projectID: number, candidatePath: string) => [projectID, candidatePath]),
+  checkForUpdate: bind<[], UpdateState>("Service.CheckForUpdate", () => []),
   /**
    * ClearLocalRepo unbinds the local directory while keeping all other manual
    * fields and content intact.
@@ -424,6 +449,7 @@ export const Service = {
    * name-similar candidates so the user can choose without guessing.
    */
   discoverLocalRepos: bind<[], LocalMatchReport>("Service.DiscoverLocalRepos", () => []),
+  downloadAndInstallUpdate: bind<[], UpdateState>("Service.DownloadAndInstallUpdate", () => []),
   /**
    * EnableExitGuard is called after the trusted editor subscribes and before it
    * accepts edits. Other callers cannot arm or resolve the main window's request.
@@ -435,6 +461,7 @@ export const Service = {
   getProject: bind<[number], ProjectDetail>("Service.GetProject", (id: number) => [id]),
   /** GetSnapshot returns the dashboard and list data in one round trip. */
   getSnapshot: bind<[], Snapshot>("Service.GetSnapshot", () => []),
+  getUpdateState: bind<[], UpdateState>("Service.GetUpdateState", () => []),
   /**
    * Init loads the local workspace and resolves a GitHub token. It runs from
    * WhenReady, never during `mygo generate`, so generation stays free of side
@@ -464,6 +491,7 @@ export const Service = {
   pickLocalRepo: bind<[number], ProjectDetail>("Service.PickLocalRepo", (projectID: number) => [projectID]),
   /** PreviewImport displays a native file picker; the renderer cannot supply paths. */
   previewImport: bind<[], ImportPreview>("Service.PreviewImport", () => []),
+  relaunchForUpdate: bind<[], void>("Service.RelaunchForUpdate", () => []),
   /**
    * RemoveMissingProjects removes every visible project that a complete GitHub
    * list already reported as missing. It is the same workspace-only removal as
@@ -518,6 +546,7 @@ export const Service = {
    * lock, refuses an isolated preview, and only publishes after the atomic save.
    */
   setLocalTools: bind<[string, string], SettingsView>("Service.SetLocalTools", (editor: string, terminal: string) => [editor, terminal]),
+  setUpdatePreferences: bind<[boolean, boolean], UpdateState>("Service.SetUpdatePreferences", (autoCheck: boolean, includePrerelease: boolean) => [autoCheck, includePrerelease]),
   /**
    * SyncNow fetches every repository from GitHub, preserving the notes, stage,
    * tags, next step and pin of projects that already exist.
@@ -537,6 +566,7 @@ export const Service = {
 /** Events sent by the Go side. Subscribe with `events.name.on(listener)`. */
 export const events = {
   syncProgress: event<SyncProgress>("sync:progress"),
+  updateStatus: event<UpdateState>("update:status"),
   trayUnavailable: event<string>("tray:unavailable"),
   desktopExitRequested: event<number>("desktop:exit-requested"),
 } as const;

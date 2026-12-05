@@ -218,6 +218,27 @@
   text-decoration: underline;
 }
 
+#update-pill {
+  flex-shrink: 0;
+  max-width: 12rem;
+}
+
+#update-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#update-pill.btn-ghost {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+#update-pill.btn-ghost:hover:not(:disabled) {
+  background: var(--surface);
+}
+
 .sync-pill.is-busy .icon {
   animation: spin 1s linear infinite;
 }

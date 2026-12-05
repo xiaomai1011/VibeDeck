@@ -4,6 +4,7 @@ package deck
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -97,6 +98,25 @@ func (s *Service) EnableExitGuard(ctx context.Context) bool {
 		}
 	})
 	return enabled
+}
+
+func approveAndRelaunch(ctx context.Context) error {
+	caller := mygo.CallerWindow(ctx)
+	var err error
+	mygo.RunOnMain(func() {
+		if err = ctx.Err(); err != nil {
+			return
+		}
+		if g := activeWindowExit; g != nil {
+			if caller != nil && g.window != caller {
+				err = errors.New("只有主窗口可以重启应用更新。")
+				return
+			}
+			g.approved, g.pending = true, 0
+		}
+		mygo.App.Relaunch()
+	})
+	return err
 }
 
 // ResolveExit consumes the exact outstanding request, never another window's

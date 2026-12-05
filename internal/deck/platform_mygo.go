@@ -5,12 +5,16 @@ package deck
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 )
 
 var syncProgressEvent = mygo.NewEvent[SyncProgress]("sync:progress")
+var updateStatusEvent = mygo.NewEvent[UpdateState]("update:status")
 var trayUnavailableEvent = mygo.NewEvent[string]("tray:unavailable")
 var desktopSmoke bool // set only by the optional e2e build
 var smokeGitHub http.RoundTripper = offlineDesktopTransport{}
@@ -33,6 +37,63 @@ type offlineDesktopTransport struct{}
 func (offlineDesktopTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("stage A smoke build is offline")
 }
+
+func broadcastUpdateState(state UpdateState) { _ = updateStatusEvent.Broadcast(state) }
+
+type mygoAppUpdater struct{}
+
+func newPlatformUpdater() appUpdaterBackend { return mygoAppUpdater{} }
+
+func (mygoAppUpdater) CurrentVersion() string {
+	version := strings.TrimPrefix(strings.TrimSpace(mygo.App.Version()), "v")
+	if version == "" {
+		return fallbackAppVersion
+	}
+	return version
+}
+
+func (mygoAppUpdater) CanCheck() bool      { return !desktopSmoke }
+func (mygoAppUpdater) CanSelfUpdate() bool { return !desktopSmoke && mygo.Updater.Enabled() }
+
+func (mygoAppUpdater) DisabledReason() string {
+	if desktopSmoke {
+		return "离线测试构建不支持检查或安装更新。"
+	}
+	if mygo.IsDev() {
+		return "开发模式仅支持检查版本，可前往 Releases 查看更新。"
+	}
+	return "当前安装不支持应用内更新，请从 Releases 下载新版。"
+}
+
+func (u mygoAppUpdater) Check(ctx context.Context, includePrerelease bool) (*appUpdateCandidate, error) {
+	if !u.CanSelfUpdate() {
+		return checkGitHubReleaseUpdate(ctx, githubTransport(), u.CurrentVersion(), includePrerelease)
+	}
+	mygo.Updater.SetPrereleases(includePrerelease)
+	checkCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	up, err := mygo.Updater.Check(checkCtx)
+	if err != nil {
+		return nil, fmt.Errorf("无法检查签名更新：%w", err)
+	}
+	if up == nil {
+		return nil, nil
+	}
+	version := strings.TrimPrefix(strings.TrimSpace(up.Version), "v")
+	parts := versionParts(version)
+	if parts == nil {
+		return nil, errors.New("更新清单中的版本号无效。")
+	}
+	if (!includePrerelease && parts[4] != "") || compareVersions(version, u.CurrentVersion()) <= 0 {
+		return nil, nil
+	}
+	return &appUpdateCandidate{
+		Version: version, Notes: up.Notes, PublishedAt: up.Date,
+		ReleaseURL: appReleaseTagURL("v" + version), Install: up.Install,
+	}, nil
+}
+
+func (mygoAppUpdater) Relaunch(ctx context.Context) error { return approveAndRelaunch(ctx) }
 
 func allowStartupSync() bool                        { return !desktopSmoke }
 func allowExternalCredentials() bool                { return !desktopSmoke }

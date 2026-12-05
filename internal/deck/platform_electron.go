@@ -33,6 +33,32 @@ func isLiveDesktop() bool {
 		smoke.Type() == js.TypeBoolean && !smoke.Bool()
 }
 
+func broadcastUpdateState(state UpdateState) {
+	if !isLiveDesktop() {
+		return
+	}
+	defer func() { _ = recover() }()
+	if jsonBytes, err := json.Marshal(state); err == nil {
+		desktopHost.Call("sendUpdateStatus", string(jsonBytes))
+	}
+}
+
+type electronAppUpdater struct{}
+
+func newPlatformUpdater() appUpdaterBackend       { return electronAppUpdater{} }
+func (electronAppUpdater) CurrentVersion() string { return fallbackAppVersion }
+func (electronAppUpdater) CanCheck() bool         { return isLiveDesktop() }
+func (electronAppUpdater) CanSelfUpdate() bool    { return false }
+func (electronAppUpdater) DisabledReason() string {
+	return "此桌面版本仅支持检查更新，请从 Releases 下载新版。"
+}
+func (u electronAppUpdater) Check(ctx context.Context, includePrerelease bool) (*appUpdateCandidate, error) {
+	return checkGitHubReleaseUpdate(ctx, desktopTransport{maxBytes: maxAppReleaseBody + 1}, u.CurrentVersion(), includePrerelease)
+}
+func (electronAppUpdater) Relaunch(context.Context) error {
+	return errors.New("此桌面版本不支持重启应用更新。")
+}
+
 func seedUserProfile(username string) UserProfile {
 	if isLiveDesktop() {
 		return UserProfile{Login: username, Name: "VibeDeck 示例", Bio: "内置演示工作区。"}
@@ -313,11 +339,11 @@ func awaitDesktop(method string, args ...any) (js.Value, error) {
 	return result.value, result.err
 }
 
-type desktopTransport struct{}
+type desktopTransport struct{ maxBytes int }
 
-func githubTransport() http.RoundTripper { return desktopTransport{} }
+func githubTransport() http.RoundTripper { return desktopTransport{maxBytes: maxGitHubBody + 1} }
 
-func (desktopTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (tr desktopTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.Method != http.MethodGet || req.Body != nil {
 		return nil, errors.New("unsupported desktop HTTP request")
 	}
@@ -331,7 +357,7 @@ func (desktopTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	controller := js.Global().Get("AbortController").New()
 	stop := context.AfterFunc(req.Context(), func() { controller.Call("abort") })
 	defer stop()
-	value, err := awaitDesktop("request", req.URL.String(), req.Method, string(headers), controller.Get("signal"), maxGitHubBody+1)
+	value, err := awaitDesktop("request", req.URL.String(), req.Method, string(headers), controller.Get("signal"), tr.maxBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -353,7 +379,7 @@ func (desktopTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	data := value.Get("body")
 	length := data.Get("byteLength").Int()
-	if length < 0 || length > maxGitHubBody+1 {
+	if length < 0 || length > tr.maxBytes {
 		return nil, errors.New("invalid desktop HTTP body size")
 	}
 	body := make([]byte, length)
