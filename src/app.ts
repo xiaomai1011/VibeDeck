@@ -37,7 +37,7 @@ import {
   type LocalOpenTarget,
   type ProjectCardEx,
   type ProjectDetailEx,
-  type SettingsInput,
+  type SettingsInputEx,
   type Stage,
   type SyncProgress,
   type SyncReport,
@@ -87,12 +87,14 @@ import {
   openRemoveProjectModal,
   type RemoveProjectCallbacks,
 } from "./components/remove-project";
+import { clearDismissedInbox, deriveInboxEntries, dismissInboxItem, restoreInboxItem, type InboxFilter } from "./inbox";
+import { inboxFilters, inboxPage } from "./pages/inbox";
 import { overviewPage, renderLockedStarDock, resolveSelectedStar } from "./pages/overview";
 import { computeStarMap, mountPlanetarium, type LegendFilter, type PlanetariumController } from "./components/planetarium";
 import { projectsPage, renderProjectsListInPlace, updateProjectSearchInPlace } from "./pages/projects";
 import { detailPage } from "./pages/detail";
 import { insightsPage } from "./pages/insights";
-import { renderTokenWarningHTML, renderUpdateCard, settingsPage } from "./pages/settings";
+import { renderSettingsSyncPanel, renderTokenWarningHTML, renderUpdateCard, settingsPage } from "./pages/settings";
 import { errorPage, loadingPage } from "./pages/states";
 import {
   countLocalBound,
@@ -522,7 +524,7 @@ function parseHash(): { page: PageName; detailID: number | null } {
     const id = Number(second);
     if (Number.isFinite(id) && id > 0) return { page: "projects", detailID: id };
   }
-  if (segment === "overview" || segment === "projects" || segment === "insights" || segment === "settings") {
+  if (segment === "overview" || segment === "inbox" || segment === "projects" || segment === "insights" || segment === "settings") {
     return { page: segment, detailID: null };
   }
   return { page: "overview", detailID: null };
@@ -787,6 +789,37 @@ function onDocumentClick(event: MouseEvent): void {
     case "open-project":
       openProject(id);
       break;
+    case "set-inbox-filter": {
+      const filter = actionEl.dataset.filter;
+      if (filter && Object.hasOwn(inboxFilters, filter)) {
+        state.inboxFilter = filter as InboxFilter;
+        render();
+        pageEl.querySelector<HTMLElement>(`[data-filter="${filter}"]`)?.focus();
+      }
+      break;
+    }
+    case "dismiss-inbox":
+    case "restore-inbox":
+    case "clear-inbox-dismissed": {
+      const snapshot = state.snapshot;
+      if (!snapshot) break;
+      try {
+        if (action === "clear-inbox-dismissed") clearDismissedInbox(snapshot.dataPath);
+        else {
+          const entry = deriveInboxEntries(snapshot.projects, state.localMap).find(
+            (item) => item.project.id === id && item.kind === actionEl.dataset.kind,
+          );
+          if (!entry) break;
+          const change = action === "dismiss-inbox" ? dismissInboxItem : restoreInboxItem;
+          change(snapshot.dataPath, entry);
+        }
+        render();
+        pageEl.querySelector<HTMLElement>('.inbox-page [aria-pressed="true"]')?.focus();
+      } catch {
+        toast("无法在此设备保存待办暂缓状态。", "error");
+      }
+      break;
+    }
     case "toggle-focus":
       void toggleQuickFlag(id);
       break;
@@ -1226,6 +1259,13 @@ function render(): void {
   disposeReadme = undefined;
   planetariumCtrl?.dispose();
   planetariumCtrl = null;
+  if (
+    (legendPinned === "private" || state.legendHighlight === "private") &&
+    state.snapshot && !state.snapshot.projects.some((project) => project.private)
+  ) {
+    if (legendPinned === "private") legendPinned = "";
+    if (state.legendHighlight === "private") state.legendHighlight = legendPinned;
+  }
   pageEl.innerHTML = renderPage();
 
   const planetCanvas = pageEl.querySelector<HTMLCanvasElement>("#planetarium-canvas");
@@ -1276,6 +1316,8 @@ function renderPage(): string {
     return detailPage({ projectDraft, editorUnavailable });
   }
   switch (state.page) {
+    case "inbox":
+      return inboxPage();
     case "projects":
       return projectsPage();
     case "insights":
@@ -1478,6 +1520,10 @@ async function triggerSync(): Promise<void> {
 }
 
 function onSyncProgress(progress: SyncProgress): void {
+  if (progress.background) {
+    if (progress.report) void refreshAfterSync(true);
+    return;
+  }
   if (progress.report) {
     presentSyncReport(progress.report);
     syncOnboardingProgress(null);
@@ -1510,20 +1556,23 @@ function presentSyncReport(report: SyncReport): void {
   scheduleSyncClear();
 }
 
-function refreshAfterSync(): Promise<void> {
+function refreshAfterSync(background = false): Promise<void> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
     try {
       state.snapshot = await getSnapshotEx();
       state.error = "";
       if (state.detailID) await loadDetail(state.detailID);
-      else render();
-      refreshOnboardingAfterSync();
+      else if (background && state.page === "settings") {
+        const panel = pageEl.querySelector(".sync-card");
+        if (panel) panel.outerHTML = renderSettingsSyncPanel(state.snapshot);
+      } else render();
+      if (!background) refreshOnboardingAfterSync();
     } catch (error) {
-      toast(messageOf(error), "error");
+      if (!background) toast(messageOf(error), "error");
     } finally {
       refreshInFlight = null;
-      state.syncing = false;
+      if (!background) state.syncing = false;
       updateChrome();
     }
   })();
@@ -1543,7 +1592,8 @@ function scheduleSyncClear(): void {
 async function runLocalInspection(notify: boolean): Promise<void> {
   if (state.localScanning) return;
   state.localScanning = true;
-  updateChrome();
+  if (state.page === "inbox") render();
+  else updateChrome();
   try {
     const statuses = await inspectLocalReposSafe();
     const map = new Map(state.localMap);
@@ -1630,6 +1680,7 @@ async function pickLocalRepo(id: number): Promise<void> {
     }
     const nextPath = (detail.project.localPath ?? "").trim();
     if (nextPath && nextPath !== prevPath) {
+      state.localMap.delete(id);
       toast(`已绑定本地目录：${nextPath}`, "success");
       await runLocalInspection(false);
     }
@@ -2166,10 +2217,12 @@ async function saveLocalToolsPreference(): Promise<void> {
 
 async function saveSettings(form: HTMLFormElement): Promise<void> {
   const data = new FormData(form);
-  const input: SettingsInput = {
+  const input: SettingsInputEx = {
     username: String(data.get("username") ?? "").trim(),
     includeForks: data.get("includeForks") === "on",
     syncOnStart: data.get("syncOnStart") === "on",
+    includeOrgRepos: data.get("includeOrgRepos") === "on",
+    syncIntervalMinutes: Number(data.get("syncIntervalMinutes") ?? 0),
     token: String(data.get("token") ?? "").trim(),
     clearToken: false,
   };
@@ -2205,6 +2258,7 @@ async function clearToken(): Promise<void> {
       username: snapshot.settings.username,
       includeForks: snapshot.settings.includeForks,
       syncOnStart: snapshot.settings.syncOnStart,
+      // Omit the optional scope and schedule fields to retain their saved values.
       token: "",
       clearToken: true,
     });

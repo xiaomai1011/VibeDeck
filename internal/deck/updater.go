@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const fallbackAppVersion = "1.1.0"
+const fallbackAppVersion = "1.2.0"
 const appUpdateRepo = "xiaomai1011/VibeDeck"
 const appReleasesURL = "https://github.com/" + appUpdateRepo + "/releases"
 const maxAppReleaseBody = 1 << 20

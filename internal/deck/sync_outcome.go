@@ -32,12 +32,13 @@ type authRepoListProof struct {
 	UserID           int64   `json:"userId"`
 	CredentialDigest string  `json:"credentialDigest"`
 	IncludeForks     bool    `json:"includeForks"`
+	IncludeOrgRepos  bool    `json:"includeOrgRepos,omitempty"`
 	IDs              []int64 `json:"repoIds"`
 }
 
-func (p *authRepoListProof) matches(userID int64, includeForks bool, digest string) bool {
+func (p *authRepoListProof) matches(userID int64, includeForks, includeOrgRepos bool, digest string) bool {
 	return p != nil && userID > 0 && p.UserID == userID && p.IncludeForks == includeForks &&
-		p.CredentialDigest != "" && p.CredentialDigest == digest
+		p.IncludeOrgRepos == includeOrgRepos && p.CredentialDigest != "" && p.CredentialDigest == digest
 }
 
 // credentialDigest salts the token with a non-secret workspace value so the

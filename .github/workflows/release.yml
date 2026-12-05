@@ -1,0 +1,110 @@
+name: Desktop release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, platform: windows/amd64, target: windows-amd64 }
+          - { os: macos-latest, platform: darwin/universal, target: darwin-universal }
+          - { os: ubuntu-latest, platform: linux/amd64, target: linux-amd64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Verify version
+        run: |
+          version=$(node -p 'require("./mygo.json").version')
+          test "$version" = "$(node -p 'require("./package.json").version')"
+          test "$version" = "$(node -p 'require("./package-lock.json").version')"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
+          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build desktop package
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: go tool mygo build -platform '${{ matrix.platform }}'
+      - name: Stage release assets
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          source_dir="build/$TARGET"
+          case "$TARGET" in
+            windows-amd64)
+              test -f "$source_dir/vibedeck-setup-$RELEASE_VERSION-amd64.exe"
+              archive="vibedeck-$RELEASE_VERSION-windows-amd64.tar.gz"
+              # MyGo writes this archive itself when update signing is configured.
+              if [[ ! -f "$source_dir/$archive" ]]; then
+                tar -czf "$source_dir/$archive" -C "$source_dir" -T "$source_dir/.mygo-files" .mygo-files
+              fi
+              ;;
+            darwin-universal) test -f "$source_dir/vibedeck-$RELEASE_VERSION.dmg" ;;
+            linux-amd64) test -f "$source_dir/vibedeck-$RELEASE_VERSION-linux-amd64.tar.gz" ;;
+          esac
+          mkdir release-assets
+          shopt -s nullglob
+          assets=("$source_dir"/{vibedeck-setup-*.exe,*.dmg,*.tar.gz,*.delta,*.deb,*.rpm,update-*.json})
+          cp -- "${assets[@]}" release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: release-assets
+          merge-multiple: true
+      - name: Create or update draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./mygo.json").version')
+          tag="v$version"
+          notes="$RUNNER_TEMP/vibedeck-release-notes.md"
+          awk -v heading="## $version" '$0 == heading { keep=1; next } keep && /^## / { exit } keep { print }' CHANGELOG.md > "$notes"
+          test -s "$notes"
+          (cd release-assets && sha256sum -- * > ../SHA256SUMS)
+          if gh release view "$tag" --json isDraft,assets > "$RUNNER_TEMP/vibedeck-release.json"; then
+            jq -e '.isDraft' "$RUNNER_TEMP/vibedeck-release.json" > /dev/null
+            if jq -e 'any(.assets[]; .name | startswith("update-"))' "$RUNNER_TEMP/vibedeck-release.json" > /dev/null; then
+              for target in windows-amd64 darwin-universal linux-amd64; do
+                test -f "release-assets/update-$target.json"
+              done
+            fi
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "VibeDeck $tag" --notes-file "$notes" --draft
+          fi
+          gh release upload "$tag" release-assets/* SHA256SUMS --clobber

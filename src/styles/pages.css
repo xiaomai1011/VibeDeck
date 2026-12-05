@@ -267,6 +267,10 @@
   color: var(--mygo-tomori);
 }
 
+.lg-icon.is-taki {
+  color: var(--mygo-taki);
+}
+
 .lg-icon.is-muted {
   color: var(--fg-muted);
 }
@@ -377,6 +381,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.focus-slot-badges .badge-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .focus-slot-tools {
@@ -669,13 +679,29 @@
   gap: 3px;
 }
 
+.star-row-name-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .star-row-name {
+  min-width: 0;
   font-size: 14px;
   font-weight: 620;
   color: var(--fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.star-private-mark {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--taki-ink);
+  opacity: 0.85;
 }
 
 .star-row-meta {
@@ -796,6 +822,101 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Inbox */
+.inbox-page .filter-chip-row {
+  flex-wrap: wrap;
+}
+
+.inbox-count {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.inbox-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.inbox-row:hover {
+  background: var(--surface-hover);
+}
+
+.inbox-glyph {
+  padding-top: 2px;
+}
+
+.inbox-row-main {
+  display: grid;
+  gap: 5px;
+}
+
+.inbox-row-title,
+.inbox-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inbox-actions {
+  justify-content: flex-end;
+}
+
+.inbox-row-title .project-title-btn {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.inbox-reason,
+.inbox-next {
+  overflow-wrap: anywhere;
+  color: var(--fg-secondary);
+  font-size: 13px;
+}
+
+.inbox-next {
+  color: var(--fg-muted);
+}
+
+.inbox-badge.is-danger {
+  color: var(--danger-ink);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.inbox-badge.is-warn {
+  color: var(--warn-ink);
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+}
+
+.inbox-badge.is-info {
+  color: var(--info-ink);
+  background: var(--info-soft);
+  border-color: var(--info-border);
+}
+
+@media (max-width: 720px) {
+  .inbox-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .inbox-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
 }
 
 /* Section Headers */

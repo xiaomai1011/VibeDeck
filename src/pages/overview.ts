@@ -107,6 +107,7 @@ export function renderLockedStarDock(
         </div>
       </div>
       <div class="focus-slot-badges">
+        ${project.private ? `<span class="badge badge-private">${icon("lock", 11)} 私有</span>` : ""}
         ${stageBadge(project.stage, "is-quiet")}
         ${isBlocked ? maintenanceBadge(project) : ""}
       </div>
@@ -238,6 +239,7 @@ export function overviewPage(): string {
     inner: metas.filter((m) => matchesLegend(m, "inner")).length,
     blocked: metas.filter((m) => matchesLegend(m, "blocked")).length,
     local: metas.filter((m) => matchesLegend(m, "local")).length,
+    private: metas.filter((m) => matchesLegend(m, "private")).length,
     unverified: metas.filter((m) => matchesLegend(m, "unverified")).length,
   };
 
@@ -269,6 +271,7 @@ export function overviewPage(): string {
           <div class="planet-help-popover" id="planet-help-popover" role="region" aria-label="星盘图例说明" hidden>
             <div class="planet-help-row"><strong>轨道</strong><span>越靠中心越优先（优先 → 7日 → 30日 → 沉寂）</span></div>
             <div class="planet-help-row"><strong>形状</strong><span>四角星＝今日聚焦（最多 3 项） · 空心＝提交与健康度待核验</span></div>
+            <div class="planet-help-row"><strong>光环</strong><span>暮紫细环＝私有仓库 · 绯红虚环＝阻塞 · 暖金点环＝远端缺失</span></div>
             <div class="planet-help-row"><strong>小点</strong><span>本地 Git：绿干净 · 黄与上游有差异 · 红未提交 · 红圈目录异常 · 灰待巡检</span></div>
           </div>
         </div>
@@ -284,6 +287,13 @@ export function overviewPage(): string {
             <button type="button" class="legend-chip ${state.legendHighlight === "local" ? "is-on" : ""}" data-legend-filter="local" title="星旁小圆点表示已绑定本机目录">
               ${icon("legend-moon", 14, "lg-icon is-tomori")}<span>本地仓库</span><span class="legend-chip-count">${legendCounts.local}</span>
             </button>
+            ${
+              legendCounts.private > 0
+                ? `<button type="button" class="legend-chip ${state.legendHighlight === "private" ? "is-on" : ""}" data-legend-filter="private" title="暮紫细环表示私有仓库">
+                    ${icon("legend-private", 14, "lg-icon is-taki")}<span>私有仓库</span><span class="legend-chip-count">${legendCounts.private}</span>
+                  </button>`
+                : ""
+            }
             <button type="button" class="legend-chip ${state.legendHighlight === "unverified" ? "is-on" : ""}" data-legend-filter="unverified" title="空心环表示提交与健康度待核验">
               ${icon("legend-survey", 14, "lg-icon is-muted")}<span>待核验</span><span class="legend-chip-count">${legendCounts.unverified}</span>
             </button>
@@ -379,7 +389,10 @@ function starCatalogRow(
   return `<div class="star-row ${selected ? "is-selected" : ""} ${project.remoteMissing ? "is-missing" : ""} ${project.blocked || dirty || localProblem ? "is-alert" : ""}" data-action="select-star" data-star-hover="${project.id}" data-id="${project.id}" role="button" tabindex="0">
     <span class="star-glyph-slot">${celestialRepoGlyph(project, local, { size: 20, selected })}</span>
     <div class="star-row-main">
-      <span class="star-row-name">${escapeHTML(project.name)}</span>
+      <span class="star-row-name-line">
+        <span class="star-row-name">${escapeHTML(project.name)}</span>
+        ${project.private ? `<span class="star-private-mark" title="私有仓库" aria-label="私有仓库">${icon("lock", 11)}</span>` : ""}
+      </span>
       <span class="star-row-meta">
         ${
           project.language

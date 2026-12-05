@@ -188,11 +188,21 @@ test('IPC allows TestConnectionWithOptions, optional settings flags, and termina
   assert.equal(isCallAllowed('Service.TestConnectionWithOptions', ['u', '', { extra: true }]), false);
   assert.equal(isCallAllowed('Service.SaveSettings', [{ ...settings, allowExternalToken: true, confirmLegacyOwner: false }]), true);
   assert.equal(isCallAllowed('Service.SaveSettings', [{ ...settings, allowExternalToken: 'yes' }]), false);
+  for (const syncIntervalMinutes of [0, 15, 30, 60, 180]) {
+    assert.equal(isCallAllowed('Service.SaveSettings', [{ ...settings, syncIntervalMinutes, includeOrgRepos: true }]), true);
+  }
+  for (const syncIntervalMinutes of [-15, 45, 15.5, '15', null]) {
+    assert.equal(isCallAllowed('Service.SaveSettings', [{ ...settings, syncIntervalMinutes }]), false);
+  }
+  assert.equal(isCallAllowed('Service.SaveSettings', [{ ...settings, includeOrgRepos: 'true' }]), false);
   const terminal = {
     status: 'complete', done: 9, total: 9, message: 'ok', at: '2026-12-02T00:00:00Z',
     report: { message: 'ok', run: { coverage: 'complete' } },
   };
   assert.deepEqual(progressFromJSON(JSON.stringify(terminal)), terminal);
+  const background = { ...terminal, background: true };
+  assert.deepEqual(progressFromJSON(JSON.stringify(background)), background);
+  assert.equal(progressFromJSON(JSON.stringify({ ...terminal, background: 'true' })), null);
   assert.equal(progressFromJSON(JSON.stringify({ ...terminal, report: 'bad' })), null);
 });
 

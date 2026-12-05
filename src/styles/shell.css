@@ -146,7 +146,7 @@ html.is-frameless-host .topbar {
   text-overflow: ellipsis;
 }
 
-/* Minimal 3-entry Center Navigation */
+/* Center Navigation */
 .top-nav {
   display: inline-flex;
   align-items: stretch;

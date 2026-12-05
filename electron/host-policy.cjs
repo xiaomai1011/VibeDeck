@@ -87,7 +87,10 @@ function projectMeta(value) {
 }
 
 const SETTINGS_KEYS = ['username', 'includeForks', 'syncOnStart', 'token', 'clearToken'];
-const SETTINGS_ALLOWED_KEYS = new Set([...SETTINGS_KEYS, 'allowExternalToken', 'confirmLegacyOwner']);
+const SETTINGS_ALLOWED_KEYS = new Set([
+  ...SETTINGS_KEYS, 'allowExternalToken', 'confirmLegacyOwner', 'syncIntervalMinutes', 'includeOrgRepos',
+]);
+const SYNC_INTERVALS = new Set([0, 15, 30, 60, 180]);
 
 function settingsPayload(value) {
   if (value === null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false;
@@ -96,6 +99,8 @@ function settingsPayload(value) {
       !SETTINGS_KEYS.every((key) => Object.hasOwn(value, key))) return false;
   if (Object.hasOwn(value, 'allowExternalToken') && typeof value.allowExternalToken !== 'boolean') return false;
   if (Object.hasOwn(value, 'confirmLegacyOwner') && typeof value.confirmLegacyOwner !== 'boolean') return false;
+  if (Object.hasOwn(value, 'syncIntervalMinutes') && !SYNC_INTERVALS.has(value.syncIntervalMinutes)) return false;
+  if (Object.hasOwn(value, 'includeOrgRepos') && typeof value.includeOrgRepos !== 'boolean') return false;
   return boundedString(value.username, 256) && boundedString(value.token, 4096) &&
     typeof value.includeForks === 'boolean' && typeof value.syncOnStart === 'boolean' &&
     typeof value.clearToken === 'boolean';
@@ -135,7 +140,7 @@ function isCallAllowed(method, args) {
 }
 
 const PROGRESS_KEYS = ['status', 'done', 'total', 'message', 'at'];
-const PROGRESS_ALLOWED_KEYS = new Set([...PROGRESS_KEYS, 'report']);
+const PROGRESS_ALLOWED_KEYS = new Set([...PROGRESS_KEYS, 'report', 'background']);
 
 function progressFromJSON(json) {
   if (!boundedString(json, 65536)) return null;
@@ -145,6 +150,7 @@ function progressFromJSON(json) {
     const keys = Object.keys(value);
     if (keys.length < PROGRESS_KEYS.length || !keys.every((key) => PROGRESS_ALLOWED_KEYS.has(key)) ||
         !PROGRESS_KEYS.every((key) => Object.hasOwn(value, key))) return null;
+    if (Object.hasOwn(value, 'background') && typeof value.background !== 'boolean') return null;
     if (Object.hasOwn(value, 'report') && (value.report === null || typeof value.report !== 'object' || Array.isArray(value.report))) {
       return null;
     }

@@ -23,6 +23,21 @@ type workspaceIdentity struct {
 	state string
 }
 
+func repoMatchesListIdentity(repo ghRepo, user ghUser, expandedScope bool) bool {
+	owner, _, _ := strings.Cut(repo.FullName, "/")
+	loginMatches := strings.EqualFold(owner, user.Login)
+	if repo.Owner == nil {
+		return loginMatches || expandedScope
+	}
+	idMatches := repo.Owner.ID == user.ID
+	if expandedScope {
+		// Other owners are expected, but the authenticated account's ID
+		// and login must still agree whenever either identifies the owner.
+		return loginMatches == idMatches
+	}
+	return loginMatches && idMatches
+}
+
 func validGitHubLogin(login string) bool {
 	return len(login) <= 100 && validRepoSegment(login)
 }

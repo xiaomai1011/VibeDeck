@@ -226,6 +226,8 @@ export interface SettingsInput {
   clearToken: boolean;
   allowExternalToken?: boolean;
   confirmLegacyOwner?: boolean;
+  syncIntervalMinutes?: number;
+  includeOrgRepos?: boolean;
 }
 
 /**
@@ -236,6 +238,8 @@ export interface SettingsView {
   username: string;
   includeForks: boolean;
   syncOnStart: boolean;
+  syncIntervalMinutes: number;
+  includeOrgRepos: boolean;
   closeToTray: boolean;
   closeAction: string;
   canCloseToTray: boolean;
@@ -322,6 +326,7 @@ export interface SyncProgress {
   message: string;
   at: string;
   report?: SyncReport;
+  background?: boolean;
 }
 
 /** SyncReport says what one sync verified and actually changed. */

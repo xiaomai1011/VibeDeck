@@ -2,7 +2,7 @@ import type { LocalRepoStatus, ProjectCardEx, Stage } from "../bridge";
 import { healthScore, projectTimestamp } from "../format";
 
 export type OrbitTier = 0 | 1 | 2 | 3;
-export type LegendFilter = "" | "inner" | "blocked" | "local" | "unverified";
+export type LegendFilter = "" | "inner" | "blocked" | "local" | "private" | "unverified";
 
 export interface StarOrbitMeta {
   tier: OrbitTier;
@@ -13,6 +13,7 @@ export interface StarOrbitMeta {
   roleLabel: string;
   magnitude: number; // pixel radius 3.4..8.4
   hollow: boolean;
+  isPrivate: boolean;
   hasMoon: boolean;
   moonDirty: boolean;
   moonAhead: boolean;
@@ -56,6 +57,7 @@ export function matchesLegend(meta: StarOrbitMeta, filter: LegendFilter): boolea
   if (filter === "inner") return meta.tier === 0;
   if (filter === "blocked") return meta.stalled || meta.moonDirty || meta.moonError;
   if (filter === "local") return meta.hasMoon;
+  if (filter === "private") return meta.isPrivate;
   if (filter === "unverified") return meta.hollow;
   return true;
 }
@@ -154,6 +156,7 @@ export function computeStarMap(
       roleLabel: pigment.label,
       magnitude,
       hollow: unverified,
+      isPrivate: Boolean(project.private),
       hasMoon: hasLocal,
       moonDirty,
       moonAhead,
@@ -546,6 +549,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       const isFocusStar = Boolean(project.focus);
       const bodyReach = Math.max(
         isFocusStar ? radius + 2.4 : radius,
+        meta.isPrivate ? radius + 3.4 : 0,
         meta.stalled ? radius + 4.8 : 0,
         meta.remoteMissing ? radius + 7.2 : 0,
         meta.hasMoon ? radius + 9.2 : 0,
@@ -699,6 +703,14 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.beginPath();
         ctx!.arc(s.x, s.y, radius * 3.4, 0, Math.PI * 2);
         ctx!.fill();
+      }
+
+      if (s.meta.isPrivate) {
+        ctx!.strokeStyle = dark ? "rgba(154, 152, 212, 0.8)" : "rgba(89, 87, 150, 0.72)";
+        ctx!.lineWidth = 1.15;
+        ctx!.beginPath();
+        ctx!.arc(s.x, s.y, radius + 3.0, 0, Math.PI * 2);
+        ctx!.stroke();
       }
 
       // Blocked warning ring

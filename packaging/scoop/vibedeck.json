@@ -1,0 +1,25 @@
+{
+  "version": "1.2.0",
+  "description": "A local-first desktop workbench for GitHub repositories and local Git projects",
+  "homepage": "https://github.com/xiaomai1011/VibeDeck",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/xiaomai1011/VibeDeck/releases/download/v1.2.0/vibedeck-1.2.0-windows-amd64.tar.gz",
+      "hash": "245bc087792d36b4b5f8bcd38e6c2a0b39e290f8d936fe1551f818380cc31519"
+    }
+  },
+  "bin": "VibeDeck.exe",
+  "shortcuts": [["VibeDeck.exe", "VibeDeck"]],
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/xiaomai1011/VibeDeck/releases/download/v$version/vibedeck-$version-windows-amd64.tar.gz",
+        "hash": {
+          "url": "$baseurl/SHA256SUMS"
+        }
+      }
+    }
+  }
+}

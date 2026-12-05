@@ -43,6 +43,7 @@ func encodeWorkspaceExport(state *State, now time.Time) ([]byte, error) {
 	portable.Projects = exportableProjects(state.Projects)
 	portable.ExampleArchive = exportableProjects(state.ExampleArchive)
 	portable.Settings.AllowExternalToken = false
+	portable.Settings.SyncIntervalMinutes = 0
 	portable.Settings.CloseToTray = false
 	portable.Settings.CloseAction = ""
 	portable.Settings.PreferredEditor = ""
@@ -117,6 +118,7 @@ func decodeWorkspaceExport(data []byte) (*State, error) {
 		return nil, err
 	}
 	state.Settings.AllowExternalToken = false
+	state.Settings.SyncIntervalMinutes = 0
 	state.Settings.CloseToTray = false
 	state.Settings.CloseAction = ""
 	// Local desktop tools belong to the importing machine, never to the file.
@@ -278,6 +280,7 @@ func (s *Service) ConfirmImport(ctx context.Context, id string, replace bool) er
 	p.state.Settings.PreferredTerminal = s.state.Settings.PreferredTerminal
 	p.state.Settings.DisableAutoUpdateCheck = s.state.Settings.DisableAutoUpdateCheck
 	p.state.Settings.UpdateIncludePrerelease = s.state.Settings.UpdateIncludePrerelease
+	p.state.Settings.SyncIntervalMinutes = s.state.Settings.SyncIntervalMinutes
 	p.state.CredentialSelection = disconnectedCredential
 	computeHealth(p.state.Projects, time.Now())
 	if err := s.store.Save(ctx, p.state); err != nil {
@@ -288,6 +291,7 @@ func (s *Service) ConfirmImport(ctx context.Context, id string, replace bool) er
 	s.settingsRevision++
 	s.lastRun = SyncRun{}
 	s.resetETagsLocked()
+	s.rescheduleAutoSyncLocked()
 	return nil
 }
 

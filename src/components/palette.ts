@@ -1,6 +1,6 @@
 import { icon, type IconName } from "../icons";
 import { escapeHTML, stageMeta, truncate } from "../format";
-import { localStatusFor, NAV, readOnlyReason, state, type PageName, type Theme } from "../state";
+import { localStatusFor, NAV, PAGE_TITLE, readOnlyReason, state, type PageName, type Theme } from "../state";
 
 export interface PaletteItem {
   label: string;
@@ -30,7 +30,7 @@ function buildCandidates(cb: PaletteCallbacks): PaletteItem[] {
   const ro = Boolean(readOnlyReason());
   const actions: PaletteItem[] = [
     ...NAV.map((item) => ({
-      label: `切换到${item.label}`,
+      label: `切换到${item.page === "inbox" ? PAGE_TITLE.inbox : item.label}`,
       hint: item.hint,
       icon: item.icon,
       group: "视图",

@@ -1,8 +1,10 @@
 import type { LocalRepoStatus, ProjectCardEx, ProjectDetailEx, SnapshotEx, Stage, SyncProgress, UpdateState } from "./bridge";
+import type { LegendFilter } from "./components/planetarium";
 import type { IconName } from "./icons";
+import type { InboxFilter } from "./inbox";
 import { deriveMaintenanceStatus, healthScore, maintenanceMeta, projectTimestamp } from "./format";
 
-export type PageName = "overview" | "projects" | "insights" | "settings";
+export type PageName = "overview" | "inbox" | "projects" | "insights" | "settings";
 export type Visibility = "all" | "focus" | "blocked" | "local" | "dirty" | "missing" | "public" | "private" | "fork";
 export type SortKey = "pushed" | "maintenance" | "health" | "stars" | "name";
 export type Theme = "auto" | "light" | "dark";
@@ -20,7 +22,8 @@ export interface ViewState {
   detailID: number | null;
   selectedStarId: number | null;
   overviewFilter: OverviewFilter;
-  legendHighlight: "" | "inner" | "blocked" | "local" | "unverified";
+  inboxFilter: InboxFilter;
+  legendHighlight: LegendFilter;
   query: string;
   stage: Stage | "all";
   visibility: Visibility;
@@ -47,15 +50,17 @@ export const THEME_KEY = "vibedeck:theme";
 export const DISMISSED_TOKEN_WARNING_KEY = "vibedeck-dismissed-token-warning";
 export const ONBOARDING_KEY_PREFIX = "vibedeck:onboarding:v1:";
 
-// Streamlined 3-entry top navigation; Insights stays reachable via Ctrl+K or #/insights.
+// Insights stays reachable via Ctrl+K or #/insights.
 export const NAV: Array<{ page: PageName; label: string; icon: IconName; hint: string }> = [
   { page: "overview", label: "星盘", icon: "compass", hint: "迷星叫星轨星盘与今日聚焦" },
+  { page: "inbox", label: "待办", icon: "inbox", hint: "阻塞、本地未提交、Issue/PR 与停滞项目汇总" },
   { page: "projects", label: "全部", icon: "projects", hint: "完整仓库列表、搜索与筛选" },
   { page: "settings", label: "设置", icon: "settings", hint: "GitHub 账号、工具与托盘行为" },
 ];
 
 export const PAGE_TITLE: Record<PageName, string> = {
   overview: "迷星星盘",
+  inbox: "待办收件箱",
   projects: "全部项目",
   insights: "节奏洞察",
   settings: "设置",
@@ -117,6 +122,7 @@ export const state: ViewState = {
   detailID: null,
   selectedStarId: null,
   overviewFilter: "all",
+  inboxFilter: "all",
   legendHighlight: "",
   query: "",
   stage: "all",

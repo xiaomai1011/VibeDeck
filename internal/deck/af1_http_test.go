@@ -156,7 +156,7 @@ func TestAF1PaginationAtRepositoryLimit(t *testing.T) {
 				}
 				fmt.Fprint(w, "]")
 			})
-			got, err := client.listRepos(t.Context(), "example")
+			got, err := client.listRepos(t.Context(), "example", false)
 			if calls.Load() != 10 {
 				t.Fatalf("requested %d pages; want exactly 10", calls.Load())
 			}

@@ -301,11 +301,13 @@ type UserProfile struct {
 
 // Settings are the user's sync and desktop preferences, saved with the projects.
 type Settings struct {
-	Username           string `json:"username"`
-	IncludeForks       bool   `json:"includeForks"`
-	SyncOnStart        bool   `json:"syncOnStart"`
-	AllowExternalToken bool   `json:"allowExternalToken,omitempty"`
-	CloseToTray        bool   `json:"closeToTray,omitempty"`
+	Username            string `json:"username"`
+	IncludeForks        bool   `json:"includeForks"`
+	SyncOnStart         bool   `json:"syncOnStart"`
+	AllowExternalToken  bool   `json:"allowExternalToken,omitempty"`
+	SyncIntervalMinutes int    `json:"syncIntervalMinutes,omitempty"`
+	IncludeOrgRepos     bool   `json:"includeOrgRepos,omitempty"`
+	CloseToTray         bool   `json:"closeToTray,omitempty"`
 	// CloseAction is this machine's window-close preference: ask, tray, or
 	// exit. Older workspaces only have CloseToTray, which stays authoritative
 	// when CloseAction is empty or unknown.
@@ -325,6 +327,8 @@ type SettingsView struct {
 	Username                string `json:"username"`
 	IncludeForks            bool   `json:"includeForks"`
 	SyncOnStart             bool   `json:"syncOnStart"`
+	SyncIntervalMinutes     int    `json:"syncIntervalMinutes"`
+	IncludeOrgRepos         bool   `json:"includeOrgRepos"`
 	CloseToTray             bool   `json:"closeToTray"`
 	CloseAction             string `json:"closeAction"`
 	CanCloseToTray          bool   `json:"canCloseToTray"`
@@ -389,13 +393,15 @@ type ProjectMetaInput struct {
 
 // SettingsInput saves the sync preferences and, when given, a token.
 type SettingsInput struct {
-	Username           string `json:"username"`
-	IncludeForks       bool   `json:"includeForks"`
-	SyncOnStart        bool   `json:"syncOnStart"`
-	Token              string `json:"token"`
-	ClearToken         bool   `json:"clearToken"`
-	AllowExternalToken *bool  `json:"allowExternalToken,omitempty"`
-	ConfirmLegacyOwner bool   `json:"confirmLegacyOwner,omitempty"`
+	Username            string `json:"username"`
+	IncludeForks        bool   `json:"includeForks"`
+	SyncOnStart         bool   `json:"syncOnStart"`
+	Token               string `json:"token"`
+	ClearToken          bool   `json:"clearToken"`
+	AllowExternalToken  *bool  `json:"allowExternalToken,omitempty"`
+	ConfirmLegacyOwner  bool   `json:"confirmLegacyOwner,omitempty"`
+	SyncIntervalMinutes *int   `json:"syncIntervalMinutes,omitempty"`
+	IncludeOrgRepos     *bool  `json:"includeOrgRepos,omitempty"`
 }
 
 // TestConnectionOptions lets a connection test evaluate unsaved form options
@@ -425,12 +431,13 @@ type ConnectionInfo struct {
 
 // SyncProgress is broadcast while a sync runs and when it ends.
 type SyncProgress struct {
-	Status  string      `json:"status"`
-	Done    int         `json:"done"`
-	Total   int         `json:"total"`
-	Message string      `json:"message"`
-	At      time.Time   `json:"at"`
-	Report  *SyncReport `json:"report,omitempty"`
+	Status     string      `json:"status"`
+	Done       int         `json:"done"`
+	Total      int         `json:"total"`
+	Message    string      `json:"message"`
+	At         time.Time   `json:"at"`
+	Report     *SyncReport `json:"report,omitempty"`
+	Background bool        `json:"background,omitempty"`
 }
 
 // SyncRun records one attempt. The field counts describe detail endpoints;

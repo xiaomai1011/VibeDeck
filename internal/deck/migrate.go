@@ -384,6 +384,7 @@ func decodeWorkspace(data []byte) (state *appState, sourceVersion int, err error
 	// The window-close action follows the same rule: an unknown action falls
 	// back to the legacy CloseToTray flag rather than blocking startup.
 	sanitizeCloseAction(&state.Settings)
+	state.Settings.SyncIntervalMinutes = sanitizeSyncInterval(state.Settings.SyncIntervalMinutes)
 	if err := validateWorkspace(state); err != nil {
 		return nil, sourceVersion, err
 	}

@@ -37,7 +37,11 @@ type Service struct {
 	initialized          bool
 	closeToTrayEnabled   atomic.Bool // committed preference, safe for the window thread to read
 	syncing              atomic.Bool
-	listed               observedRepoList // in-memory evidence only; v1 has no persisted scope proof
+	syncScheduleCancel   context.CancelFunc
+	syncScheduleGen      uint64
+	syncTickerDuration   func(int) time.Duration // synthetic scheduler tests only
+	autoSyncAllowed      func() bool             // synthetic scheduler tests only
+	listed               observedRepoList        // in-memory evidence only; v1 has no persisted scope proof
 	etags                etagCache
 	cacheGeneration      uint64
 	settingsRevision     uint64
@@ -138,10 +142,12 @@ func (s *Service) Init() error {
 	if s.workspace.readOnly == nil && !s.isolatedPreview && !s.state.Settings.DisableAutoUpdateCheck && s.updater().CanCheck() {
 		go s.checkForUpdateOnStartup(s.requestScopeLocked())
 	}
+	s.rescheduleAutoSyncLocked()
 	return nil
 }
 
 func (s *Service) openWorkspaceLocked(dir string) error {
+	s.cancelAutoSyncLocked()
 	s.dataDir = dir
 	if s.store != nil {
 		if err := s.store.Close(); err != nil {
@@ -239,6 +245,7 @@ func (s *Service) RestoreLastGood() error {
 	}
 	s.closeToTrayEnabled.Store(canCloseToTray() && loaded.Settings.closeAction() == closeActionTray)
 	notifyDesktopCloseAction(loaded.Settings.closeAction())
+	s.rescheduleAutoSyncLocked()
 	return nil
 }
 
@@ -246,6 +253,7 @@ func (s *Service) RestoreLastGood() error {
 func (s *Service) closeWorkspace() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.cancelAutoSyncLocked()
 	s.resetETagsLocked()
 	s.pendingImport = nil
 	s.discoveredCandidates = nil
@@ -262,14 +270,16 @@ func (s *Service) settingsViewLocked() SettingsView {
 	preferredEditor, preferredTerminal := s.state.Settings.normalizedLocalTools()
 	action := s.state.Settings.closeAction()
 	view := SettingsView{
-		AccountLogin:   scope.login,
-		AccountState:   scope.state,
-		Username:       s.state.Settings.Username,
-		IncludeForks:   s.state.Settings.IncludeForks,
-		SyncOnStart:    s.state.Settings.SyncOnStart,
-		CloseToTray:    action == closeActionTray,
-		CloseAction:    action,
-		CanCloseToTray: canCloseToTray(),
+		AccountLogin:        scope.login,
+		AccountState:        scope.state,
+		Username:            s.state.Settings.Username,
+		IncludeForks:        s.state.Settings.IncludeForks,
+		SyncOnStart:         s.state.Settings.SyncOnStart,
+		SyncIntervalMinutes: sanitizeSyncInterval(s.state.Settings.SyncIntervalMinutes),
+		IncludeOrgRepos:     s.state.Settings.IncludeOrgRepos,
+		CloseToTray:         action == closeActionTray,
+		CloseAction:         action,
+		CanCloseToTray:      canCloseToTray(),
 		// The renderer always gets a canonical tool name, never "".
 		PreferredEditor:         localToolView(preferredEditor),
 		PreferredTerminal:       localToolView(preferredTerminal),
@@ -868,9 +878,16 @@ func (s *Service) SaveSettings(in SettingsInput) (SettingsView, error) {
 			return SettingsView{}, err
 		}
 	}
+	if in.SyncIntervalMinutes != nil {
+		next.Settings.SyncIntervalMinutes = sanitizeSyncInterval(*in.SyncIntervalMinutes)
+	}
+	if in.IncludeOrgRepos != nil {
+		next.Settings.IncludeOrgRepos = *in.IncludeOrgRepos
+	}
 	changedScope := next.AccountID != s.state.AccountID || !strings.EqualFold(settings.Username, username) ||
 		savedToken.Token != s.token.Token || savedToken.Source != s.token.Source || selection != previousSelection ||
-		settings.IncludeForks != in.IncludeForks || settings.AllowExternalToken != consent
+		settings.IncludeForks != in.IncludeForks || settings.AllowExternalToken != consent ||
+		settings.IncludeOrgRepos != next.Settings.IncludeOrgRepos
 	next.Settings.Username, next.Settings.IncludeForks, next.Settings.SyncOnStart = username, in.IncludeForks, in.SyncOnStart
 	next.Settings.AllowExternalToken = consent
 	next.CredentialSelection = selection
@@ -894,6 +911,7 @@ func (s *Service) SaveSettings(in SettingsInput) (SettingsView, error) {
 			s.token.Warning = "设置已保存。系统未清理旧凭据，此工作区已停用它。"
 		}
 	}
+	s.rescheduleAutoSyncLocked()
 	return s.settingsViewLocked(), nil
 }
 
@@ -1103,15 +1121,25 @@ func (s *Service) TestConnectionWithOptions(username, token string, opts TestCon
 
 // SyncNow fetches every repository from GitHub, preserving the notes, stage,
 // tags, next step and pin of projects that already exist.
-func (s *Service) SyncNow(ctx context.Context) (SyncReport, error) {
+func (s *Service) SyncNow(ctx context.Context) (report SyncReport, err error) {
 	start := time.Now()
 	if !s.syncing.CompareAndSwap(false, true) {
 		err := errors.New("同步正在进行中，请稍候。")
 		return failedSyncReport(start, err, false), err
 	}
-	defer s.syncing.Store(false)
+	scheduled, background := scheduledSyncFrom(ctx)
+	defer func() {
+		s.syncing.Store(false)
+		if !report.Run.EndedAt.IsZero() && (!background || ctx.Err() == nil && report.Run.Coverage != syncCancelled) {
+			s.publishSyncReport(report, background)
+		}
+	}()
 
 	s.mu.Lock()
+	if background && (scheduled != s.syncScheduleGen || ctx.Err() != nil) {
+		s.mu.Unlock()
+		return SyncReport{}, context.Canceled
+	}
 	if s.state == nil {
 		s.mu.Unlock()
 		return s.finishSyncError(ctx, start, "", 0, false, errors.New("工作区还没有加载完成"))
@@ -1126,7 +1154,7 @@ func (s *Service) SyncNow(ctx context.Context) (SyncReport, error) {
 	generation := s.cacheGeneration
 	s.mu.Unlock()
 
-	s.progress("connecting", 0, 0, "正在连接 GitHub…")
+	s.progress(ctx, "connecting", 0, 0, "正在连接 GitHub…")
 	credential, generation, err := s.refreshToken(ctx, selection, consent, generation)
 	if err != nil {
 		return s.finishSyncError(ctx, start, "", generation, false, err)
@@ -1137,11 +1165,10 @@ func (s *Service) SyncNow(ctx context.Context) (SyncReport, error) {
 	}
 	defer finish()
 	token := credential.Token
-	report, err := s.runSyncStarted(requestCtx, s.githubClient(token), username, includeForks, token != "", generation, false, start)
+	report, err = s.runSyncStarted(requestCtx, s.githubClient(token), username, includeForks, token != "", generation, false, start)
 	if err != nil {
 		return s.finishSyncError(requestCtx, start, token, generation, true, err)
 	}
-	s.publishSyncReport(report)
 	return report, nil
 }
 
@@ -1165,13 +1192,12 @@ func (s *Service) finishSyncError(ctx context.Context, start time.Time, token st
 		}
 		s.mu.Unlock()
 	}
-	s.publishSyncReport(report)
 	return report, err
 }
 
-func (s *Service) publishSyncReport(report SyncReport) {
+func (s *Service) publishSyncReport(report SyncReport, background bool) {
 	broadcastSyncProgress(SyncProgress{Status: report.Run.Coverage, Done: report.Run.Read, Total: report.Run.Read,
-		Message: report.Message, At: report.Run.EndedAt, Report: &report})
+		Message: report.Message, At: report.Run.EndedAt, Report: &report, Background: background})
 }
 
 func (s *Service) runSync(ctx context.Context, client *githubClient, username string, includeForks, usedToken bool) (SyncReport, error) {
@@ -1209,14 +1235,15 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 	client.etags = newETagRound(username, client.token, previous)
 	client.etags.previousLocal = etagLocalValues(previous, s.state.Projects)
 	scope := s.state.githubIdentity()
+	includeOrgRepos := s.state.Settings.IncludeOrgRepos
 	s.mu.Unlock()
 	lastAt := time.Time{} // githubClient.sync serializes all progress callbacks.
-	list, details, err := client.sync(ctx, username, includeForks, scope, func(done, total int, message string) {
+	list, details, err := client.sync(ctx, username, includeForks, includeOrgRepos, scope, func(done, total int, message string) {
 		// Keep at most roughly one event every 120ms; the final repository
 		// always gets through.
 		if time.Since(lastAt) > 120*time.Millisecond || done == total {
 			lastAt = time.Now()
-			s.progress("running", done, total, message)
+			s.progress(ctx, "running", done, total, message)
 		}
 	})
 	if cause := context.Cause(ctx); cause != nil {
@@ -1271,7 +1298,7 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 	comparePublic := client.token == "" && identityProven && !list.overlap && previousPublic.matches(list.user.Value.ID, includeForks)
 	previousAuth := s.state.AuthListProof
 	authDigest := credentialDigest(s.state.CreatedAt, client.token)
-	compareAuth := client.token != "" && identityProven && !list.overlap && previousAuth.matches(list.user.Value.ID, includeForks, authDigest)
+	compareAuth := client.token != "" && identityProven && !list.overlap && previousAuth.matches(list.user.Value.ID, includeForks, includeOrgRepos, authDigest)
 	merged := make([]*Project, 0, max(len(list.repos), len(existing)))
 	mergedIDs := make(map[int64]struct{}, len(list.repos))
 	exampleArchive := s.state.ExampleArchive
@@ -1376,7 +1403,8 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 			ids = append(ids, repo.ID)
 		}
 		next.AuthListProof = &authRepoListProof{
-			UserID: list.user.Value.ID, CredentialDigest: authDigest, IncludeForks: includeForks, IDs: ids,
+			UserID: list.user.Value.ID, CredentialDigest: authDigest, IncludeForks: includeForks,
+			IncludeOrgRepos: includeOrgRepos, IDs: ids,
 		}
 	}
 	coverage := syncComplete
@@ -1402,6 +1430,9 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 	identityChanged := next.AccountID != s.state.AccountID || !strings.EqualFold(next.User.Login, s.state.User.Login)
 	if err := s.commitStateLocked(&next); err != nil {
 		return SyncReport{}, fmt.Errorf("同步结果无法保存：%w", err)
+	}
+	if demoOnly && retireExamples {
+		s.rescheduleAutoSyncLocked()
 	}
 	s.noteTokenResultLocked(client.token, generation, true, false, list.tokenWarning)
 	if identityChanged {
@@ -1430,7 +1461,10 @@ func limitWarnings(warnings []string) []string {
 	return warnings[:5]
 }
 
-func (s *Service) progress(status string, done, total int, message string) {
+func (s *Service) progress(ctx context.Context, status string, done, total int, message string) {
+	if _, background := scheduledSyncFrom(ctx); background {
+		return
+	}
 	broadcastSyncProgress(SyncProgress{
 		Status: status, Done: done, Total: total, Message: message, At: time.Now(),
 	})

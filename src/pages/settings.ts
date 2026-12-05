@@ -1,4 +1,4 @@
-import type { SettingsViewEx, UpdateStatus } from "../bridge";
+import type { SettingsViewEx, SnapshotEx, UpdateStatus } from "../bridge";
 import { icon, mygoFiveMarks } from "../icons";
 import { escapeHTML, relativeTime, shortDate, syncAttemptLabel } from "../format";
 import { avatarHTML, externalLink, noticeHTML } from "../components/charts";
@@ -23,6 +23,31 @@ export function renderTokenWarningHTML(settings: SettingsViewEx): string {
     return `<p class="field-note token-warning-collapsed">已收起 ${escapeHTML(settings.tokenSource)} 权限提醒 · <button class="text-btn" type="button" data-action="restore-token-warning">展开查看</button></p>`;
   }
   return `<div class="inline-warning token-warning-box">${icon("alert", 15)}<p>${escapeHTML(settings.tokenWarning)}</p><button class="text-btn token-warning-dismiss" type="button" data-action="dismiss-token-warning">收起</button></div>`;
+}
+
+export function renderSettingsSyncPanel(snapshot: SnapshotEx): string {
+  const syncing = isSyncing();
+  const disabled = syncing || readOnlyReason() ? "disabled" : "";
+  const progress = state.sync;
+  const coverage = progress?.report?.run.coverage ?? snapshot.lastSyncStatus;
+  return `<section class="surface-panel sync-card" aria-labelledby="set-sync">
+    <div class="panel-head">
+      <h2 id="set-sync">同步与工作区备份</h2>
+      <span class="status-dot dot-${coverage === "failed" ? "error" : "ok"}"></span>
+    </div>
+    <dl class="settings-list">
+      <div><dt>最近同步尝试</dt><dd>${escapeHTML(syncAttemptLabel(snapshot, progress))}</dd></div>
+      <div><dt>上次完整核验</dt><dd>${snapshot.lastSync ? `${relativeTime(snapshot.lastSync)} · ${shortDate(snapshot.lastSync)}` : "尚无完整核验记录"}</dd></div>
+      <div><dt>本地数据目录</dt><dd class="path-cell"><code>${escapeHTML(snapshot.dataPath)}</code><button class="icon-btn" type="button" data-action="copy-path" title="复制数据路径" aria-label="复制数据路径">${icon("copy", 14)}</button></dd></div>
+    </dl>
+    ${snapshot.lastSyncError ? `<div class="inline-warning">${icon("alert", 15)}<p>${escapeHTML(snapshot.lastSyncError)}</p></div>` : ""}
+    <div class="sync-actions">
+      <button class="btn btn-primary" type="button" data-action="sync" ${disabled}>${icon("sync", 15)} ${syncing ? "同步中…" : "立即同步"}</button>
+      <button class="btn btn-ghost" type="button" data-action="export">${icon("download", 15)} 导出 JSON</button>
+      ${snapshot.canImport ? `<button class="btn btn-ghost" type="button" data-action="import-workspace" ${disabled}>${icon("upload", 15)} 导入 JSON</button>` : ""}
+    </div>
+    <p class="field-note">导出仅包含项目与策展记录，不含凭据和本机目录路径。导入仅接受 VibeDeck v2 导出，确认后先自动备份再整体替换。</p>
+  </section>`;
 }
 
 const releasesURL = "https://github.com/xiaomai1011/VibeDeck/releases";
@@ -362,7 +387,20 @@ export function settingsPage(): string {
             <div class="check-grid">
               <label class="check-field"><input type="checkbox" name="includeForks" ${settings.includeForks ? "checked" : ""}/><span>同步时包含 Fork 仓库</span></label>
               <label class="check-field"><input type="checkbox" name="syncOnStart" ${settings.syncOnStart ? "checked" : ""}/><span>启动应用时自动同步</span></label>
+              <label class="check-field"><input type="checkbox" name="includeOrgRepos" ${settings.includeOrgRepos ? "checked" : ""}/><span>同步组织与协作者仓库（需配置 Token）</span></label>
             </div>
+            <label class="field">
+              <span>后台自动同步频率</span>
+              <select name="syncIntervalMinutes">
+                ${[
+                  [0, "仅手动 / 启动时（关闭）"],
+                  [15, "每 15 分钟"],
+                  [30, "每 30 分钟"],
+                  [60, "每 1 小时"],
+                  [180, "每 3 小时"],
+                ].map(([minutes, label]) => `<option value="${minutes}" ${(settings.syncIntervalMinutes ?? 0) === minutes ? "selected" : ""}>${label}</option>`).join("")}
+              </select>
+            </label>
 
             <div class="form-actions">
               <button class="btn btn-primary" type="submit">保存设置</button>
@@ -375,24 +413,7 @@ export function settingsPage(): string {
           </form>
         </section>
 
-        <section class="surface-panel sync-card" aria-labelledby="set-sync">
-          <div class="panel-head">
-            <h2 id="set-sync">同步与工作区备份</h2>
-            <span class="status-dot dot-${(state.sync?.report?.run.coverage ?? snapshot.lastSyncStatus) === "failed" ? "error" : "ok"}"></span>
-          </div>
-          <dl class="settings-list">
-            <div><dt>最近同步尝试</dt><dd>${escapeHTML(syncAttemptLabel(snapshot, state.sync))}</dd></div>
-            <div><dt>上次完整核验</dt><dd>${snapshot.lastSync ? `${relativeTime(snapshot.lastSync)} · ${shortDate(snapshot.lastSync)}` : "尚无完整核验记录"}</dd></div>
-            <div><dt>本地数据目录</dt><dd class="path-cell"><code>${escapeHTML(snapshot.dataPath)}</code><button class="icon-btn" type="button" data-action="copy-path" title="复制数据路径" aria-label="复制数据路径">${icon("copy", 14)}</button></dd></div>
-          </dl>
-          ${snapshot.lastSyncError ? `<div class="inline-warning">${icon("alert", 15)}<p>${escapeHTML(snapshot.lastSyncError)}</p></div>` : ""}
-          <div class="sync-actions">
-            <button class="btn btn-primary" type="button" data-action="sync" ${isSyncing() || ro ? "disabled" : ""}>${icon("sync", 15)} ${isSyncing() ? "同步中…" : "立即同步"}</button>
-            <button class="btn btn-ghost" type="button" data-action="export">${icon("download", 15)} 导出 JSON</button>
-            ${snapshot.canImport ? `<button class="btn btn-ghost" type="button" data-action="import-workspace" ${isSyncing() || ro ? "disabled" : ""}>${icon("upload", 15)} 导入 JSON</button>` : ""}
-          </div>
-          <p class="field-note">导出仅包含项目与策展记录，不含凭据和本机目录路径。导入仅接受 VibeDeck v2 导出，确认后先自动备份再整体替换。</p>
-        </section>
+        ${renderSettingsSyncPanel(snapshot)}
 
         ${renderUpdateCard()}
 

@@ -331,7 +331,7 @@ func TestA2ProgressWorkerAndRequestBudget(t *testing.T) {
 				}
 			})
 			last := -1
-			if _, all, err := client.sync(context.Background(), "example", true, workspaceIdentity{}, func(done, count int, _ string) {
+			if _, all, err := client.sync(context.Background(), "example", true, false, workspaceIdentity{}, func(done, count int, _ string) {
 				if done != last+1 || count != total {
 					t.Errorf("progress %d/%d after %d", done, count, last)
 				}

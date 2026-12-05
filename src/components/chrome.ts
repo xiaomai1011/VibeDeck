@@ -1,10 +1,12 @@
 import { icon, mygoCompassEmblem, mygoFiveMarks } from "../icons";
+import { deriveInboxEntries, isInboxDismissed, readDismissedInbox } from "../inbox";
 import { countLocalBound, countLocalDirty, isSyncing, NAV, state } from "../state";
 
 export function renderShell(): string {
   const nav = NAV.map(
     (item) => `<a class="top-nav-link" href="#/${item.page}" data-nav="${item.page}" title="${item.hint}">
       <span>${item.label}</span>
+      ${item.page === "inbox" ? '<span class="top-nav-count" id="nav-inbox-count" hidden>0</span>' : ""}
       ${item.page === "projects" ? '<span class="top-nav-count" id="nav-count">—</span>' : ""}
       ${item.page === "overview" ? '<span class="top-nav-dot" id="nav-focus-count" hidden>0</span>' : ""}
     </a>`,
@@ -115,6 +117,15 @@ export function updateChromeView(effectiveDark: boolean): void {
 
   const count = document.querySelector<HTMLElement>("#nav-count");
   if (count) count.textContent = snapshot ? String(snapshot.projects.length) : "—";
+
+  const inboxCount = document.querySelector<HTMLElement>("#nav-inbox-count");
+  if (inboxCount) {
+    const dismissed = snapshot ? readDismissedInbox(snapshot.dataPath) : {};
+    const active = deriveInboxEntries(snapshot?.projects ?? [], state.localMap)
+      .filter((entry) => !isInboxDismissed(entry, dismissed)).length;
+    inboxCount.hidden = active === 0;
+    inboxCount.textContent = String(active);
+  }
 
   const focusCount = document.querySelector<HTMLElement>("#nav-focus-count");
   if (focusCount && snapshot) {

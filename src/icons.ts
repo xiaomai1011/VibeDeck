@@ -2,6 +2,7 @@ import brandIcon from "./assets/icon.png";
 
 export type IconName =
   | "overview"
+  | "inbox"
   | "projects"
   | "insights"
   | "activity"
@@ -28,6 +29,7 @@ export type IconName =
   | "external"
   | "trash"
   | "key"
+  | "lock"
   | "download"
   | "laptop"
   | "folder"
@@ -49,11 +51,13 @@ export type IconName =
   | "legend-orbit"
   | "legend-alert"
   | "legend-moon"
+  | "legend-private"
   | "legend-survey";
 
 const paths: Record<IconName, string> = {
   overview:
     '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5V7M12 17v3.5"/>',
+  inbox: '<path d="M4 13l3-7h10l3 7v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5h5l1.25 2h3.5L15 13h5"/>',
   projects:
     '<path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5A1.5 1.5 0 0 0 19.5 8h-7.2L10.2 5.5H4.5A1.5 1.5 0 0 0 3 7.5z"/>',
   insights:
@@ -86,6 +90,7 @@ const paths: Record<IconName, string> = {
   external: '<path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 10.5 13.5"/><path d="M18.5 14v4.5a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1H10"/>',
   trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9L17.5 7"/><path d="M10.2 11v5M13.8 11v5"/>',
   key: '<circle cx="8" cy="15" r="3.6"/><path d="m10.8 12.2 8.7-8.7M16.5 3.5h3v3"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   download: '<path d="M12 3.5v11.5"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/>',
   upload: '<path d="M12 15V3.5"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M4.5 19.5h15"/>',
   laptop: '<rect x="4" y="5" width="16" height="10.5" rx="1.5"/><path d="M2.5 19.5h19"/>',
@@ -113,6 +118,8 @@ const paths: Record<IconName, string> = {
     '<circle cx="12" cy="12" r="7.5" stroke-dasharray="3 2.5"/><path d="M12 7.2 13.4 10.6 16.8 12 13.4 13.4 12 16.8 10.6 13.4 7.2 12 10.6 10.6Z" fill="currentColor" stroke="none"/>',
   "legend-moon":
     '<circle cx="10.2" cy="13.2" r="4.2"/><circle cx="17.8" cy="6.6" r="2.2" fill="currentColor" stroke="none"/><path d="M14.2 5.4A7.6 7.6 0 0 0 6.5 7.6" stroke-opacity="0.45"/>',
+  "legend-private":
+    '<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>',
   "legend-survey":
     '<circle cx="12" cy="12" r="8.2" stroke-dasharray="2.6 3" stroke-opacity="0.55"/><circle cx="12" cy="12" r="3.8"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>',
 };

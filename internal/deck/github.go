@@ -336,12 +336,16 @@ type repoList struct {
 	overlap      bool // duplicate IDs indicate possible reordering during pagination
 }
 
-func (c *githubClient) listRepos(ctx context.Context, username string) (repoList, error) {
+func (c *githubClient) listRepos(ctx context.Context, username string, includeOrgRepos bool) (repoList, error) {
 	const perPage, pageLimit = 100, 10
 	out := repoList{login: username, meta: make(map[int64]FetchMeta)}
 	var endpoint string
 	if c.token != "" {
-		endpoint = "/user/repos?affiliation=owner&sort=pushed"
+		affiliation := "owner"
+		if includeOrgRepos {
+			affiliation += ",collaborator,organization_member"
+		}
+		endpoint = "/user/repos?affiliation=" + affiliation + "&sort=pushed"
 	} else {
 		endpoint = "/users/" + url.PathEscape(username) + "/repos?type=owner&sort=pushed"
 	}
@@ -741,19 +745,19 @@ func weeksBetween(earlier, later time.Time) int {
 }
 
 // sync fetches the complete repository list before starting the detail workers.
-func (c *githubClient) sync(ctx context.Context, username string, includeForks bool, scope workspaceIdentity, progress func(done, total int, message string)) (repoList, map[int64]repoDetail, error) {
+func (c *githubClient) sync(ctx context.Context, username string, includeForks, includeOrgRepos bool, scope workspaceIdentity, progress func(done, total int, message string)) (repoList, map[int64]repoDetail, error) {
 	user, warning, err := c.identify(ctx, username, scope, false)
 	if err != nil {
 		return repoList{}, nil, err
 	}
-	list, err := c.listRepos(ctx, user.Value.Login)
+	expandedScope := c.token != "" && includeOrgRepos
+	list, err := c.listRepos(ctx, user.Value.Login, expandedScope)
 	if err != nil {
 		return repoList{}, nil, err
 	}
 	list.user, list.tokenWarning = user, warning
 	for _, repo := range list.repos {
-		owner, _, _ := strings.Cut(repo.FullName, "/")
-		if !strings.EqualFold(owner, user.Value.Login) || (repo.Owner != nil && repo.Owner.ID != user.Value.ID) {
+		if !repoMatchesListIdentity(repo, user.Value, expandedScope) {
 			return repoList{}, nil, errGitHubIdentityMismatch
 		}
 	}

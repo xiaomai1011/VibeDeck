@@ -196,8 +196,15 @@ export type ProjectMetaInputEx = ProjectMetaInput & {
 export type LocalOpenTarget = "folder" | "terminal" | "editor";
 export type CloseAction = "ask" | "tray" | "exit";
 
-export type SettingsViewEx = Omit<SettingsView, "closeAction"> & {
+export type SettingsViewEx = Omit<SettingsView, "closeAction" | "syncIntervalMinutes" | "includeOrgRepos"> & {
   closeAction?: CloseAction;
+  syncIntervalMinutes?: number;
+  includeOrgRepos?: boolean;
+};
+
+export type SettingsInputEx = SettingsInput & {
+  syncIntervalMinutes?: number;
+  includeOrgRepos?: boolean;
 };
 
 type ServiceExtensions = {

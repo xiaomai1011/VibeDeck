@@ -51,6 +51,7 @@ export function stagePigmentVar(project: ProjectCardEx, local: LocalRepoStatus |
  * Replaces generic monogram letter-boxes and plain CSS circles with data-driven orbital craft:
  * - Pigment: MyGO!!!!! mineral stage pigment (rose if blocked or local dirty)
  * - Outer track: dashed survey orbit when unverified, split rose ring when blocked, fine solid orbit when verified
+ * - Inner ring: Taki Twilight for private repositories
  * - Core body: 4-point Polaris star when focused, calibrated survey reticle when unverified, solid star sphere when verified
  * - Orbiting satellite: bound local Git directory (pine clean / amber ahead-behind / rose dirty / hollow rose error / muted pending)
  */
@@ -91,6 +92,10 @@ export function celestialRepoGlyph(
           ? `<circle cx="13" cy="13" r="10.2" stroke="${ringColor}" stroke-opacity="0.34" stroke-width="1" stroke-dasharray="2.2 3.2"/>`
           : `<circle cx="13" cy="13" r="10.2" stroke="${ringColor}" stroke-opacity="0.34" stroke-width="1"/>`;
 
+  const privateRing = project.private
+    ? `<circle cx="13" cy="13" r="7.6" stroke="var(--mygo-taki)" stroke-opacity="0.68" stroke-width="1"/>`
+    : "";
+
   const core = isStar
     ? unverified
       ? `<path d="M13 6.2 14.5 11.5 19.8 13 14.5 14.5 13 19.8 11.5 14.5 6.2 13 11.5 11.5Z" fill="none" stroke="${pigment}" stroke-width="1.35" stroke-linejoin="round"/><circle cx="13" cy="13" r="1.25" fill="${pigment}"/>`
@@ -105,7 +110,7 @@ export function celestialRepoGlyph(
       : `<circle cx="20.4" cy="5.8" r="2.7" fill="var(--bg)"/><circle cx="20.4" cy="5.8" r="1.9" fill="${moonColor}"/>`
     : "";
 
-  return `<svg class="repo-glyph ${selected ? "is-selected" : ""} ${remoteMissing ? "is-missing" : ""} ${options.extraClass ?? ""}" width="${size}" height="${size}" viewBox="0 0 26 26" fill="none" aria-hidden="true">${outerRing}${core}${satellite}</svg>`;
+  return `<svg class="repo-glyph ${selected ? "is-selected" : ""} ${remoteMissing ? "is-missing" : ""} ${options.extraClass ?? ""}" width="${size}" height="${size}" viewBox="0 0 26 26" fill="none" aria-hidden="true">${outerRing}${privateRing}${core}${satellite}</svg>`;
 }
 
 export function maintenanceBadge(project: ProjectCardEx, extra = ""): string {
