@@ -3,15 +3,118 @@
 package deck
 
 import (
+	"bytes"
 	"context"
+	"io"
+	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 )
 
 // Native desktop builds inspect the local machine directly. The wasm renderer
 // asks its signed desktop host for the same answers instead.
+
+func scanLocalAIRuleFiles(localPath string, firstOnly bool) []AIRuleFile {
+	rules := []AIRuleFile{}
+	if localPath == "" {
+		return rules
+	}
+	root, err := os.OpenRoot(localPath)
+	if err != nil {
+		return rules
+	}
+	defer root.Close()
+	for _, name := range rootAIRulePaths {
+		if rule, ok := readLocalAIRuleFile(root, name); ok {
+			rules = append(rules, rule)
+			if firstOnly {
+				return rules
+			}
+		}
+	}
+	for _, dir := range aiRuleDirectories {
+		if !isAIRuleDirectory(root, dir) {
+			continue
+		}
+		entries, err := fs.ReadDir(root.FS(), dir)
+		if err != nil {
+			continue
+		}
+		found := 0
+		for _, entry := range entries {
+			if !entry.Type().IsRegular() || !isAIRuleName(entry.Name()) {
+				continue
+			}
+			if rule, ok := readLocalAIRuleFile(root, path.Join(dir, entry.Name())); ok {
+				rules = append(rules, rule)
+				if firstOnly {
+					return rules
+				}
+				found++
+				if found == maxAIRulesPerDirectory {
+					break
+				}
+			}
+		}
+	}
+	return rules
+}
+
+func isAIRuleDirectory(root *os.Root, dir string) bool {
+	for ; dir != "."; dir = path.Dir(dir) {
+		info, err := root.Lstat(dir)
+		if err != nil || !info.IsDir() {
+			return false
+		}
+	}
+	return true
+}
+
+func readLocalAIRuleFile(root *os.Root, name string) (AIRuleFile, bool) {
+	if !isAIRuleDirectory(root, path.Dir(name)) {
+		return AIRuleFile{}, false
+	}
+	info, err := root.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() {
+		return AIRuleFile{}, false
+	}
+	file, err := root.Open(name)
+	if err != nil {
+		return AIRuleFile{}, false
+	}
+	defer file.Close()
+	opened, err := file.Stat()
+	if err != nil || !os.SameFile(info, opened) {
+		return AIRuleFile{}, false
+	}
+	// Allow one complete rune past the byte limit to distinguish a split rune
+	// from invalid UTF-8 at the truncation boundary.
+	data, err := io.ReadAll(io.LimitReader(file, maxAIRuleBytes+utf8.UTFMax))
+	if err != nil {
+		return AIRuleFile{}, false
+	}
+	end := min(len(data), maxAIRuleBytes)
+	for end < len(data) && end > 0 && !utf8.RuneStart(data[end]) {
+		end--
+	}
+	if end < maxAIRuleBytes && end < len(data) {
+		r, size := utf8.DecodeRune(data[end:])
+		if r == utf8.RuneError && size == 1 || end+size <= maxAIRuleBytes {
+			return AIRuleFile{}, false
+		}
+	}
+	content := data[:end]
+	if !utf8.Valid(content) || bytes.IndexFunc(content, func(r rune) bool {
+		return r < 0x20 && r != '\t' && r != '\n' && r != '\r' || r == 0x7f
+	}) >= 0 {
+		return AIRuleFile{}, false
+	}
+	return AIRuleFile{Path: name, Name: path.Base(name), Source: "local", Content: string(content), Truncated: len(data) > maxAIRuleBytes}, true
+}
 
 func platformGHCLIAvailable() bool {
 	_, err := exec.LookPath("gh")

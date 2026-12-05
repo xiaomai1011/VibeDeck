@@ -8,7 +8,7 @@
 
 **把 GitHub 上的 vibe coding 项目整理成一张每天都能看一眼的甲板**
 
-![Version](https://img.shields.io/badge/version-1.2.0-3388BB?labelColor=162A42)
+![Version](https://img.shields.io/badge/version-1.3.0-3388BB?labelColor=162A42)
 [![License](https://img.shields.io/badge/license-MIT-7777AA)](LICENSE)
 <br>
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-246F9E?logo=windows&logoColor=white)
@@ -34,6 +34,11 @@
 <p align="center"><sub>碧天浅色主题下的迷星星盘，使用内置的 8 个虚构仓库。</sub></p>
 
 ## 🧭 能做什么
+
+- **v1.3.0 迷星星盘**采用暖瓷浅色与黑曜石深色主题。顶部聚焦条可点选仓库，快捷打开绑定目录的编辑器或终端。
+- **README 与本机 AI 规则**在项目详情中共用安全阅览器。检测到 `CLAUDE.md`、`AGENTS.md` 或其他支持的规则文件后，可切换文件并复制规则。
+- **Fork 上游状态与健康走势**展示领先、落后和已核验的健康分变化。待办收件箱会提示已核验的上游更新，并提供 GitHub 对比入口。
+- **Spotlight 式命令面板**使用 `Ctrl+K` 打开。选中项目后，按 `Enter` 查看详情，`Ctrl+E` 打开编辑器，`Ctrl+T` 打开终端，`Ctrl+F` 切换聚焦。
 
 - **迷星星盘**：按处理优先级和最近推送时间把仓库放到不同轨道，用图例高亮阻塞、本地有改动、私有或待核验的仓库。私有仓库带暮紫光环和锁标识。点选星体或右侧索引，可速记下一步、绑定本地仓库或进入项目详情。
 - **待办收件箱**：集中查看阻塞、未提交改动、目录异常、待推送提交、开放 Issue / PR、停滞项目与远端缺失。可直接打开编辑器、终端或 GitHub，也可按状态指纹暂缓提醒。
@@ -83,7 +88,7 @@ npm run build
 
 ```text
 build/windows-amd64/VibeDeck.exe
-build/windows-amd64/vibedeck-setup-1.2.0-amd64.exe
+build/windows-amd64/vibedeck-setup-1.3.0-amd64.exe
 ```
 
 需要保留 WebView 调试器时使用 `go tool mygo build -debug`。其他平台可加 `-platform`，具体见 `go tool mygo build -help`。

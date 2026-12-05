@@ -39,7 +39,7 @@ export function renderShell(): string {
         <button class="top-icon-btn" type="button" data-action="inspect-local" id="local-scan-button" title="巡检已绑定的本地 Git 仓库状态" aria-label="巡检本地 Git" hidden>
           ${icon("branch", 15)}
         </button>
-        <button class="top-icon-btn" type="button" data-action="toggle-theme" id="theme-button" title="切换星图深色 / 晴空蓝图浅色" aria-label="切换浅色/深色主题">
+        <button class="top-icon-btn" type="button" data-action="toggle-theme" id="theme-button" title="切换黑曜石深色 / 暖瓷浅色" aria-label="切换浅色/深色主题">
           ${icon("moon", 15)}
         </button>
         <button class="btn btn-ghost btn-small" type="button" id="update-pill" hidden><span></span></button>
@@ -180,7 +180,7 @@ export function updateChromeView(effectiveDark: boolean): void {
   const themeBtn = document.querySelector<HTMLButtonElement>("#theme-button");
   if (themeBtn) {
     themeBtn.innerHTML = icon(effectiveDark ? "sun" : "moon", 15);
-    themeBtn.title = effectiveDark ? "切换到晴空蓝图浅色模式" : "切换到天文馆星图深色模式";
+    themeBtn.title = effectiveDark ? "切换到暖瓷浅色主题" : "切换到黑曜石深色主题";
   }
 
   document.title =

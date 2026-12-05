@@ -158,5 +158,10 @@ func (d repoDetail) failedFields() int {
 
 func projectRemoteChanged(before, after *Project) bool {
 	left, right := workspaceProjectFrom(before), workspaceProjectFrom(after)
+	if left.GitHub.Upstream != nil && right.GitHub.Upstream != nil {
+		upstream := *right.GitHub.Upstream
+		upstream.CheckedAt = left.GitHub.Upstream.CheckedAt
+		right.GitHub.Upstream = &upstream
+	}
 	return !reflect.DeepEqual(left.GitHub, right.GitHub) || !reflect.DeepEqual(left.Content, right.Content)
 }

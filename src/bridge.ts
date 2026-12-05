@@ -27,6 +27,8 @@ import {
   type UserProfile,
 } from "./mygo";
 
+export type { AIRuleFile, ForkUpstream, HealthPoint } from "./mygo";
+
 export {
   Service,
   events,

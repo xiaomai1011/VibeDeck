@@ -134,7 +134,7 @@ func (s *Service) Init() error {
 	}
 	if s.workspace.readOnly == nil && s.state.Settings.SyncOnStart && allowStartupSync() {
 		go func() {
-			if _, err := s.SyncNow(context.Background()); err != nil {
+			if _, err := s.SyncNow(context.WithValue(context.Background(), startupSyncKey{}, true)); err != nil {
 				log.Print("启动同步未完成，请在应用内查看同步状态")
 			}
 		}()
@@ -307,6 +307,22 @@ func (s *Service) settingsViewLocked() SettingsView {
 
 // GetSnapshot returns the dashboard and list data in one round trip.
 func (s *Service) GetSnapshot() (Snapshot, error) {
+	snapshot, snapshots, err := s.snapshotWithHistory()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	trends := healthTrends(snapshots, 0)
+	for i := range snapshot.Projects {
+		card := &snapshot.Projects[i]
+		card.setHealthTrend(trends[card.ID])
+		if !s.isolatedPreview && card.LocalPath != "" {
+			card.HasAIRules = len(scanLocalAIRuleFiles(card.LocalPath, true)) > 0
+		}
+	}
+	return snapshot, nil
+}
+
+func (s *Service) snapshotWithHistory() (Snapshot, []HealthSnapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.state == nil {
@@ -321,20 +337,20 @@ func (s *Service) GetSnapshot() (Snapshot, error) {
 						}
 					} else {
 						s.initErr = retryErr
-						return Snapshot{}, s.initErr
+						return Snapshot{}, nil, s.initErr
 					}
 				} else {
-					return Snapshot{}, s.initErr
+					return Snapshot{}, nil, s.initErr
 				}
 			} else {
-				return Snapshot{}, s.initErr
+				return Snapshot{}, nil, s.initErr
 			}
 		} else {
-			return Snapshot{}, errors.New("工作区还没有加载完成")
+			return Snapshot{}, nil, errors.New("工作区还没有加载完成")
 		}
 	}
+	visible, snapshots := s.state.visibleProjects(), s.state.Snapshots
 	now := time.Now()
-	visible := s.state.visibleProjects()
 	cards := make([]ProjectCard, 0, len(visible))
 	for _, p := range visible {
 		if p != nil {
@@ -381,22 +397,34 @@ func (s *Service) GetSnapshot() (Snapshot, error) {
 	if s.workspace != nil && s.workspace.readOnly != nil {
 		snapshot.ReadOnlyReason = s.workspace.readOnly.Error()
 	}
-	return snapshot, nil
+	return snapshot, snapshots, nil
 }
 
 // GetProject returns the detail page for one project.
 func (s *Service) GetProject(id int64) (ProjectDetail, error) {
 	s.mu.Lock()
 	p := s.findLocked(id)
-	loaded := s.state != nil
-	s.mu.Unlock()
-	if !loaded {
+	if s.state == nil {
+		s.mu.Unlock()
 		return ProjectDetail{}, errors.New("工作区还没有加载完成")
 	}
+	snapshots := s.state.Snapshots
+	s.mu.Unlock()
 	if p == nil {
 		return ProjectDetail{}, errors.New("找不到这个项目")
 	}
-	return projectDetail(p), nil
+	return s.projectDetailWithHistory(p, snapshots), nil
+}
+
+func (s *Service) projectDetailWithHistory(p *Project, snapshots []HealthSnapshot) ProjectDetail {
+	detail := projectDetail(p)
+	detail.Project.setHealthTrend(healthTrends(snapshots, p.ID)[p.ID])
+	if !s.isolatedPreview && p.LocalPath != "" {
+		detail.AIRules = readLocalAIRuleFiles(p.LocalPath)
+		detail.Project.HasAIRules = len(detail.AIRules) > 0
+		renderAIRuleFiles(p, detail.AIRules)
+	}
+	return detail
 }
 
 func (s *Service) findLocked(id int64) *Project {
@@ -439,28 +467,28 @@ func projectDetail(p *Project) ProjectDetail {
 
 // SaveProjectMeta stores the fields the user edits by hand.
 func (s *Service) SaveProjectMeta(in ProjectMetaInput) (ProjectDetail, error) {
-	p, err := s.saveProjectMeta(in)
+	p, snapshots, err := s.saveProjectMeta(in)
 	if err != nil {
 		return ProjectDetail{}, err
 	}
-	return projectDetail(p), nil
+	return s.projectDetailWithHistory(p, snapshots), nil
 }
 
-func (s *Service) saveProjectMeta(in ProjectMetaInput) (*Project, error) {
+func (s *Service) saveProjectMeta(in ProjectMetaInput) (*Project, []HealthSnapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.state == nil {
-		return nil, errors.New("工作区还没有加载完成")
+		return nil, nil, errors.New("工作区还没有加载完成")
 	}
 	if err := s.checkWritableLocked(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	original := s.findLocked(in.ID)
 	if original == nil {
-		return nil, errors.New("找不到这个项目")
+		return nil, nil, errors.New("找不到这个项目")
 	}
 	if in.IfUnchanged != "" && in.IfUnchanged != original.manualRevision() {
-		return nil, errors.New("项目手动信息已变更，保存冲突。请重新加载后再试。")
+		return nil, nil, errors.New("项目手动信息已变更，保存冲突。请重新加载后再试。")
 	}
 	updated := *original
 	p := &updated
@@ -481,7 +509,7 @@ func (s *Service) saveProjectMeta(in ProjectMetaInput) (*Project, error) {
 				}
 			}
 			if focused >= 3 {
-				return nil, errors.New("最多同时聚焦 3 个项目，请先取消一个聚焦项目。")
+				return nil, nil, errors.New("最多同时聚焦 3 个项目，请先取消一个聚焦项目。")
 			}
 		}
 		p.Focus = *in.Focus
@@ -502,9 +530,9 @@ func (s *Service) saveProjectMeta(in ProjectMetaInput) (*Project, error) {
 		}
 	}
 	if err := s.commitStateLocked(&next); err != nil {
-		return nil, fmt.Errorf("保存失败：%w", err)
+		return nil, nil, fmt.Errorf("保存失败：%w", err)
 	}
-	return p, nil
+	return p, next.Snapshots, nil
 }
 
 // RemoveProject removes one project record from the workspace. It only edits
@@ -1358,6 +1386,9 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 		// it when a complete, identity-proven list still omits the repository,
 		// even if the in-memory proof was lost by a restart or a scope change.
 		keepMissing := !list.overlap && identityProven && !blockedDemo && old.isRemoteMissing()
+		if !list.overlap && !blockedDemo && (!present || !includeForks) {
+			retained.Upstream = mergedForkUpstream(retained.Fork, retained.Upstream, nil)
+		}
 		if !present && (includeForks || !old.Fork) && (provenMissing || keepMissing) {
 			meta := FetchMeta{Status: FetchUnavailable, Message: "MissingFromList：完整列表未列出仓库，已保留本地项目。"}
 			fields := previousFields(old)
@@ -1422,6 +1453,23 @@ func (s *Service) runSyncStarted(ctx context.Context, input *githubClient, usern
 		diagnostic = strings.Join(limitWarnings(warnings), "；")
 	}
 	next.recordSyncRun(run, diagnostic)
+	if !s.isolatedPreview && identityProven && !list.overlap && coverage != syncFailed && !next.exampleMode() {
+		trigger := "manual"
+		if _, scheduled := scheduledSyncFrom(ctx); scheduled {
+			trigger = "scheduled"
+		} else if ctx.Value(startupSyncKey{}) == true {
+			trigger = "startup"
+		}
+		// Only projects observed with fresh health evidence in this sync can
+		// contribute a point. Retained and filtered repositories keep their history.
+		observed := make([]*Project, 0, len(mergedIDs))
+		for _, p := range next.visibleProjects() {
+			if _, ok := mergedIDs[p.ID]; ok {
+				observed = append(observed, p)
+			}
+		}
+		next.Snapshots = recordHealthSnapshots(next.Snapshots, observed, now, trigger)
+	}
 	// This is the commit point. Cancellation before it publishes nothing;
 	// once saving starts, a successful write is not rolled back.
 	if cause := context.Cause(ctx); cause != nil {

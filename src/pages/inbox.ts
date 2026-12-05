@@ -1,6 +1,7 @@
 import { celestialRepoGlyph, emptyState, externalLink } from "../components/charts";
 import { escapeHTML } from "../format";
 import { icon } from "../icons";
+import { webURL } from "../readme";
 import { deriveInboxEntries, isInboxDismissed, readDismissedInbox, type InboxEntry, type InboxFilter } from "../inbox";
 import { countLocalBound, localStatusFor, readOnlyReason, state } from "../state";
 import { loadingPage } from "./states";
@@ -8,7 +9,7 @@ import { loadingPage } from "./states";
 export const inboxFilters = {
   all: "全部待办",
   local: "本地工作区",
-  attention: "阻塞与停滞",
+  attention: "待跟进",
   issues: "Issue 与 PR",
   dismissed: "已忽略",
 } satisfies Record<InboxFilter, string>;
@@ -39,11 +40,11 @@ export function inboxPage(): string {
     <header class="desk-head">
       <div class="desk-head-copy">
         <h1>待办收件箱</h1>
-        <p class="desk-sub">汇总需要立即处理的阻塞、本地工作区改动、开放 Issue/PR 与停滞仓库。</p>
+        <p class="desk-sub">汇总阻塞、本地工作区改动、开放 Issue/PR、上游更新与停滞仓库。</p>
       </div>
       <div class="desk-head-actions">
         ${countLocalBound(snapshot.projects) ? `<button class="btn btn-ghost btn-small" type="button" data-action="inspect-local" ${state.localScanning ? "disabled" : ""}>${icon("branch", 14)} ${state.localScanning ? "巡检中…" : "刷新本地 Git"}</button>` : ""}
-        ${filter === "dismissed" ? `<button class="btn btn-ghost btn-small" type="button" data-action="clear-inbox-dismissed" ${Object.keys(dismissed).length ? "" : "disabled"}>${icon("trash", 14)} 清空已忽略</button>` : ""}
+        ${filter === "dismissed" ? `<button class="btn btn-ghost btn-small" type="button" data-action="clear-inbox-dismissed" ${!readOnly && Object.keys(dismissed).length ? "" : "disabled"}>${icon("trash", 14)} 清空已忽略</button>` : ""}
       </div>
     </header>
     <div class="filter-chip-row" role="group" aria-label="待办筛选">${filters}</div>
@@ -76,7 +77,7 @@ function inboxRow(entry: InboxEntry, dismissed: boolean, canManage: boolean, rea
     </div>
     <div class="inbox-actions">
       ${primaryActions(entry, canManage, readOnly)}
-      <button class="btn btn-ghost btn-small" type="button" data-action="${dismissed ? "restore-inbox" : "dismiss-inbox"}" data-id="${project.id}" data-kind="${kind}">${dismissed ? "恢复" : "暂缓"}</button>
+      <button class="icon-btn is-ghost-icon inbox-secondary" type="button" data-action="${dismissed ? "restore-inbox" : "dismiss-inbox"}" data-id="${project.id}" data-kind="${kind}" title="${dismissed ? "恢复" : "暂缓"}" aria-label="${dismissed ? "恢复" : "暂缓"}" ${readOnly ? "disabled" : ""}>${icon(dismissed ? "sync" : "clock", 15)}</button>
     </div>
   </li>`;
 }
@@ -92,6 +93,11 @@ function primaryActions({ project, kind }: InboxEntry, canManage: boolean, readO
       return canManage ? `<button class="btn btn-ghost btn-small" type="button" data-action="pick-local" data-id="${id}">${icon("folder", 14)} 重新绑定</button>` : "";
     case "open-issues":
       return project.url ? externalLink(`${project.url.replace(/\/+$/, "")}/issues`, "Issues", "btn btn-ghost btn-small") : "";
+    case "fork-behind": {
+      const compare = webURL(project.upstream?.compareURL ?? null);
+      const url = compare ?? webURL(project.upstream?.parentURL ?? null);
+      return url ? externalLink(url.href, compare ? "对比上游" : "查看上游", "btn btn-ghost btn-small") : "";
+    }
     case "blocked":
     case "drifting":
       return `<button class="btn btn-ghost btn-small ${project.focus ? "is-active" : ""}" type="button" data-action="toggle-focus" data-id="${id}" aria-pressed="${Boolean(project.focus)}" ${readOnly ? "disabled" : ""}>${icon("focus", 14)} ${project.focus ? "已聚焦" : "加入聚焦"}</button>`;

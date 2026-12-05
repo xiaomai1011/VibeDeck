@@ -69,10 +69,10 @@ type snapshotHealth struct {
 	Known       bool                 `json:"known"`
 	Grade       string               `json:"grade"`
 	Quality     string               `json:"quality"`
-	KnownWeight int                  `json:"knownWeight"`
-	MaxWeight   int                  `json:"maxWeight"`
-	Parts       []snapshotHealthPart `json:"parts"`
-	Explanation string               `json:"explanation"`
+	KnownWeight int                  `json:"knownWeight,omitempty"`
+	MaxWeight   int                  `json:"maxWeight,omitempty"`
+	Parts       []snapshotHealthPart `json:"parts,omitzero"`
+	Explanation string               `json:"explanation,omitempty"`
 	ComputedAt  time.Time            `json:"computedAt,omitzero"`
 }
 
@@ -84,7 +84,7 @@ type snapshotHealthPart struct {
 
 type snapshotMetricInt struct {
 	Value int        `json:"value"`
-	State FieldState `json:"state"`
+	State FieldState `json:"state,omitzero"`
 	Known bool       `json:"known"`
 }
 
@@ -100,18 +100,19 @@ type snapshotReach struct {
 	OpenIssues snapshotMetricInt `json:"openIssues"`
 }
 
+// Optional metrics are omitted until measured to keep daily records compact.
 type snapshotMomentum struct {
 	Commits30       snapshotMetricInt  `json:"commits30"`
-	Commits90       snapshotMetricInt  `json:"commits90"`
-	ActiveWeeks8    snapshotMetricInt  `json:"activeWeeks8"`
-	Releases90      snapshotMetricInt  `json:"releases90"`
-	LastCommitAt    snapshotMetricTime `json:"lastCommitAt"`
-	LastReleaseAt   snapshotMetricTime `json:"lastReleaseAt"`
-	MilestoneDone   snapshotMetricInt  `json:"milestoneDone"`
-	MilestoneTotal  snapshotMetricInt  `json:"milestoneTotal"`
-	Activity        []int              `json:"activity"`
-	ActivityQuality DataQuality        `json:"activityQuality"`
-	Truncated       bool               `json:"truncated"`
+	Commits90       snapshotMetricInt  `json:"commits90,omitzero"`
+	ActiveWeeks8    snapshotMetricInt  `json:"activeWeeks8,omitzero"`
+	Releases90      snapshotMetricInt  `json:"releases90,omitzero"`
+	LastCommitAt    snapshotMetricTime `json:"lastCommitAt,omitzero"`
+	LastReleaseAt   snapshotMetricTime `json:"lastReleaseAt,omitzero"`
+	MilestoneDone   snapshotMetricInt  `json:"milestoneDone,omitzero"`
+	MilestoneTotal  snapshotMetricInt  `json:"milestoneTotal,omitzero"`
+	Activity        []int              `json:"activity,omitzero"`
+	ActivityQuality DataQuality        `json:"activityQuality,omitempty"`
+	Truncated       bool               `json:"truncated,omitempty"`
 }
 
 // Disk DTOs deliberately do not change the flat Project and Snapshot wire
@@ -161,25 +162,26 @@ type workspaceProject struct {
 }
 
 type workspaceGitHub struct {
-	Name          string    `json:"name"`
-	FullName      string    `json:"fullName"`
-	Description   string    `json:"description"`
-	URL           string    `json:"url"`
-	Homepage      string    `json:"homepage"`
-	Language      string    `json:"language"`
-	Topics        []string  `json:"topics"`
-	Stars         int       `json:"stars"`
-	Forks         int       `json:"forks"`
-	OpenIssues    int       `json:"openIssues"`
-	SizeKB        int       `json:"sizeKB"`
-	License       string    `json:"license"`
-	DefaultBranch string    `json:"defaultBranch"`
-	Private       bool      `json:"private"`
-	Fork          bool      `json:"fork"`
-	Archived      bool      `json:"archived"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
-	PushedAt      time.Time `json:"pushedAt"`
+	Name          string        `json:"name"`
+	FullName      string        `json:"fullName"`
+	Description   string        `json:"description"`
+	URL           string        `json:"url"`
+	Homepage      string        `json:"homepage"`
+	Language      string        `json:"language"`
+	Topics        []string      `json:"topics"`
+	Stars         int           `json:"stars"`
+	Forks         int           `json:"forks"`
+	OpenIssues    int           `json:"openIssues"`
+	SizeKB        int           `json:"sizeKB"`
+	License       string        `json:"license"`
+	DefaultBranch string        `json:"defaultBranch"`
+	Private       bool          `json:"private"`
+	Fork          bool          `json:"fork"`
+	Upstream      *ForkUpstream `json:"upstream,omitempty"`
+	Archived      bool          `json:"archived"`
+	CreatedAt     time.Time     `json:"createdAt"`
+	UpdatedAt     time.Time     `json:"updatedAt"`
+	PushedAt      time.Time     `json:"pushedAt"`
 }
 
 type workspaceContent struct {
@@ -222,7 +224,7 @@ func workspaceProjectFrom(p *Project) workspaceProject {
 			Name: p.Name, FullName: p.FullName, Description: p.Description, URL: p.URL, Homepage: p.Homepage,
 			Language: p.Language, Topics: p.Topics, Stars: p.Stars, Forks: p.Forks, OpenIssues: p.OpenIssues,
 			SizeKB: p.SizeKB, License: p.License, DefaultBranch: p.DefaultBranch, Private: p.Private,
-			Fork: p.Fork, Archived: p.Archived, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, PushedAt: p.PushedAt,
+			Fork: p.Fork, Upstream: p.Upstream, Archived: p.Archived, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, PushedAt: p.PushedAt,
 		},
 		Content: workspaceContent{Readme: p.Readme, Commits: p.Commits, Releases: p.Releases, Languages: p.Languages, Activity: p.Activity},
 		Manual: workspaceManual{Stage: p.Stage, Tags: p.Tags, Notes: p.Notes, NextStep: p.NextStep, Pinned: p.Pinned,
@@ -240,7 +242,7 @@ func (p workspaceProject) project() *Project {
 		ID: p.ID, Name: g.Name, FullName: g.FullName, Description: g.Description, URL: g.URL, Homepage: g.Homepage,
 		Language: g.Language, Topics: g.Topics, Stars: g.Stars, Forks: g.Forks, OpenIssues: g.OpenIssues,
 		SizeKB: g.SizeKB, License: g.License, DefaultBranch: g.DefaultBranch, Private: g.Private,
-		Fork: g.Fork, Archived: g.Archived, CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt, PushedAt: g.PushedAt,
+		Fork: g.Fork, Upstream: g.Upstream, Archived: g.Archived, CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt, PushedAt: g.PushedAt,
 		Readme: c.Readme, Commits: c.Commits, Releases: c.Releases, Languages: c.Languages, Activity: c.Activity,
 		Stage: m.Stage, Tags: m.Tags, Notes: m.Notes, NextStep: m.NextStep, Pinned: m.Pinned,
 		Focus: m.Focus, Blocked: m.Blocked, BlockerNote: m.BlockerNote, LocalPath: m.LocalPath,
@@ -257,7 +259,7 @@ func workspaceCommonFrom(s *appState) workspaceCommon {
 		ExamplesClassified: s.ExamplesClassified, ExampleReviewVersion: s.ExampleReviewVersion, ExampleArchive: workspaceMapSlice(s.ExampleArchive, workspaceProjectFrom),
 		CompleteSyncVerified: s.CompleteSyncVerified, PublicListProof: s.PublicListProof,
 		AuthListProof: s.AuthListProof,
-		AccountID: s.AccountID, LegacyLoginFromSettings: s.LegacyLoginFromSettings,
+		AccountID:     s.AccountID, LegacyLoginFromSettings: s.LegacyLoginFromSettings,
 		ImportedIdentityPending: s.ImportedIdentityPending, CredentialSelection: s.CredentialSelection,
 	}
 }
@@ -270,7 +272,7 @@ func (c workspaceCommon) state(projects []*Project) *appState {
 		ExamplesClassified: c.ExamplesClassified, ExampleReviewVersion: c.ExampleReviewVersion, ExampleArchive: workspaceMapSlice(c.ExampleArchive, workspaceProject.project),
 		CompleteSyncVerified: c.CompleteSyncVerified, PublicListProof: c.PublicListProof,
 		AuthListProof: c.AuthListProof,
-		AccountID: c.AccountID, LegacyLoginFromSettings: c.LegacyLoginFromSettings,
+		AccountID:     c.AccountID, LegacyLoginFromSettings: c.LegacyLoginFromSettings,
 		ImportedIdentityPending: c.ImportedIdentityPending, CredentialSelection: c.CredentialSelection,
 	}
 }
@@ -571,6 +573,23 @@ func validateWorkspaceProject(p *Project) error {
 	}
 	if p.Stars < 0 || p.Forks < 0 || p.OpenIssues < 0 || p.SizeKB < 0 || p.Health < 0 || p.Health > 100 {
 		return errors.New("项目数值超出允许范围")
+	}
+	if upstream := p.Upstream; upstream != nil {
+		if !p.Fork || upstream.AheadBy < 0 || upstream.BehindBy < 0 ||
+			upstream.ParentURL != "" && gitHubWebURL(upstream.ParentURL) == "" ||
+			upstream.CompareURL != "" && gitHubWebURL(upstream.CompareURL) == "" {
+			return errors.New("项目上游数据无效")
+		}
+		switch upstream.Quality {
+		case "", QualityConfirmed, QualityStale, QualityUnknown:
+		default:
+			return errors.New("项目上游数据质量无效")
+		}
+		switch upstream.Status {
+		case "", "identical", "ahead", "behind", "diverged":
+		default:
+			return errors.New("项目上游比较状态无效")
+		}
 	}
 	if len(p.Commits) > maxWorkspaceRecords || len(p.Releases) > maxWorkspaceRecords || len(p.Activity) > maxWorkspaceRecords ||
 		len(p.Topics) > maxWorkspaceRecords || len(p.Languages) > maxWorkspaceRecords {

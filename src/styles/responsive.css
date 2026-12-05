@@ -31,7 +31,7 @@
   }
 
   .project-row {
-    grid-template-columns: minmax(0, 1fr) 70px auto;
+    grid-template-columns: minmax(0, 1fr) 102px auto;
   }
 
   .row-cadence {
@@ -49,7 +49,16 @@
     gap: 10px;
   }
 
-  .project-score {
+  .project-score:has(.health-trend) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    order: 1;
+  }
+
+  .project-score:not(:has(.health-trend)) {
     display: none;
   }
 

@@ -1,4 +1,4 @@
-import type { Stage } from "../bridge";
+import type { ProjectDetailEx, Stage } from "../bridge";
 import { webURL } from "../readme";
 import { manualValues, type ProjectDraft } from "../project-draft";
 import { icon } from "../icons";
@@ -21,10 +21,12 @@ import {
   emptyState,
   externalLink,
   healthBar,
+  healthTrendSparkline,
   localGitBadge,
   maintenanceBadge,
   provenanceTick,
   stageBadge,
+  upstreamPulseBadge,
 } from "../components/charts";
 import { localStatusFor, readOnlyReason, state } from "../state";
 import { detailSkeleton, errorPage } from "./states";
@@ -56,12 +58,12 @@ export function detailPage(ctx: DetailRenderContext): string {
     : detail.remoteNotice || project.remoteNotice ||
       "GitHub 列表未返回该仓库，可能已删除、转为私有或当前令牌无权限。本地笔记与绑定已保留。";
 
-  const hasPreview = Boolean(detail.readmeHTML);
-  const previewNotice = detail.readmePreviewNotice;
-  const readmeAbsent = Boolean(project.readmeAbsentConfirmed);
-  const originalReadme = webURL(project.url) ? externalLink(project.url, "在 GitHub 查看原文", "btn btn-ghost") : "";
-
   const score = healthScore(project);
+  const points = project.healthTrend;
+  const trend = healthTrendSparkline(points, project.healthDelta, project.healthDeltaKnown, { width: 210, height: 55 });
+  const upstreamPulse = upstreamPulseBadge(project);
+  const compareURL = webURL(project.upstream?.compareURL ?? null);
+
   const info: Array<[string, string]> = [
     ["创建日期", shortDate(project.createdAt)],
     ["最近推送", projectPushLabel(project)],
@@ -70,16 +72,6 @@ export function detailPage(ctx: DetailRenderContext): string {
     ["许可证", project.license || "未声明"],
     ["最新版本", project.latestRelease ? project.latestRelease.tag : project.releasesQuality === "unknown" ? "未测绘" : "无发布"],
   ];
-
-  const readmeStatusLabel = readmeAbsent
-    ? "已核验无 README"
-    : detail.readmeNotice
-      ? project.hasReadme
-        ? "保留上次快照"
-        : "暂未读取"
-      : project.hasReadme
-        ? `${project.defaultBranch || "main"} 分支`
-        : "暂无内容";
 
   return `<div class="page detail-page">
     <div class="detail-nav-row">
@@ -122,6 +114,7 @@ export function detailPage(ctx: DetailRenderContext): string {
           ${project.focus ? '<span class="badge badge-focus">聚焦</span>' : ""}
           ${project.private ? '<span class="badge badge-private">私有</span>' : '<span class="badge">公开</span>'}
           ${project.fork ? '<span class="badge">Fork</span>' : ""}
+          ${project.hasAIRules ? '<span class="badge">AI 规则</span>' : ""}
           ${project.archived ? '<span class="badge badge-archived">已归档</span>' : ""}
           ${project.remoteMissing ? '<span class="badge badge-missing">远端已缺失</span>' : ""}
           ${project.license ? `<span class="badge badge-mono">${escapeHTML(project.license)}</span>` : ""}
@@ -163,33 +156,7 @@ export function detailPage(ctx: DetailRenderContext): string {
     }
 
     <div class="detail-grid">
-      <section class="readme-card surface-panel" aria-labelledby="readme-heading">
-        <header class="readme-head">
-          <div class="readme-head-left">
-            <h2 id="readme-heading">项目说明</h2>
-            <span class="readme-source">${escapeHTML(readmeStatusLabel)}</span>
-          </div>
-          ${provenanceTick(project.readmeQuality ?? (project.hasReadme ? "confirmed" : "unknown"), readmeAbsent)}
-        </header>
-        ${
-          detail.readmeNotice && (hasPreview || previewNotice)
-            ? `<div class="inline-warning" role="status">${icon("note", 15)}<p>${escapeHTML(detail.readmeNotice)}</p></div>`
-            : ""
-        }
-        ${
-          hasPreview
-            ? `<div class="markdown" id="readme"></div>`
-            : previewNotice
-              ? emptyState("README 无法在本地安全预览", previewNotice, originalReadme)
-              : readmeAbsent
-                ? emptyState("已核验该仓库暂无 README 文件", "已通过 GitHub 目录接口确认默认分支下无 README，不会再拖累同步状态。", originalReadme)
-                : emptyState(
-                    detail.readmeNotice ? "暂未读取 README" : "暂无 README 内容",
-                    detail.readmeNotice || "可以前往 GitHub 查看该仓库的完整文件列表。",
-                    originalReadme,
-                  )
-        }
-      </section>
+      <section id="detail-reader" class="readme-card surface-panel" aria-labelledby="readme-heading">${detailReaderHTML(detail)}</section>
 
       <aside class="detail-side">
         <section class="surface-panel editor-card" aria-labelledby="curate-heading">
@@ -267,6 +234,10 @@ export function detailPage(ctx: DetailRenderContext): string {
                 : `<div class="health-overview-bar" role="img" aria-label="维护健康分 ${score} / 100"><i class="score-bg-${healthTone(score)}" style="width:${score}%"></i></div>`
             }
           </div>
+          ${trend && points ? `<div class="detail-health-trend">
+            <div><span>健康分趋势</span><span class="readme-source">${escapeHTML(points[0].date)} 至 ${escapeHTML(points[points.length - 1].date)}</span></div>
+            ${trend}
+          </div>` : ""}
           <div class="detail-cadence-bar">
             <span>近 12 周提交节律</span>
             ${cadenceStrip(project.activity, project.commitsQuality, { width: 112, height: 22 })}
@@ -282,6 +253,7 @@ export function detailPage(ctx: DetailRenderContext): string {
           <dl class="info-grid">
             ${info.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHTML(value)}</dd></div>`).join("")}
           </dl>
+          ${project.fork && (upstreamPulse || compareURL) ? `<div class="detail-upstream">${upstreamPulse}${compareURL ? externalLink(compareURL.href, "对比上游") : ""}</div>` : ""}
           ${project.homepage ? `<div class="info-homepage">${externalLink(project.homepage, "打开项目主页")}</div>` : ""}
           <div class="info-counts">
             <span>${icon("star", 13)} <b>${project.repoQuality === "confirmed" || project.repoQuality === "stale" ? project.stars : "—"}</b> Stars</span>
@@ -339,4 +311,46 @@ export function detailPage(ctx: DetailRenderContext): string {
       </aside>
     </div>
   </div>`;
+}
+
+export function selectedAIRule(detail: ProjectDetailEx) {
+  return detail.aiRules?.find((file) => file.path === state.detailAIRulePath) ?? detail.aiRules?.[0];
+}
+
+export function detailReaderHTML(detail: ProjectDetailEx): string {
+  const { project, aiRules, readmeHTML, readmeNotice, readmePreviewNotice } = detail;
+  const readmeAbsent = Boolean(project.readmeAbsentConfirmed);
+  const rule = state.detailDocTab === "ai-rules" ? selectedAIRule(detail) : undefined;
+  const originalReadme = webURL(project.url) ? externalLink(project.url, "在 GitHub 查看原文", "btn btn-ghost") : "";
+  const readmeStatus = readmeAbsent ? "已核验无 README"
+    : readmeNotice ? (project.hasReadme ? "保留上次快照" : "暂未读取")
+    : project.hasReadme ? `${project.defaultBranch || "main"} 分支` : "暂无内容";
+
+  return `<header class="readme-head">
+    <div class="readme-head-left">
+      <h2 id="readme-heading">项目说明</h2>
+      ${!rule ? `<span class="readme-source">${escapeHTML(readmeStatus)}</span>` : ""}
+    </div>
+    ${aiRules?.length ? `<div class="segmented-control" role="group" aria-label="项目文档">
+      <button type="button" class="segmented-tab" data-action="set-detail-doc-tab" data-tab="readme" aria-pressed="${!rule}">README</button>
+      <button type="button" class="segmented-tab" data-action="set-detail-doc-tab" data-tab="ai-rules" aria-pressed="${Boolean(rule)}">AI 规则 (${aiRules.length})</button>
+    </div>` : provenanceTick(project.readmeQuality ?? (project.hasReadme ? "confirmed" : "unknown"), readmeAbsent)}
+  </header>
+  ${rule ? `<div class="ai-rule-head">
+    ${aiRules && aiRules.length > 1 ? `<div class="ai-rule-tabs" role="group" aria-label="AI 规则文件">${aiRules.map((file) =>
+      `<button type="button" class="filter-chip ${file.path === rule.path ? "active" : ""}" data-action="select-ai-rule" data-path="${escapeHTML(file.path)}" aria-pressed="${file.path === rule.path}">${escapeHTML(file.path)}</button>`,
+    ).join("")}</div>` : ""}
+    <div class="ai-rule-meta"><code>${escapeHTML(rule.path)}</code><span class="readme-source">本机文件</span>
+      <button class="btn btn-ghost btn-small" type="button" data-action="copy-ai-rule">${icon("copy", 14)} 复制规则</button>
+    </div>
+    ${rule.truncated ? `<div class="inline-warning" role="status">${icon("note", 15)}<p>文件超过 128 KiB，已截断显示前段</p></div>` : ""}
+  </div>
+  <div class="markdown" id="ai-rule-view"></div>` : `
+    ${aiRules?.length ? `<div class="readme-provenance">${provenanceTick(project.readmeQuality ?? (project.hasReadme ? "confirmed" : "unknown"), readmeAbsent)}</div>` : ""}
+    ${readmeNotice && (readmeHTML || readmePreviewNotice) ? `<div class="inline-warning" role="status">${icon("note", 15)}<p>${escapeHTML(readmeNotice)}</p></div>` : ""}
+    ${readmeHTML ? `<div class="markdown" id="readme"></div>`
+      : readmePreviewNotice ? emptyState("README 无法在本地安全预览", readmePreviewNotice, originalReadme)
+      : readmeAbsent ? emptyState("已核验该仓库暂无 README 文件", "已通过 GitHub 目录接口确认默认分支下无 README，不会再拖累同步状态。", originalReadme)
+      : emptyState(readmeNotice ? "暂未读取 README" : "暂无 README 内容", readmeNotice || "可以前往 GitHub 查看该仓库的完整文件列表。", originalReadme)}
+  `}`;
 }

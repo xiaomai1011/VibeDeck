@@ -18,6 +18,7 @@ import {
   projectScoreCell,
   remoteMissingNoticeHTML,
   stageBadge,
+  upstreamPulseBadge,
 } from "../components/charts";
 import {
   filteredProjects,
@@ -227,6 +228,7 @@ function projectRow(project: ProjectCardEx): string {
           ${project.focus ? `<span class="badge badge-focus">聚焦</span>` : ""}
           ${project.private ? `<span class="badge badge-private">私有</span>` : ""}
           ${project.fork ? `<span class="badge">Fork</span>` : ""}
+          ${project.hasAIRules ? `<span class="badge">AI 规则</span>` : ""}
           ${project.archived ? `<span class="badge badge-archived">已归档</span>` : ""}
           ${project.remoteMissing ? `<span class="badge badge-missing" title="${escapeHTML(project.remoteNotice ?? "")}">远端已缺失</span>` : ""}
           ${project.latestRelease ? `<span class="badge badge-mono">${escapeHTML(project.latestRelease.tag)}</span>` : ""}
@@ -245,6 +247,7 @@ function projectRow(project: ProjectCardEx): string {
         <div class="row-meta">
           ${stageBadge(project.stage, "is-quiet")}
           ${showMaint ? maintenanceBadge(project) : ""}
+          ${upstreamPulseBadge(project, true)}
           ${
             project.language
               ? `<span class="meta-lang"><i style="background:${languageColor(project.language)}"></i>${escapeHTML(project.language)}</span>`

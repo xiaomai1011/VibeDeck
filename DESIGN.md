@@ -1,38 +1,43 @@
 ---
-version: 2
+version: 3
 name: VibeDeck
-northStar: "Maisei Planetarium (迷星叫・星轨星盘)"
+northStar: "Apple-Minimalist Maisei Planetarium (苹果式极简 · 温润天文馆)"
 ---
 
-# Design System — VibeDeck (Maisei Planetarium Edition)
+# VibeDeck Design System · v3 Maisei Planetarium
 
-## Visual World & Aesthetic Direction
-- **North Star:** *BanG Dream! It's MyGO!!!!!* — Tomori's Ikebukuro Planetarium translated into a zero-plastic, frameless Windows 11 desktop instrument.
-- **Anti-Plastic Discipline:** Zero persistent sidebar bloat, zero 4-KPI icon walls, zero bubbly `11px` blue SaaS cards, zero drop-shadow clutter, zero nested box-in-box containers. Structure comes from crisp `1px` cartographic hairlines, matte tonal grounds, sharp `2px–4px` instrument radii, and real data-driven motion.
+Tomori’s Ikebukuro Planetarium inspires the repository map. Porcelain and obsidian surfaces keep the workspace quiet so the stars, local Git state, and project notes can carry the color.
 
-## Color System (`src/styles/tokens.css`)
-- **Dark Ground (Planetarium Midnight):** `--bg: #060911`, `--surface: #0b101b`, `--surface-subtle: #111828`, `--fg: #eef2fa`, `--fg-muted: #7b8da8`, `--border: rgba(186,208,242,0.12)`.
-- **Light Ground (Blueprint Star-Chart Paper):** `--bg: #f4f6fa`, `--surface: #ffffff`, `--surface-subtle: #eaf0f6`, `--fg: #101b2b`, `--fg-muted: #5c7085`, `--border: rgba(16,27,43,0.13)`.
-- **Reticle & Focus Accent:** `--reticle: #e09858` (dark night-vision amber) / `#c45d31` (light copper-amber).
-- **MyGO!!!!! Five-Member Mineral Semantic Pigments (strictly encode repository state):**
-  - Anon Rose (`#ff7b8d` / `#c6384f`): Blocked or dirty local Git working tree
-  - Tomori Sky (`#6ec0e8` / `#1c6ca1`): Building / active development
-  - Rāna Pine (`#6ed48a` / `#1e7a45`): Released / verified clean local Git
-  - Soyo Gold (`#e8bc62` / `#a66d0c`): Idea / prototype / ahead commits / stale warning
-  - Taki Twilight (`#9a98d4` / `#595796`): Maintaining / private metadata
+## Surfaces and color
 
-## Astronomical Data Encoding (`src/components/planetarium.ts`)
-- **Orbit Distance (Concentric Tiers 0–3):** Innermost `聚焦轨` (focus, blocked, or local dirty) → `7日活跃` → `30日常规` → outermost dashed `外缘沉寂` (>30d / paused / archived).
-- **Star Color:** Exact MyGO!!!!! mineral stage pigment (Anon Rose overrides for blocked/dirty).
-- **Star Magnitude & Fill:** Radius scales with verified commits & health score; unverified/empty repos render honestly as hollow rings.
-- **Orbiting Moon:** Present only on repositories bound to a local Git directory; pulses Anon Rose when dirty, shines Soyo Gold when ahead, rests Rāna Pine when clean.
-- **Motion Semantics:** Active orbits drift smoothly; blocked stars stall with subtle tremor; syncing emits a radar sweep ring; locking a star swings the damped amber telescope reticle and reveals dashed constellation links to sibling repos sharing the same language or tags.
+- **Apple Porcelain Studio** uses `#f5f5f7` for the workspace, `#ffffff` for panels, `#ededf0` for recessed controls, and `#e5e5ea` for hover states. Translucent white glass pairs with ink hairlines and diffuse slate shadows.
+- **Obsidian Astronomy Glass** uses `#0b0c10` for the workspace, `#14161d` for panels, `#1c1f29` for recessed controls, and `#242836` for hover states. Translucent obsidian glass pairs with white hairlines and a subtle inset highlight.
+- `src/styles/tokens.css` defines glass fills, strokes, and optical elevation (`--shadow-sm`, `--shadow-md`, `--shadow-lg`). Use glass for the top bar, focus strip, floating dock, and command palette. Keep the content inside a panel on a single plane, using spacing and hairlines for structure.
+- Use opaque semantic ink for status copy and target WCAG AA text contrast of at least 4.5:1 in both themes. Pair status colors with labels or distinct glyphs. Reserve gradient fills for the dial and charts. Use sentence case for heading labels and a uniform outline where a rounded notice needs a border.
 
-## Typography & Geometry
-- **Typefaces:** Self-hosted offline `M PLUS 2` (UI & headings) + `JetBrains Mono` (tabular numerals, coordinates, Git metadata) under `src/assets/fonts/`.
-- **Type Scale:** `10.5px`, `11px`, `11.5px`, `12px`, `13px`, `13.5px`, `14px`, `16.5px`, `20px`, `24px`.
-- **Radius Scale:** `--radius-sm: 2px`, `--radius-md: 3px`, `--radius-lg: 4px`, pill `999px`.
-- **Shell Geometry:** Single `46px` frameless topbar (`src/styles/shell.css`) with sculptural Planetarium emblem, 3-item center navigation (`星盘`, `全部`, `设置`), quick search/theme/sync actions, and flush `— □ ×` native WebView2 window controls.
+## MyGO!!!!! mineral colors
 
-## App Icon (`scripts/make_icon.py`)
-- Sculptural flat-print **迷星星盘** emblem: matte `#070B14` sky plate, `#24314A` hairline rim, outer chalk-white orbit, inner dashed `#E09858` reticle, razor-sharp 4-point Polaris star, and orbiting amber + Tomori-sky companion stars. Exported as uncompressed 32-bit BGRA BMP-DIB frames (`16..128px`) + PNG (`256px`) to `resources/VibeDeck.ico`.
+- **Tomori Sky** (`#1c6ca1` light, `#6ec0e8` dark) marks active development and flat health trends.
+- **Anon Rose** (`#c6384f` light, `#ff7b8d` dark) marks blocked projects and dirty local worktrees.
+- **Rāna Pine** (`#1e7a45` light, `#6ed48a` dark) marks released projects, clean worktrees, and improving health scores.
+- **Soyo Gold** (`#a66d0c` light, `#e8bc62` dark) marks ideas, prototypes, worktree drift, and stale evidence.
+- **Taki Twilight** (`#595796` light, `#9a98d4` dark) marks maintenance and private metadata.
+
+## Typography, geometry, and motion
+
+- Self-host `M PLUS 2` for UI and headings and `JetBrains Mono` for code and Git metadata. Use tabular numerals for counts, measurements, and dates.
+- Use radii of `8px`, `12px`, `16px`, and `20px` for compact controls, buttons, panels, and dialogs. Use `999px` for capsules and segmented controls. Active segments sit on the panel color with a small shadow.
+- The `50px` top bar uses a `20px` blur. The dock uses an `18px` blur and a specular inset highlight. The centered command palette uses a `28px` blur.
+- Use `cubic-bezier(0.22, 1, 0.36, 1)` for short fades and `cubic-bezier(0.32, 1.28, 0.6, 1)` for button press, toast, and dialog feedback. Respect reduced motion in CSS and the canvas, including orbit drift, reticle movement, twinkling, and sync sweeps.
+
+## Repository map and evidence
+
+- Four translucent orbits map priority, 7-day activity, 30-day activity, and dormant projects. Verified stars have a soft luminous core, and hollow marks indicate missing evidence. A violet ring marks a private repository. The orbiting moon shows the state of a bound local Git worktree.
+- Selecting a star moves the amber reticle and shows the project in the floating dock. The focus strip appears for one to three explicitly focused projects. It selects stars and provides direct access to project details, the editor, and the terminal. Secondary row actions appear on hover and keyboard focus, and active focus indicators stay visible.
+- The README and AI Rules tabs share a sanitized reader. The AI Rules tab appears when rule files are available. The reader displays file source and truncation status and loads eligible images on demand.
+- Fork badges identify stale comparisons as old snapshots. Health sparklines require at least two comparable samples and a known delta. Detail views show the sampled dates.
+- Use `Ctrl+K` to open the command palette. On a highlighted project, `Enter` opens details, `Ctrl+E` opens the editor, `Ctrl+T` opens the terminal, and `Ctrl+F` toggles focus when the workspace is writable.
+
+## App icon
+
+The Maisei Planetarium emblem uses a matte sky plate, chalk orbit, amber reticle, four-point Polaris star, and amber and Tomori-sky companion stars. `scripts/make_icon.py` exports the Windows icon frames to `resources/VibeDeck.ico`.

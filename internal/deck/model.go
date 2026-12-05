@@ -51,6 +51,32 @@ type Release struct {
 	URL         string    `json:"url"`
 }
 
+type AIRuleFile struct {
+	Path       string `json:"path"`
+	Name       string `json:"name"`
+	Source     string `json:"source"`
+	Content    string `json:"content"`
+	RenderHTML string `json:"renderHTML"`
+	Truncated  bool   `json:"truncated,omitempty"`
+}
+
+type ForkUpstream struct {
+	ParentFullName string      `json:"parentFullName,omitempty"`
+	ParentBranch   string      `json:"parentBranch,omitempty"`
+	ParentURL      string      `json:"parentURL,omitempty"`
+	AheadBy        int         `json:"aheadBy"`
+	BehindBy       int         `json:"behindBy"`
+	Status         string      `json:"status,omitempty"`
+	CompareURL     string      `json:"compareURL,omitempty"`
+	Quality        DataQuality `json:"quality,omitempty"`
+	CheckedAt      time.Time   `json:"checkedAt,omitzero"`
+}
+
+type HealthPoint struct {
+	Date  string `json:"date"`
+	Score int    `json:"score"`
+}
+
 // Project is everything the app knows about one repository: what GitHub
 // returned, and the notes the user keeps about it.
 type Project struct {
@@ -72,6 +98,7 @@ type Project struct {
 	DefaultBranch     string              `json:"defaultBranch"`
 	Private           bool                `json:"private"`
 	Fork              bool                `json:"fork"`
+	Upstream          *ForkUpstream       `json:"upstream,omitempty"`
 	Archived          bool                `json:"archived"`
 	CreatedAt         time.Time           `json:"createdAt"`
 	UpdatedAt         time.Time           `json:"updatedAt"`
@@ -197,6 +224,7 @@ type ProjectCard struct {
 	DefaultBranch         string           `json:"defaultBranch"`
 	Private               bool             `json:"private"`
 	Fork                  bool             `json:"fork"`
+	Upstream              *ForkUpstream    `json:"upstream,omitempty"`
 	Archived              bool             `json:"archived"`
 	CreatedAt             time.Time        `json:"createdAt"`
 	UpdatedAt             time.Time        `json:"updatedAt"`
@@ -207,7 +235,11 @@ type ProjectCard struct {
 	Pinned                bool             `json:"pinned"`
 	ManualRevision        string           `json:"manualRevision"`
 	HasReadme             bool             `json:"hasReadme"`
+	HasAIRules            bool             `json:"hasAIRules"`
 	Health                int              `json:"health"`
+	HealthTrend           []HealthPoint    `json:"healthTrend,omitempty"`
+	HealthDelta           int              `json:"healthDelta,omitempty"`
+	HealthDeltaKnown      bool             `json:"healthDeltaKnown,omitempty"`
 	HealthGrade           string           `json:"healthGrade"`
 	HealthQuality         string           `json:"healthQuality"`
 	HealthKnownWeight     int              `json:"healthKnownWeight"`
@@ -237,6 +269,7 @@ type ProjectDetail struct {
 	ReadmeHTML          string       `json:"readmeHTML"`
 	ReadmeNotice        string       `json:"readmeNotice,omitempty"`
 	ReadmePreviewNotice string       `json:"readmePreviewNotice,omitempty"`
+	AIRules             []AIRuleFile `json:"aiRules,omitempty"`
 	RemoteNotice        string       `json:"remoteNotice,omitempty"`
 	Commits             []Commit     `json:"commits"`
 	Releases            []Release    `json:"releases"`

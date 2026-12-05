@@ -1,6 +1,7 @@
 import type {
   DataQuality,
   HealthPart,
+  HealthPoint,
   LanguageStat,
   LocalRepoStatus,
   ProjectCardEx,
@@ -236,17 +237,81 @@ export function cadenceStrip(
   </div>`;
 }
 
+export function upstreamPulseBadge(project: ProjectCardEx, compact = false): string {
+  const { upstream } = project;
+  if (!project.fork || !upstream?.quality || upstream.quality === "unknown") return "";
+
+  const { status, aheadBy, behindBy } = upstream;
+  const states = {
+    identical: { label: "与上游同步", tone: "ok" },
+    behind: { label: `落后上游 ${behindBy}`, tone: "warn" },
+    ahead: { label: `领先上游 ${aheadBy}`, tone: "info" },
+    diverged: { label: `领先 ${aheadBy} · 落后 ${behindBy}`, tone: "warn" },
+  };
+  if (!status || !Object.hasOwn(states, status)) return "";
+  const { label, tone } = states[status as keyof typeof states];
+  const text = upstream.quality === "stale" ? `${label} · 旧快照` : label;
+  const tooltip = [upstream.parentFullName, text].filter(Boolean).join(" · ");
+  return `<span class="badge upstream-pulse is-${tone}${compact ? " is-compact" : ""}" title="${escapeHTML(tooltip)}">${compact ? "" : icon("fork", 13)}${escapeHTML(text)}</span>`;
+}
+
+let healthGradientID = 0;
+
+function healthTrendTone(delta: number): string {
+  return delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+}
+
+export function healthTrendDelta(delta = 0, deltaKnown?: boolean): string {
+  if (!deltaKnown || !Number.isFinite(delta)) return "";
+  const label = delta > 0 ? `+${delta}` : String(delta);
+  return `<span class="health-delta trend-${healthTrendTone(delta)}" title="健康分变化 ${label}"><span class="visually-hidden">健康分变化 </span>${label}</span>`;
+}
+
+export function healthTrendSparkline(
+  points: HealthPoint[] | undefined,
+  delta: number | undefined,
+  deltaKnown: boolean | undefined,
+  options: { width?: number; height?: number; showDelta?: boolean } = {},
+): string {
+  if (!points || points.length < 2 || !deltaKnown) return "";
+  // The backend omits a zero delta in JSON, even when it is known.
+  const change = delta ?? 0;
+  if (!Number.isFinite(change) || points.some(({ score }) => !Number.isFinite(score))) return "";
+  const width = Math.max(8, options.width ?? 60);
+  const height = Math.max(8, options.height ?? 20);
+  const scores = points.map(({ score }) => score);
+  const min = Math.min(...scores);
+  const max = Math.max(...scores);
+  const range = Math.max(max - min, 4);
+  const center = (min + max) / 2;
+  const first = Date.parse(points[0].date);
+  const span = Date.parse(points[points.length - 1].date) - first;
+  const line = points.map(({ date, score }, index) => {
+    const elapsed = Date.parse(date) - first;
+    const fraction = span > 0 && Number.isFinite(elapsed) ? elapsed / span : index / (points.length - 1);
+    const x = 2 + fraction * (width - 4);
+    const y = height / 2 - ((score - center) / range) * (height - 6);
+    return `${x.toFixed(2)},${y.toFixed(2)}`;
+  }).join(" ");
+  const id = `health-trend-gradient-${++healthGradientID}`;
+
+  return `<span class="health-trend trend-${healthTrendTone(change)}">
+    <svg class="health-trend-line" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="维护健康分走势，从 ${scores[0]} 到 ${scores[scores.length - 1]}">
+      <defs><linearGradient id="${id}" x1="0%" x2="0%" y1="0%" y2="100%"><stop offset="0%" stop-color="currentColor" stop-opacity="0.24"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="${line} ${width - 2},${height} 2,${height}" fill="url(#${id})"/>
+      <polyline points="${line}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    ${options.showDelta === false ? "" : healthTrendDelta(change, true)}
+  </span>`;
+}
+
 export function projectScoreCell(project: ProjectCardEx): string {
   const score = healthScore(project);
-  const tone = score === null ? "none" : healthTone(project.health);
-  if (score === null) {
-    return `<div class="project-score score-none is-unscored" title="维护健康评估：${escapeHTML(healthLabel(project))}">
-      <span class="score-status">${escapeHTML(healthLabel(project))}</span>
-    </div>`;
-  }
-  return `<div class="project-score score-${tone}" title="维护健康评估：${escapeHTML(healthLabel(project))}">
-    <strong class="score-num">${score}</strong>
-    <span class="score-meta">${escapeHTML(healthLabel(project))}</span>
+  const label = escapeHTML(healthLabel(project));
+  const trend = healthTrendSparkline(project.healthTrend, project.healthDelta, project.healthDeltaKnown);
+  return `<div class="project-score ${score === null ? "score-none is-unscored" : `score-${healthTone(score)}`}" title="维护健康评估：${label}">
+    ${score === null ? `<span class="score-status">${label}</span>` : `<strong class="score-num">${score}</strong><span class="score-meta">${label}</span>`}
+    ${trend}
   </div>`;
 }
 

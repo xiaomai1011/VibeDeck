@@ -458,7 +458,45 @@ type commitHistory struct {
 	activity []int
 }
 
+type ghForkParent struct {
+	FullName      string `json:"full_name"`
+	DefaultBranch string `json:"default_branch"`
+	HTMLURL       string `json:"html_url"`
+}
+
+type ghForkMetadata struct {
+	ID       int64        `json:"id"`
+	FullName string       `json:"full_name"`
+	Parent   ghForkParent `json:"parent"`
+}
+
+type ghForkComparison struct {
+	AheadBy  *int   `json:"ahead_by"`
+	BehindBy *int   `json:"behind_by"`
+	Status   string `json:"status"`
+	HTMLURL  string `json:"html_url"`
+}
+
+func (comparison ghForkComparison) valid() bool {
+	if comparison.AheadBy == nil || comparison.BehindBy == nil || *comparison.AheadBy < 0 || *comparison.BehindBy < 0 {
+		return false
+	}
+	ahead, behind := *comparison.AheadBy, *comparison.BehindBy
+	switch comparison.Status {
+	case "identical":
+		return ahead == 0 && behind == 0
+	case "ahead":
+		return ahead > 0 && behind == 0
+	case "behind":
+		return ahead == 0 && behind > 0
+	case "diverged":
+		return ahead > 0 && behind > 0
+	}
+	return false
+}
+
 type repoDetail struct {
+	upstream   *ForkUpstream
 	readme     FetchResult[string]
 	languages  FetchResult[map[string]int64]
 	history    FetchResult[commitHistory]
@@ -561,6 +599,50 @@ func readmeCandidates(entries []ghContentEntry) (candidate bool, subdirs []strin
 	return false, subdirs
 }
 
+func (c *githubClient) fetchForkUpstream(ctx context.Context, repo ghRepo, now time.Time) *ForkUpstream {
+	owner, name, ok := strings.Cut(repo.FullName, "/")
+	if !ok || !validRepoSegment(owner) || !validRepoSegment(name) {
+		return nil
+	}
+	base := "/repos/" + url.PathEscape(owner) + "/" + url.PathEscape(name)
+	metadata, _ := requestJSON(ctx, c, base, func(m ghForkMetadata) bool {
+		parentOwner, parentName, ok := strings.Cut(m.Parent.FullName, "/")
+		return ok && validRepoSegment(parentOwner) && validRepoSegment(parentName) && validReadmeBranch(m.Parent.DefaultBranch) &&
+			(m.ID == 0 || m.ID == repo.ID) && (m.FullName == "" || strings.EqualFold(m.FullName, repo.FullName))
+	}, etagScope{endpoint: "fork-parent", repoID: repo.ID})
+	if !metadata.Meta.hasRepresentation() || !validReadmeBranch(repo.DefaultBranch) {
+		return nil
+	}
+	parent := metadata.Value.Parent
+	parentOwner, _, _ := strings.Cut(parent.FullName, "/")
+	compare := url.PathEscape(parentOwner) + ":" + url.PathEscape(parent.DefaultBranch) + "..." + url.PathEscape(repo.DefaultBranch)
+	result, _ := requestJSON(ctx, c, base+"/compare/"+compare, ghForkComparison.valid,
+		etagScope{endpoint: "fork-compare", repoID: repo.ID, branch: parent.FullName})
+	if !result.Meta.hasRepresentation() {
+		return nil
+	}
+	parentURL := gitHubWebURL(parent.HTMLURL)
+	if parentURL == "" {
+		parentURL = "https://github.com/" + parent.FullName
+	}
+	compareURL := gitHubWebURL(result.Value.HTMLURL)
+	if compareURL == "" {
+		compareURL = "https://github.com/" + repo.FullName + "/compare/" + compare
+	}
+	return &ForkUpstream{
+		ParentFullName: parent.FullName, ParentBranch: parent.DefaultBranch, ParentURL: parentURL,
+		AheadBy: *result.Value.AheadBy, BehindBy: *result.Value.BehindBy, Status: result.Value.Status,
+		CompareURL: compareURL, Quality: QualityConfirmed, CheckedAt: now.UTC(),
+	}
+}
+
+func gitHubWebURL(raw string) string {
+	if u, ok := parseWebURL(raw); ok && u.Scheme == "https" && strings.EqualFold(u.Host, "github.com") {
+		return u.String()
+	}
+	return ""
+}
+
 func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized context.CancelCauseFunc, repo ghRepo, now time.Time) repoDetail {
 	var detail repoDetail
 	base := "/repos/" + repo.FullName
@@ -651,6 +733,9 @@ func (c *githubClient) fetchDetail(ctx context.Context, abortUnauthorized contex
 	}
 	if redirect.HTTPStatus == 0 {
 		c.probeReadmeAbsent(ctx, abortUnauthorized, repo, &detail, now)
+		if repo.Fork && ctx.Err() == nil {
+			detail.upstream = c.fetchForkUpstream(ctx, repo, now)
+		}
 		return detail
 	}
 

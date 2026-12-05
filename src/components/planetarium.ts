@@ -324,7 +324,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     return { refreshData: () => {}, triggerPulse: () => {}, setExternalHover: () => {}, dispose: () => {} };
   }
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   let disposed = false;
   let rafId = 0;
   let width = 560;
@@ -465,6 +465,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     if (disposed || document.hidden) return;
     const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
+    const reducedMotion = motionPreference.matches;
     if (!reducedMotion) {
       elapsed += dt;
     }
@@ -480,11 +481,14 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     const cy = height * 0.51;
     const maxR = Math.max(88, Math.min(width, height) * 0.43);
 
-    const bgColor = dark ? "#060911" : "#f4f6fa";
+    const bgColor = dark ? "#0b0c10" : "#f5f5f7";
 
-    // 1. Background sky / blueprint paper
+    // A diffuse reflection brings out the center of the dial.
     ctx!.clearRect(0, 0, width, height);
-    ctx!.fillStyle = bgColor;
+    const dialLight = ctx!.createRadialGradient(cx, cy, 0, cx, cy, maxR * 1.4);
+    dialLight.addColorStop(0, dark ? "#191d2a" : "#ffffff");
+    dialLight.addColorStop(1, bgColor);
+    ctx!.fillStyle = dialLight;
     ctx!.fillRect(0, 0, width, height);
 
     // 2. Subtle ambient starfield (dark) or faint drafting dots (light)
@@ -586,14 +590,11 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         : Boolean(selectedMeta && selectedMeta.tier === tier);
       ctx!.beginPath();
       ctx!.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx!.strokeStyle = highlightRing
-        ? dark
-          ? "rgba(224, 152, 88, 0.36)"
-          : "rgba(196, 93, 49, 0.34)"
-        : dark
-          ? "rgba(186, 208, 242, 0.12)"
-          : "rgba(16, 27, 43, 0.11)";
-      ctx!.lineWidth = highlightRing ? 1.2 : 0.9;
+      const track = ctx!.createLinearGradient(cx, cy - r, cx, cy + r);
+      track.addColorStop(0, highlightRing ? `${reticleColor}7a` : dark ? "#c2d4f435" : "#4b5e782b");
+      track.addColorStop(1, highlightRing ? `${reticleColor}2e` : dark ? "#c2d4f413" : "#4b5e7813");
+      ctx!.strokeStyle = track;
+      ctx!.lineWidth = highlightRing ? 1.2 : 1;
       if (tier === 3) ctx!.setLineDash([3, 5]);
       ctx!.stroke();
       ctx!.setLineDash([]);
@@ -618,36 +619,30 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         const d = Math.hypot(s.x - nearestX, s.y - lcy);
         if (d < minStarDist) minStarDist = d;
       }
-      const labelAlpha =
-        minStarDist <= 28 ? 0.18 : minStarDist >= 42 ? 1 : 0.18 + ((minStarDist - 28) / 14) * 0.82;
+      if (minStarDist < 28) return;
 
       ctx!.save();
-      ctx!.globalAlpha = labelAlpha;
       ctx!.textAlign = "center";
       ctx!.lineWidth = 4;
       ctx!.strokeStyle = bgColor;
       ctx!.strokeText(labelText, lx, ly);
       ctx!.fillStyle = highlightRing
-        ? reticleColor
-        : dark
-          ? "rgba(162, 182, 214, 0.48)"
-          : "rgba(59, 81, 105, 0.58)";
+        ? dark ? "#ebb07a" : "#8f401d"
+        : dark ? "#a4b2c8" : "#4d5e72";
       ctx!.fillText(labelText, lx, ly);
       ctx!.restore();
       ctx!.textAlign = "left";
     });
 
     // 6. Radar sweep wave while syncing or after click pulse
-    if (syncing || pulseActive) {
-      if (!reducedMotion) {
-        pulseWave += dt * (syncing ? 0.52 : 0.95);
-        if (pulseWave >= 1) {
-          if (syncing) pulseWave = 0;
-          else {
-            pulseWave = 0;
-            pulseActive = false;
-          }
-        }
+    if (reducedMotion) {
+      pulseActive = false;
+      pulseWave = 0;
+    } else if (syncing || pulseActive) {
+      pulseWave += dt * (syncing ? 0.52 : 0.95);
+      if (pulseWave >= 1) {
+        pulseWave = 0;
+        pulseActive = syncing;
       }
       const wr = maxR * pulseWave;
       const alpha = Math.max(0, (1 - pulseWave) * (syncing ? 0.42 : 0.32));
@@ -694,10 +689,9 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       ctx!.save();
       ctx!.globalAlpha = starAlpha;
 
-      // Soft focus glow ONLY for selected/hovered stars in dark theme
-      if ((isSelected || isHovered) && dark) {
+      if (isSelected || isHovered) {
         const g = ctx!.createRadialGradient(s.x, s.y, 1, s.x, s.y, radius * 3.4);
-        g.addColorStop(0, `${s.color}55`);
+        g.addColorStop(0, `${s.color}${dark ? "55" : "2c"}`);
         g.addColorStop(1, `${s.color}00`);
         ctx!.fillStyle = g;
         ctx!.beginPath();
@@ -736,6 +730,15 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.setLineDash([]);
       }
 
+      let verifiedCore: CanvasGradient | undefined;
+      if (!s.meta.hollow) {
+        const reach = isFocusStar ? radius + 2.4 : radius;
+        verifiedCore = ctx!.createRadialGradient(s.x - reach * 0.24, s.y - reach * 0.28, 0, s.x, s.y, reach);
+        verifiedCore.addColorStop(0, dark || isSelected ? "#ffffff" : "#dce6f4");
+        verifiedCore.addColorStop(0.58, s.color);
+        verifiedCore.addColorStop(1, s.color);
+      }
+
       // Star body:
       // - Focused: sculpted 4-point Polaris diamond
       // - Unverified: calibrated observatory reticle ring + central pinpoint + subtle cardinal ticks
@@ -764,7 +767,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
           ctx!.arc(s.x, s.y, 1.3, 0, Math.PI * 2);
           ctx!.fill();
         } else {
-          ctx!.fillStyle = isSelected ? (dark ? "#ffffff" : s.color) : s.color;
+          ctx!.fillStyle = verifiedCore ?? s.color;
           ctx!.fill();
           ctx!.fillStyle = bgColor;
           ctx!.beginPath();
@@ -802,7 +805,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.stroke();
         ctx!.globalAlpha = starAlpha;
       } else {
-        ctx!.fillStyle = isSelected ? (dark ? "#ffffff" : s.color) : s.color;
+        ctx!.fillStyle = verifiedCore ?? s.color;
         ctx!.beginPath();
         ctx!.arc(s.x, s.y, radius, 0, Math.PI * 2);
         ctx!.fill();
@@ -874,7 +877,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         lockY = activeStar.y;
         lockReady = true;
       } else {
-        const ease = 1 - Math.exp(-11 * dt);
+        const ease = 1 - Math.exp(-15 * dt);
         lockX += (activeStar.x - lockX) * ease;
         lockY += (activeStar.y - lockY) * ease;
       }
@@ -882,9 +885,15 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       ctx!.save();
       if (activeStar.dimmed) ctx!.globalAlpha = 0.55;
       ctx!.translate(lockX, lockY);
-      ctx!.rotate(reducedMotion ? 0.35 : elapsed * 0.65);
+      ctx!.rotate(reducedMotion ? 0.35 : 0.35 + elapsed * 0.22);
+      ctx!.strokeStyle = `${reticleColor}27`;
+      ctx!.lineWidth = 1;
+      ctx!.beginPath();
+      ctx!.arc(0, 0, reticleR, 0, Math.PI * 2);
+      ctx!.stroke();
+      ctx!.lineCap = "round";
       ctx!.strokeStyle = reticleColor;
-      ctx!.lineWidth = 1.4;
+      ctx!.lineWidth = 1.45;
       ctx!.beginPath();
       ctx!.arc(0, 0, reticleR, 0.22, 1.35);
       ctx!.stroke();
@@ -1049,8 +1058,6 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       placedBoxes.push(chosen.rect);
 
       ctx!.save();
-      if (s.dimmed) ctx!.globalAlpha = dimmedAlpha;
-      else if (s.meta.remoteMissing) ctx!.globalAlpha = 0.72;
       ctx!.textAlign = chosen.align;
       ctx!.lineWidth = 4;
       ctx!.strokeStyle = bgColor;
@@ -1060,8 +1067,8 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
           ? "#eef2fa"
           : "#101b2b"
         : dark
-          ? "rgba(182, 200, 224, 0.8)"
-          : "rgba(37, 56, 78, 0.82)";
+          ? (s.dimmed || s.meta.remoteMissing ? "#a4b2c8" : "#b6c8e0")
+          : (s.dimmed || s.meta.remoteMissing ? "#4d5e72" : "#25384e");
       ctx!.fillText(chosen.text, chosen.tx, chosen.ty);
       ctx!.restore();
       ctx!.textAlign = "left";

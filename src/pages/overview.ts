@@ -6,6 +6,7 @@ import {
   languageColor,
   projectPushLabel,
   stageMeta,
+  truncate,
 } from "../format";
 import {
   cadenceStrip,
@@ -15,6 +16,7 @@ import {
   noticeHTML,
   remoteMissingNoticeHTML,
   stageBadge,
+  upstreamPulseBadge,
 } from "../components/charts";
 import { computeStarMap, matchesLegend, type StarOrbitMeta } from "../components/planetarium";
 import {
@@ -66,7 +68,7 @@ export function renderLockedStarDock(
   readOnly: boolean,
 ): string {
   const local = localStatusFor(project.id);
-  const editing = state.inlineEditId === project.id;
+  const editing = !readOnly && state.inlineEditId === project.id;
   const hasLocal = Boolean(project.localPath?.trim());
   const isBlocked = Boolean(project.blocked);
   const maint = deriveMaintenanceStatus(project);
@@ -102,6 +104,7 @@ export function renderLockedStarDock(
           }
           ${statusReason ? `<span class="focus-meta-reason ${statusReason.cls}">${escapeHTML(statusReason.text)}</span>` : ""}
           <span class="focus-meta-item">${escapeHTML(projectPushLabel(project, false))}</span>
+          ${upstreamPulseBadge(project, true)}
           ${isStale && !remoteMissing ? `<span class="focus-meta-stale">旧快照</span>` : ""}
           ${remoteMissing ? `<span class="badge badge-missing" title="${escapeHTML(project.remoteNotice ?? "")}">远端已缺失</span>` : ""}
         </div>
@@ -168,6 +171,24 @@ export function renderLockedStarDock(
     </div>
     ${maint === "archived" ? `<span class="archived-stamp">已归档</span>` : ""}
   </article>`;
+}
+
+function focusPill(project: ProjectCardEx, selected: boolean): string {
+  const local = localStatusFor(project.id);
+  const next = project.nextStep.trim();
+  const missing = local?.exists === false;
+  const name = escapeHTML(project.name);
+  return `<div class="focus-pill" data-star-hover="${project.id}">
+    <button class="focus-pill-select" type="button" data-action="select-star" data-id="${project.id}" aria-pressed="${selected}" title="${escapeHTML(next || project.name)}">
+      ${celestialRepoGlyph(project, local, { size: 23 })}
+      <span class="focus-pill-copy"><strong>${name}</strong><small>${next ? escapeHTML(truncate(next, 48)) : "暂无下一步"}</small></span>
+    </button>
+    <div class="focus-pill-actions">
+      ${project.localPath?.trim() ? `<button class="icon-btn is-ghost-icon focus-pill-local" type="button" data-action="open-local" data-target="editor" data-id="${project.id}" title="编辑器" aria-label="在编辑器中打开 ${name}" ${missing ? "disabled" : ""}>${icon("code", 14)}</button>
+      <button class="icon-btn is-ghost-icon focus-pill-local" type="button" data-action="open-local" data-target="terminal" data-id="${project.id}" title="终端" aria-label="在终端中打开 ${name}" ${missing ? "disabled" : ""}>${icon("terminal", 14)}</button>` : ""}
+      <button class="icon-btn is-ghost-icon" type="button" data-action="open-project" data-id="${project.id}" title="项目详情" aria-label="打开 ${name} 详情">${icon("chevron-right", 14)}</button>
+    </div>
+  </div>`;
 }
 
 export function overviewPage(): string {
@@ -243,7 +264,10 @@ export function overviewPage(): string {
     unverified: metas.filter((m) => matchesLegend(m, "unverified")).length,
   };
 
+  const explicitFocused = projects.filter((project) => project.focus).slice(0, 3);
+
   return `<div class="page overview-page planetarium-page">
+    ${explicitFocused.length ? `<section class="focus-pill-strip" aria-label="今日聚焦">${explicitFocused.map((project) => focusPill(project, selected.id === project.id)).join("")}</section>` : ""}
     ${noticeHTML(snapshot)}
     ${remoteMissingNoticeHTML(snapshot, { showFilterLink: true })}
 
@@ -276,6 +300,10 @@ export function overviewPage(): string {
           </div>
         </div>
 
+        <div class="focus-dock" id="locked-star-dock">
+          ${renderLockedStarDock(selected, starMap.get(selected.id), canManageLocal, ro)}
+        </div>
+
         <div class="planet-legend" aria-label="星盘筛选与图例">
           <div class="planet-legend-chips">
             <button type="button" class="legend-chip ${state.legendHighlight === "inner" ? "is-on" : ""}" data-legend-filter="inner" title="最内圈：聚焦、阻塞、本地有未提交改动或目录异常">
@@ -306,10 +334,6 @@ export function overviewPage(): string {
             </div>
             <button type="button" class="planet-help-btn" id="planet-help-btn" data-action="toggle-planet-help" title="查看星盘编码说明" aria-label="查看星盘编码说明" aria-expanded="false" aria-controls="planet-help-popover">?</button>
           </div>
-        </div>
-
-        <div class="focus-dock" id="locked-star-dock">
-          ${renderLockedStarDock(selected, starMap.get(selected.id), canManageLocal, ro)}
         </div>
       </section>
 

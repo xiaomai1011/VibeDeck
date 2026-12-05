@@ -16,15 +16,15 @@ import (
 )
 
 const (
-	localScanMaxDepth      = 2
-	localScanMaxDirs       = 500
-	localDiscoverMaxDepth  = 3
-	localDiscoverMaxDirs   = 1200
-	localStatusTimeout     = 2500 * time.Millisecond
-	localOriginTimeout     = 1500 * time.Millisecond
-	localInspectWorkers    = 4
-	maxGitConfigBytes      = 1 << 20
-	localRepoOriginLabel   = "origin"
+	localScanMaxDepth     = 2
+	localScanMaxDirs      = 500
+	localDiscoverMaxDepth = 3
+	localDiscoverMaxDirs  = 1200
+	localStatusTimeout    = 2500 * time.Millisecond
+	localOriginTimeout    = 1500 * time.Millisecond
+	localInspectWorkers   = 4
+	maxGitConfigBytes     = 1 << 20
+	localRepoOriginLabel  = "origin"
 )
 
 var localScanSkipDirs = map[string]bool{
@@ -150,16 +150,7 @@ func (s *Service) PickLocalRepo(ctx context.Context, projectID int64) (ProjectDe
 		return ProjectDetail{}, err
 	}
 	if dir == "" {
-		s.mu.Lock()
-		p := (*Project)(nil)
-		if s.state != nil {
-			p = s.findLocked(projectID)
-		}
-		s.mu.Unlock()
-		if p == nil {
-			return ProjectDetail{}, errors.New("找不到这个项目")
-		}
-		return projectDetail(p), nil
+		return s.GetProject(projectID)
 	}
 	info, err := os.Stat(dir)
 	if err != nil || !info.IsDir() {
@@ -167,12 +158,14 @@ func (s *Service) PickLocalRepo(ctx context.Context, projectID int64) (ProjectDe
 	}
 	clean := normalizeLocalPath(dir)
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	p, err := s.setLocalPathLocked(projectID, clean)
 	if err != nil {
+		s.mu.Unlock()
 		return ProjectDetail{}, err
 	}
-	return projectDetail(p), nil
+	snapshots := s.state.Snapshots
+	s.mu.Unlock()
+	return s.projectDetailWithHistory(p, snapshots), nil
 }
 
 // ClearLocalRepo unbinds the local directory while keeping all other manual
@@ -190,7 +183,7 @@ func (s *Service) ClearLocalRepo(projectID int64) (ProjectDetail, error) {
 	if err != nil {
 		return ProjectDetail{}, err
 	}
-	return projectDetail(p), nil
+	return s.projectDetailWithHistory(p, s.state.Snapshots), nil
 }
 
 // setLocalPathLocked requires the caller to hold s.mu.
@@ -359,28 +352,36 @@ func (s *Service) BindLocalCandidate(projectID int64, candidatePath string) (Pro
 	if clean == "" {
 		return ProjectDetail{}, errors.New("无效的本地目录路径")
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.isolatedPreview {
-		return ProjectDetail{}, errors.New("离线预览不支持绑定本地仓库")
-	}
-	if s.state == nil {
-		return ProjectDetail{}, errors.New("工作区还没有加载完成")
-	}
-	allowed := s.discoveredCandidates[projectID]
-	if allowed == nil || !allowed[strings.ToLower(clean)] {
-		return ProjectDetail{}, errors.New("该路径不在本轮自动检索候选中，请重新检索或手动选择目录")
-	}
-	info, err := os.Stat(clean)
-	if err != nil || !info.IsDir() {
-		return ProjectDetail{}, errors.New("候选目录不存在或无法访问")
-	}
-	p, err := s.setLocalPathLocked(projectID, clean)
+	p, snapshots, err := s.bindLocalCandidate(projectID, clean)
 	if err != nil {
 		return ProjectDetail{}, err
 	}
+	return s.projectDetailWithHistory(p, snapshots), nil
+}
+
+func (s *Service) bindLocalCandidate(projectID int64, clean string) (*Project, []HealthSnapshot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.isolatedPreview {
+		return nil, nil, errors.New("离线预览不支持绑定本地仓库")
+	}
+	if s.state == nil {
+		return nil, nil, errors.New("工作区还没有加载完成")
+	}
+	allowed := s.discoveredCandidates[projectID]
+	if allowed == nil || !allowed[strings.ToLower(clean)] {
+		return nil, nil, errors.New("该路径不在本轮自动检索候选中，请重新检索或手动选择目录")
+	}
+	info, err := os.Stat(clean)
+	if err != nil || !info.IsDir() {
+		return nil, nil, errors.New("候选目录不存在或无法访问")
+	}
+	p, err := s.setLocalPathLocked(projectID, clean)
+	if err != nil {
+		return nil, nil, err
+	}
 	delete(s.discoveredCandidates, projectID)
-	return projectDetail(p), nil
+	return p, s.state.Snapshots, nil
 }
 
 func normalizeRepoSlug(name string) string {

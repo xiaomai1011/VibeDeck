@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"unicode"
@@ -211,14 +212,18 @@ func renderReadmePreview(p *Project) (html string, notice string) {
 	if p == nil {
 		return "", ""
 	}
-	if len(p.Readme) > maxReadmePreviewBytes {
+	return renderRepositoryMarkdown(p.Readme, p, ".")
+}
+
+func renderRepositoryMarkdown(markdown string, p *Project, dir string) (html string, notice string) {
+	if len(markdown) > maxReadmePreviewBytes {
 		return "", readmeTooLargeNotice
 	}
-	if strings.TrimSpace(p.Readme) == "" {
+	if strings.TrimSpace(markdown) == "" {
 		return "", ""
 	}
 
-	source := []byte(p.Readme)
+	source := []byte(markdown)
 	if readmeStructureExceedsLimit(source) {
 		return "", readmeStructureNotice
 	}
@@ -233,7 +238,7 @@ func renderReadmePreview(p *Project) (html string, notice string) {
 	if err := readmeMarkdown.Renderer().Render(&rendered, source, doc); err != nil {
 		return "", readmeFailureNotice(err)
 	}
-	return sanitizeReadmePreview(bytes.NewReader(rendered.buf.Bytes()), p, maxReadmeHTMLBytes)
+	return sanitizeReadmePreview(bytes.NewReader(rendered.buf.Bytes()), p, maxReadmeHTMLBytes, dir)
 }
 
 func readmeFailureNotice(err error) string {
@@ -292,7 +297,7 @@ func readmeStructureExceedsLimit(source []byte) bool {
 // sanitizeReadmePreview publishes HTML only after parsing, cleaning, and
 // serialization all succeed. The reader and limit also let tests exercise
 // failures at the boundary without changing the production renderer.
-func sanitizeReadmePreview(rendered io.Reader, p *Project, limit int) (html string, notice string) {
+func sanitizeReadmePreview(rendered io.Reader, p *Project, limit int, directory ...string) (html string, notice string) {
 	context := &xhtml.Node{Type: xhtml.ElementNode, DataAtom: atom.Div, Data: "div"}
 	limited := &io.LimitedReader{R: rendered, N: maxReadmeHTMLBytes + 1}
 	fragment, err := xhtml.ParseFragment(limited, context)
@@ -307,10 +312,11 @@ func sanitizeReadmePreview(rendered io.Reader, p *Project, limit int) (html stri
 	for _, n := range fragment {
 		root.AppendChild(n)
 	}
-	cleaner := readmeCleaner{
-		repo:          readmeRepoPath(p),
-		remainingURLs: limit,
+	repo := readmeRepoPath(p)
+	if len(directory) > 0 {
+		repo.dir = directory[0]
 	}
+	cleaner := readmeCleaner{repo: repo, remainingURLs: limit}
 	if err := cleaner.cleanChildren(root, false); err != nil {
 		return "", readmeFailureNotice(err)
 	}
@@ -579,6 +585,7 @@ func readmeTaskCheckbox(n *xhtml.Node) *xhtml.Node {
 type readmeRepository struct {
 	name   string
 	branch string
+	dir    string
 }
 
 func readmeRepoPath(p *Project) readmeRepository {
@@ -638,6 +645,9 @@ func (repo readmeRepository) resolveURL(raw string, image bool) string {
 	}
 
 	var parts []string
+	if repo.dir != "" && repo.dir != "." && !strings.HasPrefix(u.Path, "/") {
+		parts = strings.Split(repo.dir, "/")
+	}
 	for escaped := range strings.SplitSeq(u.EscapedPath(), "/") {
 		part, err := url.PathUnescape(escaped)
 		if err != nil || !utf8.ValidString(part) || strings.ContainsAny(part, "/\\") || strings.IndexFunc(part, unicode.IsControl) >= 0 {
@@ -661,7 +671,7 @@ func (repo readmeRepository) resolveURL(raw string, image bool) string {
 
 	trailingSlash := strings.HasSuffix(u.Path, "/")
 	view := "blob"
-	if len(parts) == 0 || trailingSlash || strings.HasSuffix(u.Path, "/.") || strings.HasSuffix(u.Path, "/..") {
+	if len(parts) == 0 || trailingSlash || path.Base(u.Path) == "." || path.Base(u.Path) == ".." {
 		view = "tree"
 	}
 	host, prefix := "github.com", "/"+repo.name+"/"+view+"/"+repo.branch

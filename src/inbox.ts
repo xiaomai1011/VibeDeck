@@ -10,6 +10,7 @@ const kinds = {
   "local-drift": { severity: "medium", filter: "local", label: "上游差异" },
   "remote-missing": { severity: "medium", filter: "attention", label: "远端缺失" },
   "open-issues": { severity: "medium", filter: "issues", label: "开放 Issue / PR" },
+  "fork-behind": { severity: "low", filter: "attention", label: "上游有更新" },
   drifting: { severity: "low", filter: "attention", label: "停滞" },
 } as const;
 
@@ -63,6 +64,10 @@ export function deriveInboxEntries(
     if (!project.archived && project.stage !== "paused") {
       if (project.repoQuality === "confirmed" && project.openIssues > 0) {
         add("open-issues", `${project.openIssues} 个未关闭的 Issue / PR`, String(project.openIssues));
+      }
+      const upstream = project.upstream;
+      if (project.fork && upstream?.quality === "confirmed" && upstream.behindBy > 0) {
+        add("fork-behind", `落后上游 ${upstream.behindBy} 个提交`, `${upstream.parentFullName}:${upstream.parentBranch}:${upstream.aheadBy}:${upstream.behindBy}`);
       }
       if (!project.blocked && deriveMaintenanceStatus(project, now) === "drifting") {
         add("drifting", `近期未推进 · ${projectPushLabel(project)}`, project.pushedAt || "none");

@@ -19,6 +19,7 @@ body,
 body {
   font-family: var(--font-sans);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.55;
   color: var(--fg);
   background: var(--bg);
@@ -157,9 +158,8 @@ h3 {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

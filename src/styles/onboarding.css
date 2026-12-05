@@ -39,7 +39,7 @@
   box-shadow: 0 24px 54px rgba(0, 0, 0, 0.42);
   color: var(--fg);
   overflow: hidden;
-  animation: ob-sheet-in 210ms var(--ease-out);
+  animation: ob-sheet-in 220ms var(--ease-spring);
 }
 
 :root[data-theme="light"] .ob-dialog {
@@ -49,7 +49,7 @@
 @keyframes ob-sheet-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.992);
+    transform: translateY(5px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -147,7 +147,7 @@
 .ob-step-pill.is-active .ob-step-num {
   border-color: var(--reticle);
   background: var(--reticle-soft);
-  color: var(--reticle);
+  color: var(--curation-ink);
 }
 
 .ob-step-pill.is-done .ob-step-num {
@@ -675,7 +675,7 @@
   box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
   color: var(--fg);
   overflow: hidden;
-  animation: ob-sheet-in 190ms var(--ease-out);
+  animation: ob-sheet-in 220ms var(--ease-spring);
 }
 
 :root[data-theme="light"] .ld-dialog {
@@ -951,7 +951,7 @@
   box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
   color: var(--fg);
   overflow: hidden;
-  animation: ob-sheet-in 190ms var(--ease-out);
+  animation: ob-sheet-in 220ms var(--ease-spring);
 }
 
 :root[data-theme="light"] .rm-dialog {

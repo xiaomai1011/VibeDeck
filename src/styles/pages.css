@@ -1,8 +1,92 @@
 /* ============================================================================
-   Maisei Planetarium Overview (Zero-Plastic Star Atlas + Locked Action Dock)
+   Maisei Planetarium Overview
    ============================================================================ */
 .planetarium-page {
   gap: 16px;
+}
+
+.focus-pill-strip {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-stroke);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(150%);
+  overflow-x: auto;
+}
+
+.focus-pill {
+  flex: 1 0 232px;
+  max-width: 380px;
+  display: flex;
+  align-items: center;
+  padding: 3px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 160ms var(--ease-out), transform 210ms var(--ease-spring);
+}
+
+.focus-pill:hover,
+.focus-pill:focus-within {
+  background: var(--surface-hover);
+}
+
+.focus-pill:has(.focus-pill-select[aria-pressed="true"]) {
+  background: var(--surface);
+  border-color: var(--primary-border);
+}
+
+.focus-pill-select {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  text-align: left;
+}
+
+.focus-pill-select .repo-glyph {
+  flex-shrink: 0;
+}
+
+.focus-pill-copy {
+  display: grid;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.focus-pill-copy strong,
+.focus-pill-copy small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.focus-pill-copy small {
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.focus-pill-actions {
+  display: flex;
+}
+
+.focus-pill-actions .icon-btn {
+  width: 26px;
+  height: 28px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .focus-pill:has(.focus-pill-select:active) {
+    transform: scale(0.985);
+  }
 }
 
 .planetarium-layout {
@@ -98,7 +182,7 @@
 .planet-help-popover {
   position: absolute;
   right: 14px;
-  bottom: 14px;
+  bottom: 30px;
   width: min(268px, calc(100% - 28px));
   padding: 11px 13px;
   border-radius: var(--radius-md);
@@ -179,11 +263,9 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
-  opacity: 0.72;
 }
 
 .legend-chip.is-on .legend-chip-count {
-  opacity: 1;
   color: var(--primary-ink);
 }
 
@@ -275,11 +357,17 @@
   color: var(--fg-muted);
 }
 
-/* Locked Star Action Dock (Spacious Hairline Tray) */
+/* Floating locked-star dock */
 .focus-dock {
-  display: block;
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 18px;
+  position: relative;
+  z-index: 1;
+  margin: -28px 4px 0;
+  padding: 15px 16px;
+  border: 1px solid var(--glass-stroke);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-border);
 }
 
 .focus-slot {
@@ -350,7 +438,7 @@
 }
 
 .focus-orbit-tag {
-  color: var(--reticle);
+  color: var(--curation-ink);
   font-weight: 600;
 }
 
@@ -374,7 +462,6 @@
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--warn-ink);
-  opacity: 0.85;
 }
 
 .focus-slot-badges {
@@ -592,7 +679,6 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
-  opacity: 0.7;
 }
 
 .index-tab:hover {
@@ -845,11 +931,14 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 14px;
-  padding: 14px 8px;
+  padding: 17px 12px;
   border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  transition: background-color 160ms var(--ease-out);
 }
 
-.inbox-row:hover {
+.inbox-row:hover,
+.inbox-row:focus-within {
   background: var(--surface-hover);
 }
 
@@ -1512,7 +1601,6 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
-  opacity: 0.78;
 }
 
 .results-head {
@@ -1559,31 +1647,28 @@
 
 .project-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 112px 74px 144px;
+  grid-template-columns: minmax(0, 1fr) 100px 102px 144px;
   align-items: center;
   gap: 28px;
   padding: 22px 14px;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
-  border-radius: 0;
-  box-shadow: none;
-  transition: background-color 140ms var(--ease-out);
+  border-radius: var(--radius-sm);
+  transition: background-color 160ms var(--ease-out);
 }
 
-.project-row:hover {
-  background: var(--surface);
-}
-
-.project-row:hover .repo-glyph {
-  transform: scale(1.06);
+.project-row:hover,
+.project-row:focus-within {
+  background: var(--surface-hover);
 }
 
 .project-row.is-focused {
   background: color-mix(in srgb, var(--reticle-soft) 45%, transparent);
 }
 
-.project-row.is-focused:hover {
+.project-row.is-focused:hover,
+.project-row.is-focused:focus-within {
   background: color-mix(in srgb, var(--reticle-soft) 72%, var(--surface));
 }
 
@@ -1595,12 +1680,9 @@
   background: color-mix(in srgb, var(--warn-soft) 40%, transparent);
 }
 
-.project-row.is-missing:hover {
+.project-row.is-missing:hover,
+.project-row.is-missing:focus-within {
   background: color-mix(in srgb, var(--warn-soft) 68%, var(--surface));
-}
-
-.project-row.is-archived {
-  opacity: 0.72;
 }
 
 .row-identity {
@@ -1756,15 +1838,71 @@
   gap: 4px;
 }
 
-.row-actions .icon-btn.is-ghost-icon {
-  opacity: 0.62;
+@media (hover: hover) and (pointer: fine) {
+  .row-actions .icon-btn:not(.is-active),
+  .inbox-actions .inbox-secondary,
+  .focus-pill-local {
+    opacity: 0;
+    transition: opacity 155ms var(--ease-out);
+  }
+
+  .project-row:is(:hover, :focus-within) .row-actions .icon-btn:not(.is-active),
+  .inbox-row:is(:hover, :focus-within) .inbox-secondary,
+  .focus-pill:is(:hover, :focus-within) .focus-pill-local {
+    opacity: 1;
+  }
 }
 
-.project-row:hover .row-actions .icon-btn.is-ghost-icon,
-.row-actions .icon-btn.is-active,
-.row-actions .icon-btn:focus-visible {
-  opacity: 1;
+.upstream-pulse.is-ok {
+  color: var(--ok-ink);
+  background: var(--ok-soft);
 }
+
+.upstream-pulse.is-info {
+  color: var(--info-ink);
+  background: var(--info-soft);
+}
+
+.upstream-pulse.is-warn {
+  color: var(--warn-ink);
+  background: var(--warn-soft);
+}
+
+.upstream-pulse.is-compact {
+  padding-inline: 6px;
+}
+
+.health-trend,
+.ranking-result {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.health-trend-line {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+}
+
+.health-trend.trend-up { color: var(--ok); }
+.health-trend.trend-down { color: var(--warn); }
+.health-trend.trend-flat { color: var(--mygo-tomori); }
+
+.health-delta {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.health-delta.trend-up { color: var(--ok-ink); background: var(--ok-soft); }
+.health-delta.trend-down { color: var(--warn-ink); background: var(--warn-soft); }
+.health-delta.trend-flat { color: var(--info-ink); background: var(--info-soft); }
 
 /* ================================================================== */
 /* Project Detail Page                                                 */
@@ -1943,6 +2081,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -1957,6 +2096,59 @@
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg-muted);
+}
+
+.readme-provenance {
+  align-self: flex-start;
+}
+
+.ai-rule-head {
+  display: grid;
+  gap: 10px;
+}
+
+.ai-rule-tabs,
+.ai-rule-meta,
+.detail-upstream {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-rule-tabs .filter-chip,
+.ai-rule-meta code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ai-rule-meta {
+  justify-content: space-between;
+}
+
+.ai-rule-meta code {
+  font-size: 12px;
+  color: var(--fg-secondary);
+}
+
+.detail-health-trend {
+  display: grid;
+  gap: 5px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.detail-health-trend > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+  color: var(--fg-secondary);
+  font-size: 12px;
+}
+
+.detail-health-trend .health-trend {
+  justify-content: space-between;
 }
 
 .detail-side {
@@ -2011,10 +2203,8 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--curation-bg);
-  border: 1px solid var(--curation-border);
+  padding-block: 8px;
+  border-block: 1px solid var(--border-subtle);
 }
 
 .project-edit-alert {
@@ -2477,7 +2667,7 @@
 
 .ranking-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 96px 32px;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(20px, 96px) 70px;
   align-items: center;
   gap: 10px;
   padding: 9px 6px;

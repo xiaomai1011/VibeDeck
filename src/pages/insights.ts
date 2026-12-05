@@ -11,6 +11,7 @@ import {
 import {
   celestialRepoGlyph,
   emptyState,
+  healthTrendDelta,
   languageSpectrum,
   maintenanceBadge,
   noticeHTML,
@@ -209,7 +210,7 @@ export function insightsPage(): string {
                       <span class="rank">${String(index + 1).padStart(2, "0")}</span>
                       <span class="ranking-name"><b>${escapeHTML(project.name)}</b><small>${escapeHTML(project.language || "未标注")}</small></span>
                       <span class="ranking-bar"><i class="score-bg-${healthTone(project.health)}" style="width:${project.health}%"></i></span>
-                      <b class="ranking-score score-${healthTone(project.health)}">${project.health}</b>
+                      <span class="ranking-result"><b class="ranking-score score-${healthTone(project.health)}">${project.health}</b>${healthTrendDelta(project.healthDelta, project.healthDeltaKnown)}</span>
                     </button>`,
                   )
                   .join("")

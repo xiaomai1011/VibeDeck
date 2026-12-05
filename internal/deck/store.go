@@ -291,6 +291,10 @@ func projectCard(p *Project, now time.Time) ProjectCard {
 		Commits30:             recentCommitCount(p, now),
 		MaintenanceStatus:     maintenanceStatus(p, now),
 	}
+	if p.Fork && p.Upstream != nil {
+		upstream := *p.Upstream
+		card.Upstream = &upstream
+	}
 	if len(p.Commits) > 0 {
 		c := p.Commits[0]
 		card.LatestCommit = &c

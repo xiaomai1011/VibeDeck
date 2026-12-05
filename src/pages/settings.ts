@@ -161,8 +161,8 @@ export function settingsPage(): string {
   const reviews = snapshot.exampleReviews ?? [];
   const themes: Array<[Theme, string]> = [
     ["auto", "跟随系统"],
-    ["light", "碧天浅色"],
-    ["dark", "天文馆深色"],
+    ["light", "暖瓷浅色"],
+    ["dark", "黑曜石深色"],
   ];
   const editorOptions: Array<[string, string]> = [
     ["auto", "自动探测（推荐）"],
@@ -295,7 +295,7 @@ export function settingsPage(): string {
               )
               .join("")}
           </div>
-          <p class="field-note">可自动跟随系统深浅色，也可固定为「碧天浅色」或「天文馆深色」配色。</p>
+          <p class="field-note">可自动跟随系统深浅色，也可固定为「暖瓷浅色」或「黑曜石深色」配色。</p>
           ${
             settings.canCloseToTray
               ? `<div class="window-preference">

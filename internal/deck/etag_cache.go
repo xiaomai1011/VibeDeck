@@ -164,6 +164,8 @@ func etagLocalValues(cache etagCache, projects []*Project) map[string]string {
 				values[key] = hashValue(commitValue{p.Commits, p.Activity})
 			case "releases":
 				values[key] = hashValue(p.Releases)
+			case "fork-parent", "fork-compare":
+				values[key] = hashValue(p.Upstream)
 			}
 		}
 	}

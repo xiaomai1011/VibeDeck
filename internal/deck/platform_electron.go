@@ -197,6 +197,21 @@ func platformReadGHCLIToken(context.Context) string {
 	return strings.TrimSpace(v.String())
 }
 
+func scanLocalAIRuleFiles(localPath string, firstOnly bool) []AIRuleFile {
+	rules := []AIRuleFile{}
+	if localPath == "" || !isLiveDesktop() || desktopHost.Get("readLocalAIRules").Type() != js.TypeFunction {
+		return rules
+	}
+	v, err := awaitDesktop("readLocalAIRules", normalizeLocalPath(localPath), firstOnly)
+	if err != nil || v.Type() != js.TypeString {
+		return rules
+	}
+	if err := json.Unmarshal([]byte(v.String()), &rules); err != nil {
+		return []AIRuleFile{}
+	}
+	return rules
+}
+
 func platformGitStatus(_ context.Context, dir string) (string, error) {
 	if !isLiveDesktop() {
 		return "", errors.ErrUnsupported

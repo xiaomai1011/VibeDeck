@@ -1,4 +1,4 @@
-import { mountReadme, webURL } from "./readme";
+import { mountReadme as mountReadmeHTML, webURL } from "./readme";
 import {
   acceptOwnSave,
   draftDirty,
@@ -73,6 +73,7 @@ import {
 import {
   closePaletteView,
   executePaletteItem,
+  highlightedPaletteProjectId,
   movePaletteSelection,
   openPaletteView,
   renderPaletteItems,
@@ -92,7 +93,7 @@ import { inboxFilters, inboxPage } from "./pages/inbox";
 import { overviewPage, renderLockedStarDock, resolveSelectedStar } from "./pages/overview";
 import { computeStarMap, mountPlanetarium, type LegendFilter, type PlanetariumController } from "./components/planetarium";
 import { projectsPage, renderProjectsListInPlace, updateProjectSearchInPlace } from "./pages/projects";
-import { detailPage } from "./pages/detail";
+import { detailPage, detailReaderHTML, selectedAIRule } from "./pages/detail";
 import { insightsPage } from "./pages/insights";
 import { renderSettingsSyncPanel, renderTokenWarningHTML, renderUpdateCard, settingsPage } from "./pages/settings";
 import { errorPage, loadingPage } from "./pages/states";
@@ -237,6 +238,8 @@ const removeProjectCallbacks: RemoveProjectCallbacks = {
       detailInFlight = null;
       state.detail = null;
       state.detailID = null;
+      state.detailDocTab = "readme";
+      state.detailAIRulePath = "";
       state.detailLoading = false;
       state.inlineEditId = null;
       state.page = "projects";
@@ -439,6 +442,9 @@ function selectStarInPlace(id: number, pulse = false): void {
   document.querySelectorAll<HTMLElement>("#star-catalog .star-row").forEach((row) => {
     row.classList.toggle("is-selected", Number(row.dataset.id) === id);
   });
+  document.querySelectorAll<HTMLButtonElement>(".focus-pill-select").forEach((button) => {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.id) === id));
+  });
 
   const dock = document.querySelector<HTMLElement>("#locked-star-dock");
   if (dock) {
@@ -540,6 +546,8 @@ async function applyRoute(): Promise<void> {
   }
   const changedProject = state.detailID !== parsed.detailID;
   if (changedProject) {
+    state.detailDocTab = "readme";
+    state.detailAIRulePath = "";
     detailRequest++;
     detailInFlight = null;
     state.detail = null;
@@ -567,6 +575,8 @@ async function applyRoute(): Promise<void> {
 
 function acceptProjectDetail(detail: ProjectDetailEx): void {
   state.detail = detail;
+  if (!detail.aiRules?.length) state.detailDocTab = "readme";
+  state.detailAIRulePath = selectedAIRule(detail)?.path ?? "";
   editorUnavailable = false;
   projectDraft = projectDraft ? observeManualUpdate(projectDraft, detail.project) : newProjectDraft(detail.project);
 }
@@ -802,7 +812,7 @@ function onDocumentClick(event: MouseEvent): void {
     case "restore-inbox":
     case "clear-inbox-dismissed": {
       const snapshot = state.snapshot;
-      if (!snapshot) break;
+      if (!snapshot || readOnlyReason()) break;
       try {
         if (action === "clear-inbox-dismissed") clearDismissedInbox(snapshot.dataPath);
         else {
@@ -824,6 +834,7 @@ function onDocumentClick(event: MouseEvent): void {
       void toggleQuickFlag(id);
       break;
     case "start-inline-edit":
+      if (readOnlyReason()) break;
       state.inlineEditId = id;
       render();
       requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`#inline-next-${id}`)?.focus());
@@ -849,6 +860,27 @@ function onDocumentClick(event: MouseEvent): void {
       if (targetKind === "folder" || targetKind === "terminal" || targetKind === "editor") {
         void openLocalTarget(id, targetKind);
       }
+      break;
+    }
+    case "set-detail-doc-tab": {
+      const tab = actionEl.dataset.tab;
+      if ((tab === "readme" || tab === "ai-rules") && state.detail?.aiRules?.length && tab !== state.detailDocTab) {
+        state.detailDocTab = tab;
+        updateDetailReader('[data-action="set-detail-doc-tab"][aria-pressed="true"]');
+      }
+      break;
+    }
+    case "select-ai-rule": {
+      const path = actionEl.dataset.path;
+      if (path && state.detailDocTab === "ai-rules" && state.detail?.aiRules?.some((rule) => rule.path === path)) {
+        state.detailAIRulePath = path;
+        updateDetailReader('[data-action="select-ai-rule"][aria-pressed="true"]');
+      }
+      break;
+    }
+    case "copy-ai-rule": {
+      const rule = state.detail && state.detailDocTab === "ai-rules" ? selectedAIRule(state.detail) : undefined;
+      if (rule) void copyTextToClipboard(rule.content, "AI 规则已复制");
       break;
     }
     case "copy-ai-context":
@@ -1111,7 +1143,7 @@ function onDocumentInput(event: Event): void {
   } else if (target.id === "palette-input") {
     state.paletteQuery = target.value;
     state.paletteIndex = 0;
-    renderPaletteItems(paletteCallbacks);
+    renderPaletteItems(paletteCallbacks, false);
   }
 }
 
@@ -1159,11 +1191,28 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     return;
   }
   if (state.paletteOpen) {
+    if (event.isComposing) return;
+    const key = event.key.toLowerCase();
+    const projectId = highlightedPaletteProjectId();
+    if (projectId !== undefined && event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey && (key === "e" || key === "t" || key === "f")) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (key === "f") {
+        if (!readOnlyReason()) void toggleQuickFlag(projectId);
+      } else {
+        const project = state.snapshot?.projects.find((candidate) => candidate.id === projectId);
+        if (project?.localPath?.trim() && localStatusFor(projectId)?.exists !== false) {
+          closePaletteView(paletteRoot);
+          void openLocalTarget(projectId, key === "e" ? "editor" : "terminal");
+        }
+      }
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       closePaletteView(paletteRoot);
     } else if (event.key === "Tab") {
-      const dialog = paletteRoot.querySelector<HTMLElement>(".palette");
+      const dialog = paletteRoot.querySelector<HTMLElement>(".palette-dialog");
       const focusable = dialog ? Array.from(dialog.querySelectorAll<HTMLElement>("input, button:not([disabled])")) : [];
       if (focusable.length > 0) {
         event.preventDefault();
@@ -1185,11 +1234,7 @@ function onDocumentKeydown(event: KeyboardEvent): void {
       movePaletteSelection(-1);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const focusedItem =
-        document.activeElement instanceof HTMLElement && document.activeElement.classList.contains("palette-item")
-          ? Number(document.activeElement.dataset.index ?? "-1")
-          : -1;
-      executePaletteItem(focusedItem >= 0 ? focusedItem : state.paletteIndex, paletteRoot);
+      executePaletteItem(state.paletteIndex, paletteRoot);
     }
     return;
   }
@@ -1217,7 +1262,7 @@ function onDocumentKeydown(event: KeyboardEvent): void {
   if (
     (event.key === "Enter" || event.key === " ") &&
     target instanceof HTMLElement &&
-    target.matches('[data-action="select-star"]')
+    target.matches('.star-row[data-action="select-star"]')
   ) {
     event.preventDefault();
     const starId = Number(target.dataset.id ?? "0");
@@ -1296,17 +1341,36 @@ function render(): void {
 
   updateProjectWriteControls();
 
-  const readme = pageEl.querySelector<HTMLElement>("#readme");
-  if (readme && state.detail) {
-    disposeReadme = mountReadme(readme, state.detail.readmeHTML, {
-      open: (url) => Service.openExternal(url),
-      notify: (message) => toast(message, "error"),
-      original: webURL(state.detail.project.url),
-    });
-  }
-
+  mountDetailReader();
   updateChrome();
   if (state.paletteOpen) renderPaletteItems(paletteCallbacks);
+}
+
+function updateDetailReader(focusSelector: string): void {
+  const reader = pageEl.querySelector<HTMLElement>("#detail-reader");
+  if (!reader || !state.detail) return;
+  disposeReadme?.();
+  disposeReadme = undefined;
+  reader.innerHTML = detailReaderHTML(state.detail);
+  mountDetailReader();
+  reader.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
+}
+
+function mountDetailReader(): void {
+  const detail = state.detail;
+  const root = pageEl.querySelector<HTMLElement>("#readme, #ai-rule-view");
+  if (!detail || !root) return;
+  const isReadme = root.id === "readme";
+  const rule = isReadme ? undefined : selectedAIRule(detail);
+  const markup = rule
+    ? rule.renderHTML || (rule.content.trim() ? "<p>此规则暂时无法预览，可复制原文。</p>" : "<p>此规则文件为空。</p>")
+    : detail.readmeHTML;
+  disposeReadme = mountReadmeHTML(root, markup, {
+    open: (url) => Service.openExternal(url),
+    notify: (message) => toast(message, "error"),
+    original: isReadme ? webURL(detail.project.url) : null,
+    unavailableMessage: isReadme ? undefined : "AI 规则暂时无法预览。",
+  });
 }
 
 function renderPage(): string {
@@ -1918,8 +1982,12 @@ async function quietlyRefreshSnapshot(): Promise<void> {
 /* Settings & Workspace Transfer                                       */
 /* ------------------------------------------------------------------ */
 
+function preferredScrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 function scrollToUpdate(): void {
-  document.querySelector("#set-update")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.querySelector("#set-update")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
 }
 
 async function gotoUpdate(): Promise<void> {
@@ -2045,7 +2113,7 @@ function focusLegacyConfirm(): void {
     const input = document.querySelector<HTMLInputElement>('#settings-form input[name="confirmLegacyOwner"]');
     if (!input) return;
     const box = input.closest<HTMLElement>("#legacy-confirm-box") ?? input.closest<HTMLElement>(".check-field") ?? input;
-    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    box.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
     input.focus({ preventScroll: true });
     box.classList.remove("is-highlighted");
     void box.offsetWidth;

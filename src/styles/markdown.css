@@ -1,6 +1,7 @@
-/* Sanitized Markdown README Reading Surface */
+/* Shared sanitized README and AI Rules reader */
 .markdown {
-  max-width: 72ch;
+  width: 100%;
+  max-width: 74ch;
   min-width: 0;
   font-size: 14.5px;
   line-height: 1.78;
@@ -87,10 +88,8 @@
 }
 
 .markdown blockquote {
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
+  padding: 6px 0 6px 14px;
+  border-inline-start: 2px solid var(--border-strong);
   color: var(--fg-secondary);
 }
 

@@ -8,6 +8,7 @@ export interface PaletteItem {
   keywords?: string;
   icon: IconName;
   group: string;
+  projectId?: number;
   run: () => void;
 }
 
@@ -97,7 +98,7 @@ function buildCandidates(cb: PaletteCallbacks): PaletteItem[] {
       run: cb.exportData,
     },
     {
-      label: cb.effectiveDark() ? "切换为碧天浅色主题" : "切换为天文馆深色主题",
+      label: cb.effectiveDark() ? "切换为暖瓷浅色主题" : "切换为黑曜石深色主题",
       hint: "主题选择会自动保存在本机",
       keywords: "theme dark light mygo",
       icon: cb.effectiveDark() ? "sun" : "moon",
@@ -127,6 +128,7 @@ function buildCandidates(cb: PaletteCallbacks): PaletteItem[] {
         .join(" "),
       icon: project.focus ? "focus" : "projects",
       group: project.focus ? "聚焦项目" : "项目",
+      projectId: project.id,
       run: () => cb.openProject(project.id),
     };
   });
@@ -140,17 +142,18 @@ export function openPaletteView(paletteRoot: HTMLElement, cb: PaletteCallbacks):
   state.paletteQuery = "";
   state.paletteIndex = 0;
   paletteRoot.innerHTML = `<div class="palette-backdrop">
-    <div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">
+    <div class="palette-dialog" role="dialog" aria-modal="true" aria-label="命令面板">
       <div class="palette-search">
         ${icon("search", 17)}
         <input id="palette-input" type="text" placeholder="搜索项目名、语言、标签、分支或命令…" autocomplete="off" spellcheck="false"/>
-        <kbd>ESC</kbd>
       </div>
       <div class="palette-list" id="palette-list"></div>
       <div class="palette-foot">
-        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
-        <span><kbd>↵</kbd> 执行</span>
-        <span><kbd>Tab</kbd> 切换焦点</span>
+        <span><kbd>Enter</kbd> <span id="palette-enter-label">执行</span></span>
+        <span><kbd>Ctrl+E</kbd> 编辑器</span>
+        <span><kbd>Ctrl+T</kbd> 终端</span>
+        <span><kbd>Ctrl+F</kbd> 聚焦</span>
+        <span><kbd>Esc</kbd> 关闭</span>
       </div>
     </div>
   </div>`;
@@ -161,14 +164,17 @@ export function openPaletteView(paletteRoot: HTMLElement, cb: PaletteCallbacks):
 export function closePaletteView(paletteRoot: HTMLElement): void {
   state.paletteOpen = false;
   state.paletteQuery = "";
+  currentItems = [];
   paletteRoot.innerHTML = "";
   if (returnFocus?.isConnected) returnFocus.focus();
   returnFocus = null;
 }
 
-export function renderPaletteItems(cb: PaletteCallbacks): void {
+export function renderPaletteItems(cb: PaletteCallbacks, preserveProject = true): void {
   const list = document.querySelector<HTMLElement>("#palette-list");
   if (!list) return;
+  const focusedItem = list.contains(document.activeElement);
+  const selectedProject = highlightedPaletteProjectId();
   const query = state.paletteQuery.trim().toLowerCase();
   const all = buildCandidates(cb);
   currentItems = query
@@ -193,9 +199,15 @@ export function renderPaletteItems(cb: PaletteCallbacks): void {
 
   if (currentItems.length === 0) {
     list.innerHTML = `<div class="palette-empty">${icon("search", 20)}<p>没有找到匹配的项目或命令</p><small>可以搜索仓库名、语言、标签、阶段或分支名</small></div>`;
+    syncPaletteSelection(0);
+    if (focusedItem) document.querySelector<HTMLInputElement>("#palette-input")?.focus();
     return;
   }
-  if (state.paletteIndex >= currentItems.length) state.paletteIndex = 0;
+  const selectedIndex = preserveProject && selectedProject !== undefined
+    ? currentItems.findIndex((item) => item.projectId === selectedProject)
+    : -1;
+  if (selectedIndex >= 0) state.paletteIndex = selectedIndex;
+  else if (state.paletteIndex >= currentItems.length) state.paletteIndex = 0;
   list.innerHTML = currentItems
     .map(
       (item, index) => `<button type="button" class="palette-item ${index === state.paletteIndex ? "active" : ""}" data-action="palette-item" data-index="${index}">
@@ -206,20 +218,29 @@ export function renderPaletteItems(cb: PaletteCallbacks): void {
       </button>`,
     )
     .join("");
-  list.querySelector<HTMLElement>(".palette-item.active")?.scrollIntoView({ block: "nearest" });
+  syncPaletteSelection(state.paletteIndex);
+  if (focusedItem) list.querySelector<HTMLElement>(".palette-item.active")?.focus({ preventScroll: true });
 }
 
 export function movePaletteSelection(direction: number): void {
   if (currentItems.length === 0) return;
+  const focusedItem = document.activeElement?.matches(".palette-item");
   syncPaletteSelection((state.paletteIndex + direction + currentItems.length) % currentItems.length);
+  if (focusedItem) document.querySelector<HTMLElement>(".palette-item.active")?.focus({ preventScroll: true });
 }
 
 export function syncPaletteSelection(index: number): void {
-  if (index < 0 || index >= currentItems.length) return;
+  if (index < 0 || (index >= currentItems.length && index !== 0)) return;
   state.paletteIndex = index;
+  const hint = document.querySelector<HTMLElement>("#palette-enter-label");
+  if (hint) hint.textContent = highlightedPaletteProjectId() === undefined ? "执行" : "详情";
   const nodes = document.querySelectorAll<HTMLElement>(".palette-item");
   nodes.forEach((node, idx) => node.classList.toggle("active", idx === state.paletteIndex));
   nodes[state.paletteIndex]?.scrollIntoView({ block: "nearest" });
+}
+
+export function highlightedPaletteProjectId(): number | undefined {
+  return currentItems[state.paletteIndex]?.projectId;
 }
 
 export function executePaletteItem(index: number, paletteRoot: HTMLElement): void {

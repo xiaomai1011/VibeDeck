@@ -52,8 +52,10 @@ html.is-frameless-host:not(.is-maximized) .frameless-resize-strip {
   align-items: center;
   gap: 16px;
   padding: 0 22px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  z-index: 10;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid var(--glass-stroke);
   user-select: none;
 }
 
@@ -150,22 +152,24 @@ html.is-frameless-host .topbar {
 .top-nav {
   display: inline-flex;
   align-items: stretch;
-  gap: 28px;
-  height: 100%;
+  justify-self: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
 }
 
 .top-nav-link {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 100%;
-  padding: 0 4px;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
   text-decoration: none;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--fg-muted);
-  transition: color 140ms var(--ease-out);
+  transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
 
 .top-nav-link:hover {
@@ -174,17 +178,8 @@ html.is-frameless-host .topbar {
 
 .top-nav-link.active {
   color: var(--fg);
-  font-weight: 650;
-}
-
-.top-nav-link.active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--reticle);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .top-nav-count,
@@ -196,7 +191,7 @@ html.is-frameless-host .topbar {
 }
 
 .top-nav-dot {
-  color: var(--reticle);
+  color: var(--curation-ink);
   font-weight: 700;
 }
 
@@ -362,9 +357,11 @@ html.is-maximized .win-ctrl-btn .win-icon-restore {
   .topbar-meta {
     display: none;
   }
-  .top-nav {
-    justify-content: center;
-    gap: 14px;
+  .top-nav-link {
+    padding-inline: 7px;
+  }
+  .top-nav-link .icon {
+    display: none;
   }
   .page-host {
     padding: 14px 14px 32px;

@@ -16,6 +16,8 @@ export interface ViewState {
   snapshot: SnapshotEx | null;
   detail: ProjectDetailEx | null;
   detailLoading: boolean;
+  detailDocTab: "readme" | "ai-rules";
+  detailAIRulePath: string;
   loading: boolean;
   error: string;
   page: PageName;
@@ -116,6 +118,8 @@ export const state: ViewState = {
   snapshot: null,
   detail: null,
   detailLoading: false,
+  detailDocTab: "readme",
+  detailAIRulePath: "",
   loading: true,
   error: "",
   page: "overview",

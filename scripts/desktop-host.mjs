@@ -1326,6 +1326,89 @@ function discoverLocalSearchRoots() {
   return roots;
 }
 
+const MAX_AI_RULE_BYTES = 128 * 1024;
+const ROOT_AI_RULE_PATHS = [
+  "CLAUDE.md", "AGENTS.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md", "GEMINI.md",
+];
+const AI_RULE_DIRECTORIES = [".cursor/rules", ".agents/rules"];
+
+async function readLocalAIRules(dir, firstOnly) {
+  const rules = [];
+  const files = fs.promises;
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  let root;
+  try {
+    root = await files.realpath(winPath(dir));
+  } catch {
+    return JSON.stringify(rules);
+  }
+
+  // Require each candidate to resolve to its original path under the real root.
+  const isDirectPath = async (candidate) => path.relative(candidate, await files.realpath(candidate)) === "";
+  async function readRule(relative) {
+    const candidate = path.join(root, relative);
+    let file;
+    try {
+      const info = await files.lstat(candidate, { bigint: true });
+      if (!info.isFile() || !(await isDirectPath(candidate))) return false;
+      const { O_RDONLY, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = fs.constants;
+      file = await files.open(candidate, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+      const opened = await file.stat({ bigint: true });
+      if (!opened.isFile() || info.ino !== opened.ino || info.dev !== opened.dev || !(await isDirectPath(candidate))) {
+        return false;
+      }
+      const buffer = Buffer.alloc(MAX_AI_RULE_BYTES + 4);
+      let size = 0;
+      while (size < buffer.length) {
+        const { bytesRead } = await file.read(buffer, size, buffer.length - size, size);
+        if (bytesRead === 0) break;
+        size += bytesRead;
+      }
+      let end = Math.min(size, MAX_AI_RULE_BYTES);
+      while (end < size && end > 0 && (buffer[end] & 0xc0) === 0x80) end--;
+      if (end < MAX_AI_RULE_BYTES && end < size) {
+        const marker = buffer[end];
+        const width = marker < 0x80 ? 1 : marker < 0xe0 ? 2 : marker < 0xf0 ? 3 : 4;
+        if (end + width <= MAX_AI_RULE_BYTES || end + width > size) return false;
+        decoder.decode(buffer.subarray(end, end + width));
+      }
+      const content = decoder.decode(buffer.subarray(0, end));
+      if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(content)) return false;
+      rules.push({ path: relative, name: path.posix.basename(relative), source: "local", content, truncated: size > MAX_AI_RULE_BYTES });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      if (file) await file.close().catch(() => {});
+    }
+  }
+
+  for (const relative of ROOT_AI_RULE_PATHS) {
+    if (await readRule(relative) && firstOnly) return JSON.stringify(rules);
+  }
+  for (const relative of AI_RULE_DIRECTORIES) {
+    const candidate = path.join(root, relative);
+    let entries;
+    try {
+      if (!(await isDirectPath(candidate))) continue;
+      entries = await files.readdir(candidate, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    const names = entries.filter((entry) => entry.isFile() && !/[/\\:]/.test(entry.name) &&
+        [".md", ".mdc"].includes(path.posix.extname(entry.name)))
+      .map((entry) => entry.name).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+    let found = 0;
+    for (const name of names) {
+      if (await readRule(`${relative}/${name}`)) {
+        if (firstOnly) return JSON.stringify(rules);
+        if (++found === 5) break;
+      }
+    }
+  }
+  return JSON.stringify(rules);
+}
+
 async function startWasmBackend() {
   const wasmPath = path.join(HOST_STAGE, "backend.wasm");
   const wasmExecPath = path.join(HOST_STAGE, "wasm_exec.cjs");
@@ -1397,6 +1480,7 @@ async function startWasmBackend() {
     importPath: () => openImportDialog(),
     pickDirectory: (title) => pickDirectoryDialog(title),
     discoverRoots: () => discoverLocalSearchRoots(),
+    readLocalAIRules,
     gitStatus: (dir) =>
       execCapture(
         "git",

@@ -37,6 +37,7 @@ func mergeProject(repo ghRepo, repoMeta FetchMeta, detail repoDetail, old *Proje
 	if unverifiedMove && old != nil {
 		kept := *old
 		kept.Fields = &fields
+		kept.Upstream = mergedForkUpstream(kept.Fork, kept.Upstream, nil)
 		kept.keepUnknownCollections()
 		return &kept
 	}
@@ -84,6 +85,7 @@ func mergeProject(repo ghRepo, repoMeta FetchMeta, detail repoDetail, old *Proje
 		Stars: repo.Stars, Forks: repo.Forks, OpenIssues: repo.OpenIssues,
 		SizeKB: repo.SizeKB, License: license, DefaultBranch: branch,
 		Private: repo.Private, Fork: repo.Fork, Archived: repo.Archived,
+		Upstream:  mergedForkUpstream(repo.Fork, old.Upstream, detail.upstream),
 		CreatedAt: repo.CreatedAt, UpdatedAt: repo.UpdatedAt, PushedAt: repo.PushedAt,
 		Readme: applyDetail(old.Readme, detail.readme), Commits: history.commits, Activity: history.activity,
 		Releases: releases,
@@ -96,6 +98,18 @@ func mergeProject(repo ghRepo, repoMeta FetchMeta, detail repoDetail, old *Proje
 		p.Stage, p.Tags = inferStage(p), autoTags(p)
 	}
 	return p
+}
+
+func mergedForkUpstream(fork bool, old, fetched *ForkUpstream) *ForkUpstream {
+	if !fork {
+		return nil
+	}
+	if fetched != nil || old == nil {
+		return fetched
+	}
+	stale := *old
+	stale.Quality = QualityStale
+	return &stale
 }
 
 func applyDetail[T any](old T, fetched FetchResult[T]) T {

@@ -18,6 +18,7 @@ type ReadmeActions = {
   open: (url: string) => Promise<unknown>;
   notify: (message: string) => void;
   original: URL | null;
+  unavailableMessage?: string;
 };
 
 function openReadmeLink(url: URL, actions: ReadmeActions): void {
@@ -157,7 +158,7 @@ export function mountReadme(root: HTMLElement, markup: string, actions: ReadmeAc
     root.replaceChildren(fragment);
   } catch {
     const notice = document.createElement("p");
-    notice.textContent = "README 暂时无法预览。";
+    notice.textContent = actions.unavailableMessage ?? "README 暂时无法预览。";
     root.replaceChildren(notice);
     if (actions.original) {
       const original = actions.original;

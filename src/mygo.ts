@@ -4,6 +4,15 @@ import { bind, event } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface AIRuleFile {
+  path: string;
+  name: string;
+  source: string;
+  content: string;
+  renderHTML: string;
+  truncated?: boolean;
+}
+
 /** Commit is one commit of a project, reduced to what the app shows. */
 export interface Commit {
   sha: string;
@@ -41,6 +50,18 @@ export interface ExampleReview {
 
 export type FetchStatus = "ok" | "not_modified" | "absent_confirmed" | "unauthorized" | "forbidden" | "rate_limited" | "transient_error" | "unavailable" | "empty_confirmed" | "moved";
 
+export interface ForkUpstream {
+  parentFullName?: string;
+  parentBranch?: string;
+  parentURL?: string;
+  aheadBy: number;
+  behindBy: number;
+  status?: string;
+  compareURL?: string;
+  quality?: DataQuality;
+  checkedAt?: string;
+}
+
 /** HealthPart is one ingredient of a project's health score. */
 export interface HealthPart {
   key: string;
@@ -48,6 +69,11 @@ export interface HealthPart {
   score: number;
   max: number;
   detail: string;
+}
+
+export interface HealthPoint {
+  date: string;
+  score: number;
 }
 
 export interface ImportPreview {
@@ -150,6 +176,7 @@ export interface ProjectCard {
   defaultBranch: string;
   private: boolean;
   fork: boolean;
+  upstream?: ForkUpstream;
   archived: boolean;
   createdAt: string;
   updatedAt: string;
@@ -160,7 +187,11 @@ export interface ProjectCard {
   pinned: boolean;
   manualRevision: string;
   hasReadme: boolean;
+  hasAIRules: boolean;
   health: number;
+  healthTrend?: HealthPoint[];
+  healthDelta?: number;
+  healthDeltaKnown?: boolean;
   healthGrade: string;
   healthQuality: string;
   healthKnownWeight: number;
@@ -189,6 +220,7 @@ export interface ProjectDetail {
   readmeHTML: string;
   readmeNotice?: string;
   readmePreviewNotice?: string;
+  aiRules?: AIRuleFile[];
   remoteNotice?: string;
   commits: Commit[];
   releases: Release[];
