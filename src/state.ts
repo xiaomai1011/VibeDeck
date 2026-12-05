@@ -3,7 +3,7 @@ import type { IconName } from "./icons";
 import { deriveMaintenanceStatus, healthScore, maintenanceMeta, projectTimestamp } from "./format";
 
 export type PageName = "overview" | "projects" | "insights" | "settings";
-export type Visibility = "all" | "focus" | "pinned" | "blocked" | "local" | "dirty" | "missing" | "public" | "private" | "fork";
+export type Visibility = "all" | "focus" | "blocked" | "local" | "dirty" | "missing" | "public" | "private" | "fork";
 export type SortKey = "pushed" | "maintenance" | "health" | "stars" | "name";
 export type Theme = "auto" | "light" | "dark";
 export type Tone = "default" | "error" | "success";
@@ -191,7 +191,6 @@ export function filteredProjects(): ProjectCardEx[] {
   const query = state.query.trim().toLowerCase();
   const list = state.snapshot.projects.filter((project) => {
     if (state.visibility === "focus" && !project.focus) return false;
-    if (state.visibility === "pinned" && !project.pinned) return false;
     if (state.visibility === "blocked" && !project.blocked) return false;
     if (state.visibility === "local" && !project.localPath?.trim()) return false;
     if (state.visibility === "dirty") {
@@ -226,7 +225,6 @@ export function filteredProjects(): ProjectCardEx[] {
   });
   return [...list].sort((a, b) => {
     if (Boolean(a.focus) !== Boolean(b.focus)) return a.focus ? -1 : 1;
-    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
     switch (state.sort) {
       case "maintenance": {
         const ra = maintenanceMeta[deriveMaintenanceStatus(a)].rank;
@@ -269,7 +267,6 @@ export function focusQueueProjects(projects: ProjectCardEx[]): FocusSlotItem[] {
       const bDirty = Number(Boolean(state.localMap.get(b.id)?.dirty));
       if (aDirty !== bDirty) return bDirty - aDirty;
       if (Boolean(a.blocked) !== Boolean(b.blocked)) return a.blocked ? -1 : 1;
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       const aNext = Number(Boolean(a.nextStep.trim()));
       const bNext = Number(Boolean(b.nextStep.trim()));
       if (aNext !== bNext) return bNext - aNext;

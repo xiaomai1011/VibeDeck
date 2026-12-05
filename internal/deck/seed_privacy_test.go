@@ -22,7 +22,7 @@ func TestBundledSeedPrivacy(t *testing.T) {
 		projectCount = 8
 		// Fingerprint the reviewed free text as well as the structured values.
 		// Whitespace outside JSON strings can change without affecting it.
-		reviewedSHA256 = "287fd2340a5e84ece3527a3adde6a434c98e6edde090160017c98e51542c2dc6"
+		reviewedSHA256 = "1dcdbf2ec4787f4a4a207d8519e663764245c9a33e5a9034413ea001206f920d"
 	)
 	var seed seedFile
 	if err := unmarshalWorkspace(seedJSON, &seed, false); err != nil {

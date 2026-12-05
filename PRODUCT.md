@@ -35,7 +35,7 @@ A zero-bloat, local-first desktop workbench (Go + MyGo + WebView2, no Electron t
 - Confirmed architecture: Go backend (`Service` bound to `src/mygo.ts`), Vite + TypeScript frontend without React/Vue/heavy UI frameworks, JSON v2 local persistence (`vibedeck.json`).
 - Confirmed capabilities (current + approved in-flight backend increments):
   - GitHub REST sync with ETag/304 verification, bounded retries, per-field data quality (`confirmed` / `stale` / `unknown` / `not_applicable`), and D7 strict Contents probing for README 404 confirmation.
-  - Project portfolio browsing, search, multi-facet filtering, sorting, command palette (`Ctrl+K`), deep detail view with sanitized Markdown README + Chinese/Unicode anchor navigation + commits + releases + inline notes/next-step/tags/stage/pin/focus/blocker curation.
+  - Project portfolio browsing, search, multi-facet filtering, sorting, command palette (`Ctrl+K`), deep detail view with sanitized Markdown README + Chinese/Unicode anchor navigation + commits + releases + inline notes/next-step/tags/stage/focus/blocker curation.
   - Local Git workspace binding (auto-match by origin remote or pick folder), on-demand branch/dirty/ahead-behind inspection, and one-click open in Explorer / Terminal / Editor.
   - Settings for GitHub account binding, OS keychain / external token policy, fork inclusion, startup sync, Windows close-to-tray, and workspace JSON export/import.
   - Both light and dark themes must be supported cleanly.

@@ -8,7 +8,7 @@ import type {
   Stage,
   UserProfile,
 } from "../bridge";
-import { icon, type IconName } from "../icons";
+import { icon } from "../icons";
 import {
   deriveMaintenanceStatus,
   escapeHTML,
@@ -51,7 +51,7 @@ export function stagePigmentVar(project: ProjectCardEx, local: LocalRepoStatus |
  * Replaces generic monogram letter-boxes and plain CSS circles with data-driven orbital craft:
  * - Pigment: MyGO!!!!! mineral stage pigment (rose if blocked or local dirty)
  * - Outer track: dashed survey orbit when unverified, split rose ring when blocked, fine solid orbit when verified
- * - Core body: 4-point Polaris star when focused/pinned, calibrated survey reticle when unverified, solid star sphere when verified
+ * - Core body: 4-point Polaris star when focused, calibrated survey reticle when unverified, solid star sphere when verified
  * - Orbiting satellite: bound local Git directory (pine clean / amber ahead-behind / rose dirty / hollow rose error / muted pending)
  */
 export function celestialRepoGlyph(
@@ -69,7 +69,7 @@ export function celestialRepoGlyph(
   const behind = Boolean(hasLocal && local && local.exists && local.isGit && !local.error && local.behind > 0);
   const unverified = project.commitsQuality !== "confirmed" && project.healthQuality !== "complete";
   const remoteMissing = Boolean(project.remoteMissing);
-  const isStar = Boolean(project.focus || project.pinned);
+  const isStar = Boolean(project.focus);
   const pigment = stagePigmentVar(project, local);
   const ringColor = selected ? "var(--reticle)" : pigment;
   const moonColor = localPending
@@ -407,10 +407,6 @@ export function avatarHTML(user: UserProfile | null, size: number): string {
   const fallback = `<span class="avatar-fallback" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.36)}px">${escapeHTML(initials(user.name || user.login))}</span>`;
   if (!user.avatarURL) return fallback;
   return `<span class="avatar-img" style="width:${size}px;height:${size}px">${fallback}<img src="${escapeHTML(user.avatarURL)}" alt="" width="${size}" height="${size}" loading="lazy"/></span>`;
-}
-
-export function iconButton(name: IconName, label: string, action: string, data = "", extra = ""): string {
-  return `<button class="icon-btn ${extra}" type="button" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}" data-action="${action}" ${data}>${icon(name, 16)}</button>`;
 }
 
 export function externalLink(url: string, label: string, className = ""): string {

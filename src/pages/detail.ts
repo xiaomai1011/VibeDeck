@@ -21,7 +21,6 @@ import {
   emptyState,
   externalLink,
   healthBar,
-  iconButton,
   localGitBadge,
   maintenanceBadge,
   provenanceTick,
@@ -87,8 +86,7 @@ export function detailPage(ctx: DetailRenderContext): string {
       <button class="back-link" type="button" data-action="back">${icon("back", 15)} 返回全部项目</button>
       <div class="detail-nav-tools">
         <button class="btn btn-ghost btn-small" type="button" data-action="copy-ai-context" data-id="${project.id}" title="复制结构化 Markdown 上下文给 AI 编程助手">${icon("copy", 14)} 复制 AI 上下文</button>
-        <button class="btn btn-ghost btn-small ${project.focus ? "is-active-btn" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" ${ro ? "disabled" : ""}>${icon("focus", 14)} ${project.focus ? "已聚焦" : "加入聚焦"}</button>
-        ${iconButton("pin", project.pinned ? "取消置顶" : "置顶项目", "pin-project", `data-id="${project.id}"`, `pin-toggle detail-pin ${project.pinned ? "is-pinned" : ""}`)}
+        <button class="btn btn-ghost btn-small ${project.focus ? "is-active-btn" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" title="${project.focus ? "移出今日聚焦" : "加入今日聚焦（最多 3 项，进星盘优先轨并置前）"}" ${ro ? "disabled" : ""}>${icon("focus", 14)} ${project.focus ? "已聚焦" : "加入聚焦"}</button>
         ${externalLink(project.url, "GitHub 原页", "btn btn-ghost btn-small")}
         ${canRemove && !project.remoteMissing ? `<button class="btn btn-ghost btn-small is-danger-btn" type="button" data-action="remove-project" data-id="${project.id}" title="仅从 VibeDeck 移除记录，不删除 GitHub 仓库或本地文件">${icon("trash", 14)} 从工作区移除</button>` : ""}
       </div>
@@ -121,6 +119,7 @@ export function detailPage(ctx: DetailRenderContext): string {
         <div class="detail-badges">
           ${stageBadge(project.stage)}
           ${maintenanceBadge(project)}
+          ${project.focus ? '<span class="badge badge-focus">聚焦</span>' : ""}
           ${project.private ? '<span class="badge badge-private">私有</span>' : '<span class="badge">公开</span>'}
           ${project.fork ? '<span class="badge">Fork</span>' : ""}
           ${project.archived ? '<span class="badge badge-archived">已归档</span>' : ""}
@@ -231,8 +230,7 @@ export function detailPage(ctx: DetailRenderContext): string {
             </label>
 
             <div class="curation-checks">
-              <label class="check-field"><input type="checkbox" name="focus" ${manual.focus ? "checked" : ""}/><span>加入今日聚焦（最多 3 项）</span></label>
-              <label class="check-field"><input type="checkbox" name="pinned" ${manual.pinned ? "checked" : ""}/><span>置顶在列表前列</span></label>
+              <label class="check-field"><input type="checkbox" name="focus" ${manual.focus ? "checked" : ""}/><span>加入今日聚焦（最多 3 项，进星盘优先轨并置前）</span></label>
               <label class="check-field"><input type="checkbox" name="blocked" ${manual.blocked ? "checked" : ""}/><span>标记为阻塞状态</span></label>
             </div>
 

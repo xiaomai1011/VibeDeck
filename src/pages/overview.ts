@@ -112,8 +112,7 @@ export function renderLockedStarDock(
       </div>
       <div class="focus-slot-tools">
         ${remoteMissing && canRemove ? `<button class="icon-btn is-ghost-icon is-danger-icon" type="button" data-action="remove-project" data-id="${project.id}" title="从工作区移除（不删除 GitHub 仓库或本地文件）" aria-label="从工作区移除">${icon("trash", 15)}</button>` : ""}
-        <button class="icon-btn is-ghost-icon ${explicit ? "is-active" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" title="${explicit ? "移出聚焦内轨" : "锁定到聚焦内轨（最多 3 项）"}" aria-label="${explicit ? "移出聚焦" : "加入聚焦"}" ${readOnly ? "disabled" : ""}>${icon("focus", 15)}</button>
-        <button class="icon-btn is-ghost-icon ${project.pinned ? "is-pinned" : ""}" type="button" data-action="pin-project" data-id="${project.id}" title="${project.pinned ? "取消置顶" : "置顶项目"}" aria-label="${project.pinned ? "取消置顶" : "置顶项目"}" ${readOnly ? "disabled" : ""}>${icon("pin", 15)}</button>
+        <button class="icon-btn is-ghost-icon ${explicit ? "is-active" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" title="${explicit ? "移出今日聚焦" : "加入今日聚焦（最多 3 项，进星盘优先轨并置前）"}" aria-label="${explicit ? "移出今日聚焦" : "加入今日聚焦"}" ${readOnly ? "disabled" : ""}>${icon("focus", 15)}</button>
       </div>
     </div>
 
@@ -269,7 +268,7 @@ export function overviewPage(): string {
           <canvas id="planetarium-canvas" class="planet-canvas" aria-label="仓库星轨星盘交互画布"></canvas>
           <div class="planet-help-popover" id="planet-help-popover" role="region" aria-label="星盘图例说明" hidden>
             <div class="planet-help-row"><strong>轨道</strong><span>越靠中心越优先（优先 → 7日 → 30日 → 沉寂）</span></div>
-            <div class="planet-help-row"><strong>形状</strong><span>四角星＝聚焦或置顶 · 空心＝提交与健康度待核验</span></div>
+            <div class="planet-help-row"><strong>形状</strong><span>四角星＝今日聚焦（最多 3 项） · 空心＝提交与健康度待核验</span></div>
             <div class="planet-help-row"><strong>小点</strong><span>本地 Git：绿干净 · 黄与上游有差异 · 红未提交 · 红圈目录异常 · 灰待巡检</span></div>
           </div>
         </div>

@@ -1641,7 +1641,6 @@
 
 .project-row:hover .row-actions .icon-btn.is-ghost-icon,
 .row-actions .icon-btn.is-active,
-.row-actions .icon-btn.is-pinned,
 .row-actions .icon-btn:focus-visible {
   opacity: 1;
 }

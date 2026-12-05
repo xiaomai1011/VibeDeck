@@ -15,7 +15,6 @@ export type IconName =
   | "arrow"
   | "back"
   | "down"
-  | "pin"
   | "check"
   | "alert"
   | "spark"
@@ -72,7 +71,6 @@ const paths: Record<IconName, string> = {
   back: '<path d="M19 12H5.5"/><path d="m10.5 7-5 5 5 5"/>',
   down: '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
   "chevron-right": '<path d="m9.5 6.5 5.5 5.5-5.5 5.5"/>',
-  pin: '<path d="M14.5 4.5 19.5 9.5"/><path d="M15.5 5.5 11.5 9.5H8.5l6 6v-3l4-4"/><path d="M11.5 12.5 5 19"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   alert: '<path d="M12 3.2 20.8 12 12 20.8 3.2 12z"/><path d="M12 8.4v4.4"/><circle cx="12" cy="15.8" r=".8" fill="currentColor" stroke="none"/>',
   spark: '<path d="M12 3 14.1 9.9 21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/>',

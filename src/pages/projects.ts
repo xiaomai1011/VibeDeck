@@ -85,7 +85,6 @@ export function projectsPage(): string {
         ${visibilityChip("dirty", "有改动")}
         ${remoteMissingCount > 0 ? visibilityChip("missing", `远端缺失 ${remoteMissingCount}`) : ""}
         <span class="scope-divider" aria-hidden="true"></span>
-        ${visibilityChip("pinned", "置顶")}
         ${visibilityChip("public", "公开")}
         ${visibilityChip("private", "私有")}
         ${visibilityChip("fork", "Fork")}
@@ -273,8 +272,7 @@ function projectRow(project: ProjectCardEx): string {
              <button class="icon-btn is-ghost-icon" type="button" data-action="open-local" data-target="editor" data-id="${project.id}" title="在编辑器中打开" aria-label="在编辑器中打开">${icon("code", 15)}</button>`
           : ""
       }
-      <button class="icon-btn is-ghost-icon ${project.focus ? "is-active" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" title="${project.focus ? "移出今日聚焦" : "加入今日聚焦"}" aria-label="${project.focus ? "移出今日聚焦" : "加入今日聚焦"}" ${ro ? "disabled" : ""}>${icon("focus", 15)}</button>
-      <button class="icon-btn is-ghost-icon pin-toggle ${project.pinned ? "is-pinned" : ""}" type="button" data-action="pin-project" data-id="${project.id}" title="${project.pinned ? "取消置顶" : "置顶项目"}" aria-label="${project.pinned ? "取消置顶" : "置顶项目"}" ${ro ? "disabled" : ""}>${icon("pin", 15)}</button>
+      <button class="icon-btn is-ghost-icon ${project.focus ? "is-active" : ""}" type="button" data-action="toggle-focus" data-id="${project.id}" title="${project.focus ? "移出今日聚焦" : "加入今日聚焦（最多 3 项，进星盘优先轨并置前）"}" aria-label="${project.focus ? "移出今日聚焦" : "加入今日聚焦"}" ${ro ? "disabled" : ""}>${icon("focus", 15)}</button>
       ${canRemove ? `<button class="icon-btn is-ghost-icon is-danger-icon" type="button" data-action="remove-project" data-id="${project.id}" title="从工作区移除（不删除 GitHub 仓库或本地文件）" aria-label="从工作区移除">${icon("trash", 15)}</button>` : ""}
     </div>
   </article>`;

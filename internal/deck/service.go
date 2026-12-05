@@ -316,8 +316,8 @@ func (s *Service) GetSnapshot() (Snapshot, error) {
 		}
 	}
 	sort.SliceStable(cards, func(i, j int) bool {
-		if cards[i].Pinned != cards[j].Pinned {
-			return cards[i].Pinned
+		if cards[i].Focus != cards[j].Focus {
+			return cards[i].Focus
 		}
 		return cards[i].PushedAt.After(cards[j].PushedAt)
 	})

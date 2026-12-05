@@ -28,7 +28,8 @@
       "stage": "released",
       "notes": "示例笔记：折页版已经发布，窄边距模式还需要一次黑白打印验证。",
       "nextStep": "用三种字号打印雾灯街区的折页并核对折线。",
-      "pinned": true,
+      "pinned": false,
+      "focus": true,
       "readme": "# Cinder Atlas\n\n这是 VibeDeck 的虚构示例。雾灯街区只有三条样例路线，适合检查地图标签、页边距和折线如何在同一张纸上排版。\n\n## 试用流程\n\n1. 选择短线、环线或无台阶路线。\n2. 将纸张设为 A5，再开启黑白预览。\n3. 打印后对照折线检查路名和图例。\n",
       "commits": [
         {"sha": "e010004e0100", "message": "示例：为无台阶路线新增页脚图例", "author": "VibeDeck 示例", "date": "2026-11-22T08:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-cinder-atlas/commit/e010004e0100"},
@@ -75,7 +76,8 @@
       "stage": "building",
       "notes": "示例笔记：交接摘要已经可读，取消一条任务后的排序仍需核对。",
       "nextStep": "给霜环号的交接队列补一个取消后重排的样例。",
-      "pinned": true,
+      "pinned": false,
+      "focus": true,
       "readme": "# Tin Orbit\n\n这是 VibeDeck 的虚构示例。霜环号的三张任务卡分别代表拍照、校时和休眠，队列在本地内存中运行。\n\n## 交接演练\n\n1. 为三张卡片指定各自的优先级。\n2. 暂停校时任务，再确认下一条待办。\n3. 核对摘要里的值班窗口和任务余量。\n",
       "commits": [
         {"sha": "e020004e0200", "message": "示例：显示交接队列的剩余窗口", "author": "VibeDeck 示例", "date": "2026-11-23T03:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-tin-orbit/commit/e020004e0200"},
@@ -327,7 +329,7 @@
       "stage": "prototype",
       "notes": "示例笔记：这是一个虚构分支，先核对大字模式与站台标识。",
       "nextStep": "用两班同站台的练习列车检查大字模式。",
-      "pinned": true,
+      "pinned": false,
       "readme": "# Slate Window\n\n这是 VibeDeck 的虚构示例。时刻牌按虚构山间站台的发车时间排序，可切换大字布局。\n\n## 核对内容\n\n在大字模式下选中两班同时发车的练习列车，检查站名是否折行，再缩小窗口测试站台编号是否仍可见。\n",
       "commits": [
         {"sha": "e080002e0800", "message": "示例：让长站名在大字模式下折行", "author": "VibeDeck 示例", "date": "2026-11-17T12:00:00Z", "url": "https://example.invalid/vibedeck-example/demo-slate-window/commit/e080002e0800"},

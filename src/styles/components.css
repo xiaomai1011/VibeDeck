@@ -116,7 +116,6 @@
   color: var(--fg);
 }
 
-.icon-btn.is-pinned,
 .icon-btn.is-active {
   background: var(--primary-soft);
   border-color: var(--primary-border);
@@ -144,12 +143,6 @@
 .icon-btn.is-ghost-icon.is-active .icon path {
   fill: currentColor;
   fill-opacity: 0.22;
-}
-
-.icon-btn.is-ghost-icon.is-pinned {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  border-color: transparent;
-  color: var(--fg);
 }
 
 .icon-btn.is-ghost-icon.is-danger-icon:hover:not(:disabled) {

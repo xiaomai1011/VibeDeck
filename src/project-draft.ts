@@ -5,7 +5,6 @@ export type ManualValues = {
   tags: string;
   notes: string;
   nextStep: string;
-  pinned: boolean;
   focus: boolean;
   blocked: boolean;
   blockerNote: string;
@@ -26,7 +25,6 @@ export function manualValues(project: ProjectCardEx): ManualValues {
     tags: project.tags.join(", "),
     notes: project.notes,
     nextStep: project.nextStep,
-    pinned: project.pinned,
     focus: Boolean(project.focus),
     blocked: Boolean(project.blocked),
     blockerNote: project.blockerNote ?? "",
@@ -71,7 +69,6 @@ export function rebaseDraft(
           tags: values.tags !== comparedWith.tags ? values.tags : saved.tags,
           notes: values.notes !== comparedWith.notes ? values.notes : saved.notes,
           nextStep: values.nextStep !== comparedWith.nextStep ? values.nextStep : saved.nextStep,
-          pinned: values.pinned !== comparedWith.pinned ? values.pinned : saved.pinned,
           focus: values.focus !== comparedWith.focus ? values.focus : saved.focus,
           blocked: values.blocked !== comparedWith.blocked ? values.blocked : saved.blocked,
           blockerNote: values.blockerNote !== comparedWith.blockerNote ? values.blockerNote : saved.blockerNote,
@@ -89,6 +86,7 @@ export function projectMetaInput(
   values: ManualValues,
   revision: string,
   base?: ManualValues,
+  legacyPinned = false,
 ): ProjectMetaInputEx {
   const payload: ProjectMetaInputEx = {
     id,
@@ -99,7 +97,7 @@ export function projectMetaInput(
       .filter(Boolean),
     notes: values.notes,
     nextStep: values.nextStep,
-    pinned: values.pinned,
+    pinned: legacyPinned,
     ifUnchanged: revision,
   };
   if (!base || values.focus !== base.focus) payload.focus = values.focus;

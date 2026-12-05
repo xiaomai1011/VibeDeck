@@ -31,7 +31,8 @@
       "stage": "building",
       "notes": "这是独立的演示工作区，更改不会影响现有应用。",
       "nextStep": "整理快捷键说明",
-      "pinned": true,
+      "pinned": false,
+      "focus": true,
       "readme": "# Lantern Notes\n\n本地预览中的虚构笔记应用，演示 README、提交与项目详情。\n\n- 离线编辑\n- 快捷搜索\n",
       "commits": [
         {

@@ -149,7 +149,8 @@ func archiveEditedExamples(state *appState) []*Project {
 		}
 		original := seed[p.ID]
 		if matchesBundledExample(p, original) && p.Stage == original.Stage && slices.Equal(p.Tags, original.Tags) &&
-			p.Notes == original.Notes && p.NextStep == original.NextStep && p.Pinned == original.Pinned {
+			p.Notes == original.Notes && p.NextStep == original.NextStep && p.Pinned == original.Pinned &&
+			p.Focus == original.Focus && p.Blocked == original.Blocked && p.BlockerNote == original.BlockerNote {
 			continue
 		}
 		archive = append(archive, p)

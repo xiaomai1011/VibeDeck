@@ -169,6 +169,44 @@ func TestComputeStatsCurationCounts(t *testing.T) {
 	}
 }
 
+func TestSnapshotSortsFocusedProjectsFirst(t *testing.T) {
+	now := fixedNow()
+	s := testSyncService(t,
+		&Project{ID: 1, Pinned: true, PushedAt: now},
+		&Project{ID: 2, Focus: true, PushedAt: now.AddDate(0, 0, -2)},
+		&Project{ID: 3, Focus: true, PushedAt: now.AddDate(0, 0, -1)},
+	)
+	snapshot, err := s.GetSnapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []int64{3, 2, 1}
+	if len(snapshot.Projects) != len(want) {
+		t.Fatalf("got %d projects, want %d", len(snapshot.Projects), len(want))
+	}
+	for i, id := range want {
+		if got := snapshot.Projects[i].ID; got != id {
+			t.Errorf("project at position %d = %d, want %d", i, got, id)
+		}
+	}
+}
+
+func TestArchiveEditedExamplesPreservesFocusEdits(t *testing.T) {
+	state, err := stateFromSeed()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if archive := archiveEditedExamples(state); len(archive) != 0 {
+		t.Fatalf("archived %d unedited examples", len(archive))
+	}
+	project := state.Projects[0]
+	project.Focus = !project.Focus
+	archive := archiveEditedExamples(state)
+	if len(archive) != 1 || archive[0] != project {
+		t.Fatalf("expected only the example with edited focus to be archived, got %v", archive)
+	}
+}
+
 func TestSnapshotCanManageLocal(t *testing.T) {
 	s := testSyncService(t, &Project{ID: 1, Stage: StageBuilding})
 	snapshot, err := s.GetSnapshot()

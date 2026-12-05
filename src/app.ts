@@ -768,11 +768,8 @@ function onDocumentClick(event: MouseEvent): void {
     case "open-project":
       openProject(id);
       break;
-    case "pin-project":
-      void toggleQuickFlag(id, "pinned");
-      break;
     case "toggle-focus":
-      void toggleQuickFlag(id, "focus");
+      void toggleQuickFlag(id);
       break;
     case "start-inline-edit":
       state.inlineEditId = id;
@@ -1027,9 +1024,6 @@ function updateProjectInput(event: Event): void {
     case "blockerNote":
       values.blockerNote = target.value;
       break;
-    case "pinned":
-      if (target instanceof HTMLInputElement) values.pinned = target.checked;
-      break;
     case "focus":
       if (target instanceof HTMLInputElement) values.focus = target.checked;
       break;
@@ -1278,7 +1272,7 @@ function renderReadOnlyNotice(): void {
   }
   document
     .querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>(
-      'button[data-action="sync"], button[data-action="pin-project"], button[data-action="toggle-focus"], button[data-action="pick-local"], button[data-action="clear-local"], button[data-action="auto-match-local"], button[data-action="clear-token"], button[data-action="test-connection"], button[data-action="set-close-action"], button[data-action="remove-project"], button[data-action="remove-missing-projects"], #preferred-editor, #preferred-terminal, #settings-form input, #settings-form select, #settings-form button[type="submit"], #meta-form button[type="submit"]',
+      'button[data-action="sync"], button[data-action="toggle-focus"], button[data-action="pick-local"], button[data-action="clear-local"], button[data-action="auto-match-local"], button[data-action="clear-token"], button[data-action="test-connection"], button[data-action="set-close-action"], button[data-action="remove-project"], button[data-action="remove-missing-projects"], #preferred-editor, #preferred-terminal, #settings-form input, #settings-form select, #settings-form button[type="submit"], #meta-form button[type="submit"]',
     )
     .forEach((control) => {
       control.disabled = true;
@@ -1699,7 +1693,7 @@ function updateProjectWriteControls(): void {
       save.textContent = writingProject === projectDraft?.id ? "正在保存…" : "保存整理";
     }
   }
-  document.querySelectorAll<HTMLButtonElement>('button[data-action="pin-project"], button[data-action="toggle-focus"]').forEach((button) => {
+  document.querySelectorAll<HTMLButtonElement>('button[data-action="toggle-focus"]').forEach((button) => {
     const currentDetail = Number(button.dataset.id) === state.detailID;
     button.disabled =
       unavailable ||
@@ -1709,7 +1703,7 @@ function updateProjectWriteControls(): void {
   });
 }
 
-async function toggleQuickFlag(id: number, flag: "pinned" | "focus"): Promise<void> {
+async function toggleQuickFlag(id: number): Promise<void> {
   const card = state.detail?.project.id === id ? state.detail.project : state.snapshot?.projects.find((p) => p.id === id);
   if (!card || (state.detailID === id && (editorUnavailable || projectDraft?.newer))) return;
   if (!hasManualRevision(card.manualRevision)) {
@@ -1725,9 +1719,9 @@ async function toggleQuickFlag(id: number, flag: "pinned" | "focus"): Promise<vo
       tags: card.tags,
       notes: card.notes,
       nextStep: card.nextStep,
-      pinned: flag === "pinned" ? !card.pinned : card.pinned,
+      pinned: Boolean(card.pinned),
       ifUnchanged: card.manualRevision,
-      ...(flag === "focus" ? { focus: !card.focus } : {}),
+      focus: !card.focus,
     };
     const detail = await saveProjectMetaEx(payload);
     replaceProject(detail.project);
@@ -1736,11 +1730,7 @@ async function toggleQuickFlag(id: number, flag: "pinned" | "focus"): Promise<vo
       projectDraft = projectDraft ? rebaseDraft(projectDraft, saved.base, true) : saved;
       acceptProjectDetail(detail);
     }
-    if (flag === "pinned") {
-      toast(detail.project.pinned ? `已置顶 ${detail.project.name}` : `已取消置顶 ${detail.project.name}`, "success");
-    } else {
-      toast(detail.project.focus ? `已将 ${detail.project.name} 加入今日聚焦` : `已将 ${detail.project.name} 移出今日聚焦`, "success");
-    }
+    toast(detail.project.focus ? `已将 ${detail.project.name} 加入今日聚焦` : `已将 ${detail.project.name} 移出今日聚焦`, "success");
   } catch (error) {
     refresh = messageOf(error).includes("保存冲突");
     toast(messageOf(error), "error");
@@ -1784,7 +1774,8 @@ async function saveInlineCuration(id: number, form: HTMLFormElement): Promise<vo
 
 async function persistProjectDraft(): Promise<boolean> {
   const draft = projectDraft;
-  if (!draft || draft.id !== state.detailID || draft.newer || editorUnavailable) return false;
+  const card = state.detail?.project;
+  if (!draft || draft.id !== state.detailID || card?.id !== draft.id || draft.newer || editorUnavailable) return false;
   if (!hasManualRevision(draft.base.revision)) {
     toast("未读取到项目的保存版本，请重新读取后再试。", "error");
     return false;
@@ -1793,7 +1784,9 @@ async function persistProjectDraft(): Promise<boolean> {
   const submitted = { ...draft.values };
   let refresh = false;
   try {
-    const detail = await saveProjectMetaEx(projectMetaInput(draft.id, submitted, draft.base.revision, draft.base.values));
+    const detail = await saveProjectMetaEx(
+      projectMetaInput(draft.id, submitted, draft.base.revision, draft.base.values, Boolean(card.pinned)),
+    );
     replaceProject(detail.project);
     if (state.detailID === draft.id && projectDraft) {
       projectDraft = acceptOwnSave(projectDraft, detail.project, submitted);

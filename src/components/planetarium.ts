@@ -107,7 +107,7 @@ export function computeStarMap(
     let tierReason = "超过 30 天未推送或归档";
     if (project.focus || isBlocked || moonDirty) {
       tier = 0;
-      tierReason = isBlocked ? "阻塞项 · 内轨最高优先" : moonDirty ? "本地有未提交改动 · 内轨优先" : "今日置焦 · 内轨伴走";
+      tierReason = isBlocked ? "阻塞项 · 内轨最高优先" : moonDirty ? "本地有未提交改动 · 内轨优先" : "今日聚焦 · 优先内轨";
     } else if (moonError) {
       tier = 0;
       tierReason = "本地目录异常 · 内轨待核查";
@@ -543,7 +543,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       const highlight = matchesLegend(meta, legendFilter);
       const dimmed = Boolean(legendFilter && !highlight);
       const radius = meta.magnitude * (isFocused ? 1.18 : 0.96);
-      const isFocusStar = Boolean(project.focus || project.pinned);
+      const isFocusStar = Boolean(project.focus);
       const bodyReach = Math.max(
         isFocusStar ? radius + 2.4 : radius,
         meta.stalled ? radius + 4.8 : 0,
@@ -725,7 +725,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       }
 
       // Star body:
-      // - Focused/pinned: sculpted 4-point Polaris diamond
+      // - Focused: sculpted 4-point Polaris diamond
       // - Unverified: calibrated observatory reticle ring + central pinpoint + subtle cardinal ticks
       // - Verified: luminous mineral sphere
       if (isFocusStar) {
