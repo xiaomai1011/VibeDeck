@@ -25,18 +25,72 @@ export interface StarOrbitMeta {
   baseAngle: number;
 }
 
-const STAGE_PIGMENTS: Record<Stage, { dark: string; light: string; label: string }> = {
-  building: { dark: "#6ec0e8", light: "#1c6ca1", label: "开发中 · 碧天青" },
-  released: { dark: "#6ed48a", light: "#1e7a45", label: "已发布 · 松绿" },
-  idea: { dark: "#e8bc62", light: "#a66d0c", label: "构想 · 暖金" },
-  prototype: { dark: "#e8bc62", light: "#a66d0c", label: "原型 · 暖金" },
-  maintaining: { dark: "#9a98d4", light: "#595796", label: "维护中 · 暮紫" },
-  paused: { dark: "#7d8ba3", light: "#647488", label: "已暂停 · 银灰" },
+interface MineralTones {
+  hi: string;
+  mid: string;
+  lo: string;
+}
+
+interface StarPigment {
+  dark: MineralTones;
+  light: MineralTones;
+  label: string;
+}
+
+interface RenderableStarOrbitMeta extends StarOrbitMeta {
+  tones: Pick<StarPigment, "dark" | "light">;
+}
+
+const STAGE_PIGMENTS: Record<Stage, StarPigment> = {
+  building: {
+    dark: { hi: "#9ad6f5", mid: "#6ec0e8", lo: "#3c8db8" },
+    light: { hi: "#3b8ec4", mid: "#1c6ca1", lo: "#134d75" },
+    label: "开发中 · 碧天青",
+  },
+  released: {
+    dark: { hi: "#9be6b0", mid: "#6ed48a", lo: "#389c56" },
+    light: { hi: "#349c60", mid: "#1e7a45", lo: "#135730" },
+    label: "已发布 · 松绿",
+  },
+  idea: {
+    dark: { hi: "#f5d388", mid: "#e8bc62", lo: "#b5882d" },
+    light: { hi: "#c98b1e", mid: "#a66d0c", lo: "#784c06" },
+    label: "构想 · 暖金",
+  },
+  prototype: {
+    dark: { hi: "#f5d388", mid: "#e8bc62", lo: "#b5882d" },
+    light: { hi: "#c98b1e", mid: "#a66d0c", lo: "#784c06" },
+    label: "原型 · 暖金",
+  },
+  maintaining: {
+    dark: { hi: "#bcbaf0", mid: "#9a98d4", lo: "#6664a1" },
+    light: { hi: "#7876b8", mid: "#595796", lo: "#3f3d70" },
+    label: "维护中 · 暮紫",
+  },
+  paused: {
+    dark: { hi: "#9fb0c9", mid: "#7d8ba3", lo: "#556278" },
+    light: { hi: "#8293a8", mid: "#647488", lo: "#495666" },
+    label: "已暂停 · 银灰",
+  },
 };
 
-const ARCHIVED_PIGMENT = { dark: "#6b788e", light: "#7a8696", label: "已归档 · 银灰" };
+const ARCHIVED_PIGMENT: StarPigment = {
+  dark: { hi: "#8b98ad", mid: "#6b788e", lo: "#4b5669" },
+  light: { hi: "#96a2b2", mid: "#7a8696", lo: "#5c6675" },
+  label: "已归档 · 银灰",
+};
 
-const BLOCKED_PIGMENT = { dark: "#ff7b8d", light: "#c6384f", label: "阻塞/未提交 · 爱音绯" };
+const BLOCKED_PIGMENT: StarPigment = {
+  dark: { hi: "#ffa4b1", mid: "#ff7b8d", lo: "#c9485b" },
+  light: { hi: "#e0556c", mid: "#c6384f", lo: "#962438" },
+  label: "阻塞/未提交 · 爱音绯",
+};
+
+const FROSTED_HALO_SCALE = 1.26;
+const PRIVATE_RING_OFFSET = 3.6;
+const STALLED_RING_OFFSET = 5.2;
+const REMOTE_MISSING_RING_OFFSET = 6.8;
+const MOON_ORBIT_OFFSET = 6.8;
 
 export const ORBIT_RADII: Record<OrbitTier, number> = {
   0: 0.25,
@@ -50,6 +104,13 @@ export const ORBIT_NAMES: Record<OrbitTier, string> = {
   1: "7日",
   2: "30日",
   3: "沉寂",
+};
+
+const ORBIT_SPEEDS: Record<OrbitTier, number> = {
+  0: 0.18,
+  1: 0.12,
+  2: -0.075,
+  3: -0.042,
 };
 
 export function matchesLegend(meta: StarOrbitMeta, filter: LegendFilter): boolean {
@@ -71,23 +132,38 @@ function hashString(input: string): number {
   return Math.abs(h);
 }
 
+function shortestAngle(delta: number): number {
+  const turn = Math.PI * 2;
+  const wrapped = delta % turn;
+  if (wrapped > Math.PI) return wrapped - turn;
+  if (wrapped < -Math.PI) return wrapped + turn;
+  return wrapped;
+}
+
 /**
  * Compute deterministic, 100% data-driven astronomical metadata for every repo:
  * - Orbit distance (tier 0..3): urgency & push recency (Focus/Blocked/Dirty -> 7d -> 30d -> Drifting)
  * - Color: MyGO!!!!! mineral stage pigment (Blocked/Dirty Rose overrides to guarantee attention)
  * - Size & solid/hollow: verified commit activity & health magnitude (unverified stays honest hollow ring)
  * - Moon: local Git working directory bound (pulsing rose = dirty, gold = ahead, pine = clean)
- * - Motion: active orbits smoothly, blocked stalls with subtle tremor, drifting nearly parked
+ * - Motion: inner tiers orbit clockwise, outer tiers counterclockwise, blocked stars stall
  */
 export function computeStarMap(
   projects: ProjectCardEx[],
   localMap: Map<number, LocalRepoStatus>,
 ): Map<number, StarOrbitMeta> {
+  return computeStarMapWithTones(projects, localMap);
+}
+
+function computeStarMapWithTones(
+  projects: ProjectCardEx[],
+  localMap: Map<number, LocalRepoStatus>,
+): Map<number, RenderableStarOrbitMeta> {
   const now = Date.now();
   const dayMs = 86_400_000;
 
   const groupedByTier: Record<OrbitTier, ProjectCardEx[]> = { 0: [], 1: [], 2: [], 3: [] };
-  const rawMeta = new Map<number, Omit<StarOrbitMeta, "baseAngle">>();
+  const rawMeta = new Map<number, Omit<RenderableStarOrbitMeta, "baseAngle">>();
 
   // Group languages to give each tech stack a consistent celestial sector
   const langOrder = Array.from(new Set(projects.map((p) => (p.language || "未标注").toLowerCase()))).sort();
@@ -136,23 +212,16 @@ export function computeStarMap(
     const healthWeight = score !== null ? score / 100 : 0.3;
     const magnitude = unverified ? 4.2 : 4.6 + activityWeight * 2.6 + healthWeight * 1.4;
 
-    const angularSpeed = isBlocked
-      ? 0
-      : tier === 0
-        ? 0.16
-        : tier === 1
-          ? 0.12
-          : tier === 2
-            ? 0.055
-            : 0.018;
+    const angularSpeed = isBlocked ? 0 : ORBIT_SPEEDS[tier];
 
     groupedByTier[tier].push(project);
     rawMeta.set(project.id, {
       tier,
       tierLabel: ORBIT_NAMES[tier],
       tierReason,
-      colorDark: pigment.dark,
-      colorLight: pigment.light,
+      colorDark: pigment.dark.mid,
+      colorLight: pigment.light.mid,
+      tones: pigment,
       roleLabel: pigment.label,
       magnitude,
       hollow: unverified,
@@ -181,7 +250,7 @@ export function computeStarMap(
     2: 0.38,
     3: 0.56,
   };
-  const result = new Map<number, StarOrbitMeta>();
+  const result = new Map<number, RenderableStarOrbitMeta>();
   ([0, 1, 2, 3] as OrbitTier[]).forEach((tier) => {
     const items = groupedByTier[tier];
     // Sort by primary language sector first so sibling stacks form readable constellations
@@ -235,23 +304,25 @@ interface BgStar {
   nx: number;
   ny: number;
   r: number;
-  phase: number;
+  brightness: number;
 }
 
 interface RenderedStar {
   project: ProjectCardEx;
-  meta: StarOrbitMeta;
+  meta: RenderableStarOrbitMeta;
   x: number;
   y: number;
   baseX: number;
   baseY: number;
   orbitR: number;
+  worldAngle: number;
   color: string;
   radius: number;
   isSelected: boolean;
   isHovered: boolean;
   isFocusStar: boolean;
   dimmed: boolean;
+  starAlpha: number;
   obstacleReach: number;
 }
 
@@ -286,74 +357,151 @@ function outOfBoundsAmount(rect: LabelRect, width: number, height: number, pad: 
   return excess;
 }
 
-function fitLabelText(
-  ctx: CanvasRenderingContext2D,
-  rawName: string,
-  maxWidthPx: number,
-  maxChars = 26,
-): { text: string; width: number } {
-  const chars = Array.from(rawName);
-  const capped = chars.length > maxChars ? `${chars.slice(0, maxChars - 1).join("")}…` : rawName;
-  const fullW = ctx.measureText(capped).width;
-  if (fullW <= maxWidthPx) return { text: capped, width: fullW };
-
-  const base = chars.length > maxChars ? chars.slice(0, maxChars - 1) : chars;
-  let lo = Math.min(4, base.length);
-  let hi = base.length;
-  let bestText = `${base.slice(0, lo).join("")}…`;
-  let bestW = ctx.measureText(bestText).width;
-
-  while (lo <= hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    const candidate = `${base.slice(0, mid).join("")}…`;
-    const w = ctx.measureText(candidate).width;
-    if (w <= maxWidthPx) {
-      bestText = candidate;
-      bestW = w;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  return { text: bestText, width: bestW };
+function tracePolaris(ctx: CanvasRenderingContext2D, x: number, y: number, outer: number, inner: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x, y - outer);
+  ctx.lineTo(x + inner, y - inner);
+  ctx.lineTo(x + outer, y);
+  ctx.lineTo(x + inner, y + inner);
+  ctx.lineTo(x, y + outer);
+  ctx.lineTo(x - inner, y + inner);
+  ctx.lineTo(x - outer, y);
+  ctx.lineTo(x - inner, y - inner);
+  ctx.closePath();
 }
 
+function paintFrostedStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  isFocusStar: boolean,
+  { hi, mid, lo }: MineralTones,
+  dark: boolean,
+  selectedInDark: boolean,
+  bgColor: string,
+): void {
+  const alpha = ctx.globalAlpha;
+  if (isFocusStar) {
+    const reach = radius + 2.4;
+    tracePolaris(ctx, x, y, reach, radius * 0.42);
+    const frost = ctx.createRadialGradient(x, y, reach * 0.12, x, y, reach);
+    frost.addColorStop(0, lo);
+    frost.addColorStop(0.72, mid);
+    frost.addColorStop(1, hi);
+    ctx.fillStyle = frost;
+    ctx.globalAlpha = alpha * 0.94;
+    ctx.fill();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = hi;
+    ctx.lineWidth = 0.95;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fillStyle = bgColor;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.15, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  ctx.fillStyle = mid;
+  ctx.globalAlpha = alpha * (dark ? 0.18 : 0.15);
+  ctx.beginPath();
+  ctx.arc(x, y, radius * FROSTED_HALO_SCALE, 0, Math.PI * 2);
+  ctx.fill();
+
+  const frost = ctx.createRadialGradient(x, y, radius * 0.1, x, y, radius);
+  frost.addColorStop(0, lo);
+  frost.addColorStop(0.75, mid);
+  frost.addColorStop(1, hi);
+  ctx.fillStyle = frost;
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = hi;
+  ctx.globalAlpha = alpha * 0.65;
+  ctx.lineWidth = 0.85;
+  ctx.stroke();
+  if (selectedInDark) {
+    ctx.globalAlpha = alpha * 0.42;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(x, y, radius + 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = alpha;
+}
+
+const LABEL_SLOTS = [
+  "outward",
+  "below",
+  "above",
+  "inward",
+  "outward-up",
+  "outward-down",
+  "outward-tight",
+  "below-tight",
+  "above-tight",
+  "inward-tight",
+] as const;
+type LabelSlot = (typeof LABEL_SLOTS)[number];
+
 export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallbacks): PlanetariumController {
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { alpha: false }) ?? canvas.getContext("2d");
   if (!ctx) {
     return { refreshData: () => {}, triggerPulse: () => {}, setExternalHover: () => {}, dispose: () => {} };
   }
 
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const previousCursor = canvas.style.cursor;
+  const previousTouchAction = canvas.style.touchAction;
+  canvas.style.cursor = "grab";
+  canvas.style.touchAction = "pinch-zoom";
   let disposed = false;
   let rafId = 0;
   let width = 560;
   let height = 390;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let backdropCanvas: HTMLCanvasElement | null = null;
+  let backdropKey = "";
+  const starSpriteCache = new Map<string, { canvas: HTMLCanvasElement; size: number }>();
+  const measureCache = new Map<string, number>();
+  const fitCache = new Map<string, { text: string; width: number }>();
+  let currentFont = "";
 
-  let starMap = computeStarMap(cb.getProjects(), cb.getLocalMap());
+  let starMap = computeStarMapWithTones(cb.getProjects(), cb.getLocalMap());
   const starAngles = new Map<number, number>();
+  const moonAngles = new Map<number, number>();
   const starTiers = new Map<number, OrbitTier>();
   for (const [id, meta] of starMap) {
     starAngles.set(id, meta.baseAngle);
     starTiers.set(id, meta.tier);
   }
-  type LabelSlot =
-    | "outward"
-    | "below"
-    | "above"
-    | "inward"
-    | "outward-up"
-    | "outward-down"
-    | "outward-tight"
-    | "below-tight"
-    | "above-tight"
-    | "inward-tight";
   const labelMemory = new Map<number, { slot: LabelSlot; changedAt: number; side: "left" | "right" }>();
 
   let hoveredId: number | null = null;
   let externalHoverId: number | null = null;
+  let canvasHovered = false;
   let renderedStars: RenderedStar[] = [];
+
+  let speedMul = 1;
+  let dialOffset = 0;
+  let targetDialOffset: number | null = null;
+  let snapProjectId: number | null = null;
+  let dialVel = 0;
+  let prevSelectedId = cb.getSelectedId();
+
+  let pointerId: number | null = null;
+  let downX = 0;
+  let downY = 0;
+  let lastPointerAngle = 0;
+  let lastPointerTime = 0;
+  let dragging = false;
+  let suppressNextClick = false;
+  let clickResetTimer = 0;
+  let lastClickStarId: number | null = null;
+  let doubleClickStarId: number | null = null;
 
   let elapsed = 0;
   let lastFrame = performance.now();
@@ -367,18 +515,196 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     nx: ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1,
     ny: ((Math.sin(i * 78.233) * 24634.6345) % 1 + 1) % 1,
     r: 0.55 + (i % 4) * 0.28,
-    phase: i * 0.73,
+    brightness: 0.5 + 0.5 * Math.sin(i * 0.73),
   }));
+
+  function setFont(font: string): void {
+    if (currentFont === font) return;
+    ctx!.font = font;
+    currentFont = font;
+  }
+
+  function measureWidth(font: string, text: string): number {
+    const key = `${font}|${text}`;
+    const cached = measureCache.get(key);
+    if (cached !== undefined) return cached;
+
+    setFont(font);
+    const measured = ctx!.measureText(text).width;
+    if (measureCache.size >= 1000) measureCache.clear();
+    measureCache.set(key, measured);
+    return measured;
+  }
+
+  function fitLabelText(font: string, rawName: string, maxWidthPx: number, maxChars = 26): { text: string; width: number } {
+    const widthBucket = Math.floor(maxWidthPx);
+    const key = `${font}|${rawName}|${widthBucket}|${maxChars}`;
+    const cached = fitCache.get(key);
+    if (cached) return cached;
+
+    // Reuse a fit only when every width in this pixel bucket takes the same fitting path.
+    let stableFit = true;
+    const fits = (measured: number): boolean => {
+      if (measured > widthBucket && measured < widthBucket + 1) stableFit = false;
+      return measured <= maxWidthPx;
+    };
+
+    const chars = Array.from(rawName);
+    const base = chars.length > maxChars ? chars.slice(0, maxChars - 1) : chars;
+    let text = base === chars ? rawName : `${base.join("")}…`;
+    let measured = measureWidth(font, text);
+    if (!fits(measured)) {
+      let lo = Math.min(4, base.length);
+      let hi = base.length;
+      text = `${base.slice(0, lo).join("")}…`;
+      measured = measureWidth(font, text);
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        const candidate = `${base.slice(0, mid).join("")}…`;
+        const candidateWidth = measureWidth(font, candidate);
+        if (fits(candidateWidth)) {
+          text = candidate;
+          measured = candidateWidth;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+    }
+
+    const fitted = { text, width: measured };
+    if (stableFit) {
+      if (fitCache.size >= 1000) fitCache.clear();
+      fitCache.set(key, fitted);
+    }
+    return fitted;
+  }
+
+  function clearTextCaches(): void {
+    measureCache.clear();
+    fitCache.clear();
+  }
+
+  // Web fonts can replace the fallback faces after the first frames have already measured text.
+  document.fonts?.addEventListener("loadingdone", clearTextCaches);
+
+  function getStarSprite(s: RenderedStar, dark: boolean, bgColor: string) {
+    const { isFocusStar, isSelected, radius } = s;
+    const tones = dark ? s.meta.tones.dark : s.meta.tones.light;
+    const selectedInDark = isSelected && dark;
+    const radiusBucket = Math.round(radius * 2);
+    const key = `${dark ? 1 : 0}|${tones.mid}|${isFocusStar ? 1 : 0}|${radiusBucket}|${selectedInDark ? 1 : 0}|${bgColor}`;
+    const cached = starSpriteCache.get(key);
+    if (cached) return cached;
+
+    const spriteRadius = radiusBucket / 2;
+    const reach = isFocusStar ? spriteRadius + 2.4 : Math.max(spriteRadius * FROSTED_HALO_SCALE, spriteRadius + 1.5);
+    const pixels = Math.ceil((reach + 2) * dpr) * 2;
+    const size = pixels / dpr;
+    const spriteCanvas = document.createElement("canvas");
+    spriteCanvas.width = pixels;
+    spriteCanvas.height = pixels;
+    const spriteCtx = spriteCanvas.getContext("2d");
+    if (!spriteCtx) return null;
+
+    spriteCtx.scale(dpr, dpr);
+    paintFrostedStar(spriteCtx, size / 2, size / 2, spriteRadius, isFocusStar, tones, dark, selectedInDark, bgColor);
+    const sprite = { canvas: spriteCanvas, size };
+    if (starSpriteCache.size >= 64) starSpriteCache.clear();
+    starSpriteCache.set(key, sprite);
+    return sprite;
+  }
+
+  function paintBackdrop(
+    target: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    maxR: number,
+    dark: boolean,
+    bgColor: string,
+    reticleColor: string,
+    highlightTier: OrbitTier | -1,
+  ): void {
+    target.save();
+    const dialLight = target.createRadialGradient(cx, cy, 0, cx, cy, maxR * 1.4);
+    dialLight.addColorStop(0, dark ? "#191d2a" : "#ffffff");
+    dialLight.addColorStop(1, bgColor);
+    target.fillStyle = dialLight;
+    target.fillRect(0, 0, width, height);
+
+    target.fillStyle = dark ? "#dae8fa" : "#183452";
+    for (const s of bgStars) {
+      target.globalAlpha = dark ? 0.08 + s.brightness * 0.16 : 0.05 + s.brightness * 0.05;
+      target.fillRect(s.nx * width, s.ny * height, s.r, s.r);
+    }
+    target.globalAlpha = 1;
+
+    target.strokeStyle = dark ? "rgba(186, 208, 242, 0.08)" : "rgba(16, 27, 43, 0.08)";
+    target.lineWidth = 1;
+    target.beginPath();
+    target.moveTo(cx - maxR - 20, cy);
+    target.lineTo(cx + maxR + 20, cy);
+    target.moveTo(cx, cy - maxR - 14);
+    target.lineTo(cx, cy + maxR + 14);
+    target.stroke();
+
+    target.strokeStyle = reticleColor;
+    target.globalAlpha = 0.24;
+    target.lineWidth = 1.1;
+    target.setLineDash([2, 3]);
+    target.beginPath();
+    target.moveTo(cx + 10, cy);
+    target.lineTo(cx + maxR + 12, cy);
+    target.stroke();
+    target.setLineDash([]);
+    target.fillStyle = reticleColor;
+    target.globalAlpha = 0.78;
+    target.beginPath();
+    target.moveTo(cx + maxR + 16, cy);
+    target.lineTo(cx + maxR + 10.5, cy - 3.2);
+    target.lineTo(cx + maxR + 10.5, cy + 3.2);
+    target.closePath();
+    target.fill();
+    target.globalAlpha = 1;
+
+    for (const tier of [0, 1, 2, 3] as const) {
+      const r = maxR * ORBIT_RADII[tier];
+      const highlighted = tier === highlightTier;
+      const track = target.createLinearGradient(cx, cy - r, cx, cy + r);
+      track.addColorStop(0, highlighted ? `${reticleColor}7a` : dark ? "#c2d4f435" : "#4b5e782b");
+      track.addColorStop(1, highlighted ? `${reticleColor}2e` : dark ? "#c2d4f413" : "#4b5e7813");
+      target.strokeStyle = track;
+      target.lineWidth = highlighted ? 1.2 : 1;
+      if (tier === 3) target.setLineDash([3, 5]);
+      target.beginPath();
+      target.arc(cx, cy, r, 0, Math.PI * 2);
+      target.stroke();
+    }
+
+    target.fillStyle = dark ? "rgba(238, 242, 250, 0.86)" : "rgba(16, 27, 43, 0.82)";
+    tracePolaris(target, cx, cy, 6.5, 1.5);
+    target.fill();
+    target.fillStyle = bgColor;
+    target.beginPath();
+    target.arc(cx, cy, 1.15, 0, Math.PI * 2);
+    target.fill();
+    target.restore();
+  }
 
   function resize(): void {
     const rect = canvas.getBoundingClientRect();
     if (rect.width < 40 || rect.height < 40) return;
     width = rect.width;
     height = rect.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (nextDpr !== dpr) {
+      dpr = nextDpr;
+      starSpriteCache.clear();
+    }
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx!.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    currentFont = "";
   }
 
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => resize()) : null;
@@ -398,42 +724,143 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     return best;
   }
 
-  function onPointerMove(ev: PointerEvent): void {
+  function snapStarToThreeOClock(projectId: number): void {
+    if (motionPreference.matches) return;
+    const base = starAngles.get(projectId) ?? starMap.get(projectId)?.baseAngle;
+    if (base === undefined) return;
+    const currentWorld = base + dialOffset;
+    targetDialOffset = dialOffset + shortestAngle(-currentWorld);
+    snapProjectId = projectId;
+    dialVel = 0;
+  }
+
+  function pointerAngle(ev: PointerEvent, rect: DOMRect): number {
+    return Math.atan2(ev.clientY - (rect.top + height * 0.51), ev.clientX - (rect.left + width * 0.5));
+  }
+
+  function updateHover(x: number, y: number): void {
+    hoveredId = findStarAt(x, y)?.project.id ?? null;
+    canvas.style.cursor = hoveredId === null ? "grab" : "pointer";
+  }
+
+  function onPointerEnter(ev: PointerEvent): void {
+    canvasHovered = true;
+    if (dragging) return;
     const rect = canvas.getBoundingClientRect();
-    const hit = findStarAt(ev.clientX - rect.left, ev.clientY - rect.top);
-    const nextHover = hit ? hit.project.id : null;
-    if (nextHover !== hoveredId) {
-      hoveredId = nextHover;
-      canvas.style.cursor = hit ? "pointer" : "crosshair";
-    }
+    updateHover(ev.clientX - rect.left, ev.clientY - rect.top);
   }
 
   function onPointerLeave(): void {
+    canvasHovered = false;
+    if (dragging) return;
     hoveredId = null;
-    canvas.style.cursor = "crosshair";
+    canvas.style.cursor = "grab";
   }
 
-  function onClick(ev: MouseEvent): void {
+  function onPointerDown(ev: PointerEvent): void {
+    if (ev.button !== 0 || pointerId !== null) return;
+    pointerId = ev.pointerId;
+    downX = ev.clientX;
+    downY = ev.clientY;
+    lastPointerAngle = pointerAngle(ev, canvas.getBoundingClientRect());
+    lastPointerTime = ev.timeStamp;
+    dragging = false;
+  }
+
+  function onPointerMove(ev: PointerEvent): void {
+    if (pointerId !== null && ev.pointerId !== pointerId) return;
     const rect = canvas.getBoundingClientRect();
-    const hit = findStarAt(ev.clientX - rect.left, ev.clientY - rect.top);
-    if (hit) {
-      pulseWave = 0;
-      pulseActive = true;
-      cb.onSelect(hit.project.id);
+    if (pointerId !== null && (dragging || Math.hypot(ev.clientX - downX, ev.clientY - downY) > 5)) {
+      const curAngle = pointerAngle(ev, rect);
+      if (!dragging) {
+        dragging = true;
+        targetDialOffset = null;
+        snapProjectId = null;
+        dialVel = 0;
+        canvas.setPointerCapture(ev.pointerId);
+        canvas.style.cursor = "grabbing";
+        hoveredId = null;
+        lastClickStarId = null;
+        doubleClickStarId = null;
+      } else {
+        const delta = shortestAngle(curAngle - lastPointerAngle);
+        dialOffset += delta;
+        const moveDt = Math.max(0.001, (ev.timeStamp - lastPointerTime) / 1000);
+        const pointerVel = Math.max(-6, Math.min(6, delta / moveDt));
+        dialVel += (pointerVel - dialVel) * (1 - Math.exp(-24 * moveDt));
+      }
+      lastPointerAngle = curAngle;
+      lastPointerTime = ev.timeStamp;
+      return;
+    }
+    updateHover(ev.clientX - rect.left, ev.clientY - rect.top);
+  }
+
+  function onPointerEnd(ev: PointerEvent): void {
+    if (ev.pointerId !== pointerId) return;
+    pointerId = null;
+    if (!dragging) return;
+
+    dragging = false;
+    if (canvas.hasPointerCapture(ev.pointerId)) canvas.releasePointerCapture(ev.pointerId);
+    dialVel *= Math.pow(0.06, Math.max(0, (ev.timeStamp - lastPointerTime) / 1000));
+    suppressNextClick = true;
+    window.clearTimeout(clickResetTimer);
+    clickResetTimer = window.setTimeout(() => {
+      suppressNextClick = false;
+      clickResetTimer = 0;
+    }, 0);
+
+    const rect = canvas.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const y = ev.clientY - rect.top;
+    if (canvasHovered && x >= 0 && x < rect.width && y >= 0 && y < rect.height) {
+      updateHover(x, y);
     } else {
-      pulseWave = 0;
-      pulseActive = true;
+      hoveredId = null;
+      canvas.style.cursor = "grab";
     }
   }
 
-  function onDoubleClick(ev: MouseEvent): void {
+  function starIdAtPointer(ev: MouseEvent): number | null {
     const rect = canvas.getBoundingClientRect();
-    const hit = findStarAt(ev.clientX - rect.left, ev.clientY - rect.top);
-    if (hit) cb.onOpen(hit.project.id);
+    return findStarAt(ev.clientX - rect.left, ev.clientY - rect.top)?.project.id ?? null;
   }
 
-  canvas.addEventListener("pointermove", onPointerMove);
+  function onClick(ev: MouseEvent): void {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      doubleClickStarId = null;
+      return;
+    }
+
+    // A snap can move the first-click star before the second click arrives.
+    const projectId = ev.detail > 1 && lastClickStarId !== null && starMap.has(lastClickStarId)
+      ? lastClickStarId
+      : starIdAtPointer(ev);
+    lastClickStarId = projectId;
+    doubleClickStarId = ev.detail > 1 ? projectId : null;
+    pulseWave = 0;
+    pulseActive = true;
+    if (projectId !== null) {
+      snapStarToThreeOClock(projectId);
+      cb.onSelect(projectId);
+    }
+  }
+
+  function onDoubleClick(): void {
+    const projectId = doubleClickStarId;
+    doubleClickStarId = null;
+    if (projectId !== null && starMap.has(projectId)) cb.onOpen(projectId);
+  }
+
+  canvas.addEventListener("pointerenter", onPointerEnter);
   canvas.addEventListener("pointerleave", onPointerLeave);
+  canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("lostpointercapture", onPointerEnd);
+  window.addEventListener("pointerup", onPointerEnd);
+  window.addEventListener("pointercancel", onPointerEnd);
   canvas.addEventListener("click", onClick);
   canvas.addEventListener("dblclick", onDoubleClick);
 
@@ -461,8 +888,12 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   function drawFrame(now: number): void {
-    rafId = 0;
-    if (disposed || document.hidden) return;
+    if (disposed || document.hidden) {
+      rafId = 0;
+      return;
+    }
+    rafId = requestAnimationFrame(drawFrame);
+    if (Math.min(window.devicePixelRatio || 1, 2) !== dpr) resize();
     const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     const reducedMotion = motionPreference.matches;
@@ -473,6 +904,42 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     const dark = cb.isDark();
     const projects = cb.getProjects();
     const selectedId = cb.getSelectedId();
+    if (selectedId !== null && prevSelectedId !== null && selectedId !== prevSelectedId && !dragging) {
+      snapStarToThreeOClock(selectedId);
+    }
+    prevSelectedId = selectedId;
+
+    const brakeEase = 1 - Math.exp(-8.5 * dt);
+    const shouldCruise = !reducedMotion && !canvasHovered && externalHoverId === null &&
+      !dragging && targetDialOffset === null && Math.abs(dialVel) < 0.04;
+    speedMul += ((shouldCruise ? 1 : 0) - speedMul) * brakeEase;
+    if (speedMul < 0.001) speedMul = 0;
+    else if (speedMul > 0.999) speedMul = 1;
+
+    if (reducedMotion) {
+      targetDialOffset = null;
+      snapProjectId = null;
+      dialVel = 0;
+    } else if (!dragging) {
+      if (targetDialOffset !== null) {
+        const snapMeta = snapProjectId === null ? undefined : starMap.get(snapProjectId);
+        // Follow the remaining orbital drift as the cruise brake settles.
+        targetDialOffset -= dt * (snapMeta?.angularSpeed ?? 0) * speedMul;
+        const diff = targetDialOffset - dialOffset;
+        dialOffset += diff * brakeEase;
+        if (Math.abs(diff) < 0.0015 && speedMul === 0) {
+          dialOffset = targetDialOffset;
+          targetDialOffset = null;
+          snapProjectId = null;
+        }
+      } else if (Math.abs(dialVel) > 0.005) {
+        dialOffset += dialVel * dt;
+        dialVel *= Math.pow(0.06, dt);
+      } else {
+        dialVel = 0;
+      }
+    }
+
     const effectiveHoverId = hoveredId ?? externalHoverId;
     const legendFilter = cb.getLegendFilter();
     const syncing = cb.isSyncing();
@@ -482,49 +949,46 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     const maxR = Math.max(88, Math.min(width, height) * 0.43);
 
     const bgColor = dark ? "#0b0c10" : "#f5f5f7";
+    const reticleColor = dark ? "#e09858" : "#c45d31";
 
-    // A diffuse reflection brings out the center of the dial.
-    ctx!.clearRect(0, 0, width, height);
-    const dialLight = ctx!.createRadialGradient(cx, cy, 0, cx, cy, maxR * 1.4);
-    dialLight.addColorStop(0, dark ? "#191d2a" : "#ffffff");
-    dialLight.addColorStop(1, bgColor);
-    ctx!.fillStyle = dialLight;
-    ctx!.fillRect(0, 0, width, height);
-
-    // 2. Subtle ambient starfield (dark) or faint drafting dots (light)
-    for (const s of bgStars) {
-      const tw = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(elapsed * 1.15 + s.phase);
-      ctx!.fillStyle = dark
-        ? `rgba(218, 232, 250, ${(0.08 + tw * 0.16).toFixed(3)})`
-        : `rgba(24, 52, 82, ${(0.05 + tw * 0.05).toFixed(3)})`;
-      ctx!.fillRect(s.nx * width, s.ny * height, s.r, s.r);
+    const selectedMeta = selectedId !== null ? starMap.get(selectedId) : undefined;
+    const highlightTier = legendFilter === "inner" ? 0 : legendFilter ? -1 : (selectedMeta?.tier ?? -1);
+    const nextBackdropKey = `${width}x${height}@${dpr}|${dark ? 1 : 0}|${highlightTier}`;
+    if (nextBackdropKey !== backdropKey) {
+      const layer = backdropCanvas ?? document.createElement("canvas");
+      layer.width = Math.round(width * dpr);
+      layer.height = Math.round(height * dpr);
+      const layerCtx = layer.getContext("2d", { alpha: false }) ?? layer.getContext("2d");
+      if (layerCtx) {
+        layerCtx.setTransform(layer.width / width, 0, 0, layer.height / height, 0, 0);
+        paintBackdrop(layerCtx, cx, cy, maxR, dark, bgColor, reticleColor, highlightTier);
+      }
+      backdropCanvas = layerCtx ? layer : null;
+      backdropKey = nextBackdropKey;
+    }
+    if (backdropCanvas) {
+      ctx!.drawImage(backdropCanvas, 0, 0, width, height);
+    } else {
+      paintBackdrop(ctx!, cx, cy, maxR, dark, bgColor, reticleColor, highlightTier);
     }
 
-    // 3. Cartographic crosshairs & subtle degree ring
-    const axisStroke = dark ? "rgba(186, 208, 242, 0.08)" : "rgba(16, 27, 43, 0.08)";
-    ctx!.strokeStyle = axisStroke;
-    ctx!.lineWidth = 1;
-    ctx!.beginPath();
-    ctx!.moveTo(cx - maxR - 20, cy);
-    ctx!.lineTo(cx + maxR + 20, cy);
-    ctx!.moveTo(cx, cy - maxR - 14);
-    ctx!.lineTo(cx, cy + maxR + 14);
-    ctx!.stroke();
-
-    // Degree tick marks around outer circumference
+    // The outer scale follows the dial rotation.
     const tickR = maxR + 6;
     ctx!.strokeStyle = dark ? "rgba(186, 208, 242, 0.16)" : "rgba(16, 27, 43, 0.14)";
+    ctx!.lineWidth = 1;
+    ctx!.beginPath();
     for (let deg = 0; deg < 360; deg += 15) {
-      const rad = (deg * Math.PI) / 180;
-      const major = deg % 45 === 0;
-      const len = major ? 6 : 3;
-      ctx!.beginPath();
-      ctx!.moveTo(cx + Math.cos(rad) * tickR, cy + Math.sin(rad) * tickR);
-      ctx!.lineTo(cx + Math.cos(rad) * (tickR + len), cy + Math.sin(rad) * (tickR + len));
-      ctx!.stroke();
+      const rad = (deg * Math.PI) / 180 + dialOffset;
+      const len = deg % 45 === 0 ? 6 : 3;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+      ctx!.moveTo(cx + dx * tickR, cy + dy * tickR);
+      ctx!.lineTo(cx + dx * (tickR + len), cy + dy * (tickR + len));
     }
+    ctx!.stroke();
 
     // 4. Compute current positions of all repos before drawing ring labels so drifting stars fade passing labels
+    const dimmedAlpha = dark ? 0.28 : 0.42;
     renderedStars = [];
     for (const project of projects) {
       const meta = starMap.get(project.id);
@@ -533,17 +997,14 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       const isSelected = project.id === selectedId;
       const isHovered = project.id === effectiveHoverId;
       const isFocused = isSelected || isHovered;
-      let angle = starAngles.get(project.id);
-      if (angle === undefined) {
-        angle = meta.baseAngle;
-      } else if (!reducedMotion) {
-        angle += dt * meta.angularSpeed * (isFocused ? 0.18 : 1);
-      }
+      let angle = starAngles.get(project.id) ?? meta.baseAngle;
+      if (!reducedMotion) angle += dt * meta.angularSpeed * speedMul;
       starAngles.set(project.id, angle);
+      const worldAngle = angle + dialOffset;
       // Blocked projects stall with subtle horizontal tremor to communicate friction
-      const tremorX = meta.stalled && !reducedMotion ? Math.sin(elapsed * 18 + project.id) * 1.15 : 0;
-      const baseX = cx + Math.cos(angle) * orbitR;
-      const baseY = cy + Math.sin(angle) * orbitR;
+      const tremorX = meta.stalled && !reducedMotion ? Math.sin(elapsed * 18 + project.id) * 1.15 * speedMul : 0;
+      const baseX = cx + Math.cos(worldAngle) * orbitR;
+      const baseY = cy + Math.sin(worldAngle) * orbitR;
       const x = baseX + tremorX;
       const y = baseY;
       const color = dark ? meta.colorDark : meta.colorLight;
@@ -552,11 +1013,11 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       const radius = meta.magnitude * (isFocused ? 1.18 : 0.96);
       const isFocusStar = Boolean(project.focus);
       const bodyReach = Math.max(
-        isFocusStar ? radius + 2.4 : radius,
-        meta.isPrivate ? radius + 3.4 : 0,
-        meta.stalled ? radius + 4.8 : 0,
-        meta.remoteMissing ? radius + 7.2 : 0,
-        meta.hasMoon ? radius + 9.2 : 0,
+        isFocusStar || meta.hollow ? radius + 2.4 : radius * FROSTED_HALO_SCALE,
+        meta.isPrivate ? radius + PRIVATE_RING_OFFSET : 0,
+        meta.stalled ? radius + STALLED_RING_OFFSET : 0,
+        meta.remoteMissing ? radius + REMOTE_MISSING_RING_OFFSET : 0,
+        meta.hasMoon ? radius + MOON_ORBIT_OFFSET + 2.6 : 0,
       );
       renderedStars.push({
         project,
@@ -566,42 +1027,27 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         baseX,
         baseY,
         orbitR,
+        worldAngle,
         color,
         radius,
         isSelected,
         isHovered,
         isFocusStar,
         dimmed,
+        starAlpha: dimmed ? dimmedAlpha : meta.remoteMissing ? 0.66 : 1,
         obstacleReach: bodyReach + 5,
       });
     }
 
-    // 5. Four meaningful concentric orbit rings with subtle Chinese labels
-    const selectedMeta = selectedId !== null ? starMap.get(selectedId) : undefined;
-    const reticleColor = dark ? "#e09858" : "#c45d31";
+    // Orbit labels stay on the 12 o'clock meridian and hide when a star passes nearby.
     const orbitFont = "10px 'JetBrains Mono', 'M PLUS 2', sans-serif";
-    ctx!.font = orbitFont;
+    setFont(orbitFont);
     const ringLabelBoxes: LabelRect[] = [];
 
-    ([0, 1, 2, 3] as OrbitTier[]).forEach((tier) => {
+    for (const tier of [0, 1, 2, 3] as const) {
       const r = maxR * ORBIT_RADII[tier];
-      const highlightRing = legendFilter
-        ? legendFilter === "inner" && tier === 0
-        : Boolean(selectedMeta && selectedMeta.tier === tier);
-      ctx!.beginPath();
-      ctx!.arc(cx, cy, r, 0, Math.PI * 2);
-      const track = ctx!.createLinearGradient(cx, cy - r, cx, cy + r);
-      track.addColorStop(0, highlightRing ? `${reticleColor}7a` : dark ? "#c2d4f435" : "#4b5e782b");
-      track.addColorStop(1, highlightRing ? `${reticleColor}2e` : dark ? "#c2d4f413" : "#4b5e7813");
-      ctx!.strokeStyle = track;
-      ctx!.lineWidth = highlightRing ? 1.2 : 1;
-      if (tier === 3) ctx!.setLineDash([3, 5]);
-      ctx!.stroke();
-      ctx!.setLineDash([]);
-
-      // Orbit ring label aligned cleanly along the 12 o'clock vertical meridian; gracefully fades when a star drifts near
       const labelText = ORBIT_NAMES[tier];
-      const labelW = ctx!.measureText(labelText).width;
+      const labelW = measureWidth(orbitFont, labelText);
       const lx = cx;
       const lcy = cy - r;
       const ly = lcy + 3.5;
@@ -619,20 +1065,19 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         const d = Math.hypot(s.x - nearestX, s.y - lcy);
         if (d < minStarDist) minStarDist = d;
       }
-      if (minStarDist < 28) return;
+      if (minStarDist < 28) continue;
 
       ctx!.save();
       ctx!.textAlign = "center";
       ctx!.lineWidth = 4;
       ctx!.strokeStyle = bgColor;
       ctx!.strokeText(labelText, lx, ly);
-      ctx!.fillStyle = highlightRing
+      ctx!.fillStyle = tier === highlightTier
         ? dark ? "#ebb07a" : "#8f401d"
         : dark ? "#a4b2c8" : "#4d5e72";
       ctx!.fillText(labelText, lx, ly);
       ctx!.restore();
-      ctx!.textAlign = "left";
-    });
+    }
 
     // 6. Radar sweep wave while syncing or after click pulse
     if (reducedMotion) {
@@ -659,39 +1104,40 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       renderedStars[0] ??
       null;
 
-    // 7. Center Polaris 4-point astrolabe anchor (echoes the Maisei Planetarium emblem)
-    ctx!.save();
-    ctx!.translate(cx, cy);
-    ctx!.fillStyle = dark ? "rgba(238, 242, 250, 0.86)" : "rgba(16, 27, 43, 0.82)";
-    ctx!.beginPath();
-    ctx!.moveTo(0, -6.5);
-    ctx!.lineTo(1.5, -1.5);
-    ctx!.lineTo(6.5, 0);
-    ctx!.lineTo(1.5, 1.5);
-    ctx!.lineTo(0, 6.5);
-    ctx!.lineTo(-1.5, 1.5);
-    ctx!.lineTo(-6.5, 0);
-    ctx!.lineTo(-1.5, -1.5);
-    ctx!.closePath();
-    ctx!.fill();
-    ctx!.fillStyle = bgColor;
-    ctx!.beginPath();
-    ctx!.arc(0, 0, 1.15, 0, Math.PI * 2);
-    ctx!.fill();
-    ctx!.restore();
+    // Draw the orbital trails underneath the star bodies.
+    if (!reducedMotion && speedMul > 0.015) {
+      const segments = 6;
+      ctx!.save();
+      ctx!.lineCap = "round";
+      for (const s of renderedStars) {
+        const { angularSpeed, hollow, stalled, tier } = s.meta;
+        if (hollow || stalled || angularSpeed === 0) continue;
+        const dir = angularSpeed > 0 ? 1 : -1;
+        const trailSpan = speedMul * (0.30 - tier * 0.055);
+        const step = dir * trailSpan / segments;
+        ctx!.strokeStyle = s.color;
+        for (let i = 0; i < segments; i++) {
+          const fade = i / (segments - 1);
+          ctx!.globalAlpha = s.starAlpha * 0.24 * (1 - fade);
+          ctx!.lineWidth = 1.5 - 0.75 * fade;
+          ctx!.beginPath();
+          ctx!.arc(cx, cy, s.orbitR, s.worldAngle - i * step, s.worldAngle - (i + 1) * step, dir > 0);
+          ctx!.stroke();
+        }
+      }
+      ctx!.restore();
+    }
 
     // 8. Draw stars & local-Git orbiting moons
-    const dimmedAlpha = dark ? 0.28 : 0.42;
     for (const s of renderedStars) {
-      const { isSelected, isHovered, dimmed, radius, isFocusStar } = s;
-      const starAlpha = dimmed ? dimmedAlpha : s.meta.remoteMissing ? 0.66 : 1;
+      const { isSelected, isHovered, radius, isFocusStar, starAlpha } = s;
 
       ctx!.save();
       ctx!.globalAlpha = starAlpha;
 
-      if (isSelected || isHovered) {
+      if (s.meta.hollow && !isFocusStar && (isSelected || isHovered) && dark) {
         const g = ctx!.createRadialGradient(s.x, s.y, 1, s.x, s.y, radius * 3.4);
-        g.addColorStop(0, `${s.color}${dark ? "55" : "2c"}`);
+        g.addColorStop(0, `${s.color}55`);
         g.addColorStop(1, `${s.color}00`);
         ctx!.fillStyle = g;
         ctx!.beginPath();
@@ -703,7 +1149,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.strokeStyle = dark ? "rgba(154, 152, 212, 0.8)" : "rgba(89, 87, 150, 0.72)";
         ctx!.lineWidth = 1.15;
         ctx!.beginPath();
-        ctx!.arc(s.x, s.y, radius + 3.0, 0, Math.PI * 2);
+        ctx!.arc(s.x, s.y, radius + PRIVATE_RING_OFFSET, 0, Math.PI * 2);
         ctx!.stroke();
       }
 
@@ -713,7 +1159,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.lineWidth = 1.1;
         ctx!.setLineDash([2.5, 2.2]);
         ctx!.beginPath();
-        ctx!.arc(s.x, s.y, radius + 4.8, 0, Math.PI * 2);
+        ctx!.arc(s.x, s.y, radius + STALLED_RING_OFFSET, 0, Math.PI * 2);
         ctx!.stroke();
         ctx!.setLineDash([]);
       }
@@ -725,56 +1171,32 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.lineWidth = 1;
         ctx!.setLineDash([1.6, 3.2]);
         ctx!.beginPath();
-        ctx!.arc(s.x, s.y, radius + 6.4, 0, Math.PI * 2);
+        ctx!.arc(s.x, s.y, radius + REMOTE_MISSING_RING_OFFSET, 0, Math.PI * 2);
         ctx!.stroke();
         ctx!.setLineDash([]);
       }
 
-      let verifiedCore: CanvasGradient | undefined;
       if (!s.meta.hollow) {
-        const reach = isFocusStar ? radius + 2.4 : radius;
-        verifiedCore = ctx!.createRadialGradient(s.x - reach * 0.24, s.y - reach * 0.28, 0, s.x, s.y, reach);
-        verifiedCore.addColorStop(0, dark || isSelected ? "#ffffff" : "#dce6f4");
-        verifiedCore.addColorStop(0.58, s.color);
-        verifiedCore.addColorStop(1, s.color);
-      }
-
-      // Star body:
-      // - Focused: sculpted 4-point Polaris diamond
-      // - Unverified: calibrated observatory reticle ring + central pinpoint + subtle cardinal ticks
-      // - Verified: luminous mineral sphere
-      if (isFocusStar) {
-        const sr = radius + 2.4;
-        const ir = radius * 0.42;
-        ctx!.beginPath();
-        ctx!.moveTo(s.x, s.y - sr);
-        ctx!.lineTo(s.x + ir, s.y - ir);
-        ctx!.lineTo(s.x + sr, s.y);
-        ctx!.lineTo(s.x + ir, s.y + ir);
-        ctx!.lineTo(s.x, s.y + sr);
-        ctx!.lineTo(s.x - ir, s.y + ir);
-        ctx!.lineTo(s.x - sr, s.y);
-        ctx!.lineTo(s.x - ir, s.y - ir);
-        ctx!.closePath();
-        if (s.meta.hollow) {
-          ctx!.fillStyle = bgColor;
-          ctx!.fill();
-          ctx!.strokeStyle = isSelected ? (dark ? "#eef2fa" : "#101b2b") : s.color;
-          ctx!.lineWidth = 1.45;
-          ctx!.stroke();
-          ctx!.fillStyle = s.color;
-          ctx!.beginPath();
-          ctx!.arc(s.x, s.y, 1.3, 0, Math.PI * 2);
-          ctx!.fill();
+        const sprite = getStarSprite(s, dark, bgColor);
+        if (sprite) {
+          const half = sprite.size / 2;
+          ctx!.drawImage(sprite.canvas, s.x - half, s.y - half, sprite.size, sprite.size);
         } else {
-          ctx!.fillStyle = verifiedCore ?? s.color;
-          ctx!.fill();
-          ctx!.fillStyle = bgColor;
-          ctx!.beginPath();
-          ctx!.arc(s.x, s.y, 1.2, 0, Math.PI * 2);
-          ctx!.fill();
+          const tones = dark ? s.meta.tones.dark : s.meta.tones.light;
+          paintFrostedStar(ctx!, s.x, s.y, radius, isFocusStar, tones, dark, isSelected && dark, bgColor);
         }
-      } else if (s.meta.hollow) {
+      } else if (isFocusStar) {
+        tracePolaris(ctx!, s.x, s.y, radius + 2.4, radius * 0.42);
+        ctx!.fillStyle = bgColor;
+        ctx!.fill();
+        ctx!.strokeStyle = isSelected ? (dark ? "#eef2fa" : "#101b2b") : s.color;
+        ctx!.lineWidth = 1.45;
+        ctx!.stroke();
+        ctx!.fillStyle = s.color;
+        ctx!.beginPath();
+        ctx!.arc(s.x, s.y, 1.3, 0, Math.PI * 2);
+        ctx!.fill();
+      } else {
         ctx!.fillStyle = bgColor;
         ctx!.beginPath();
         ctx!.arc(s.x, s.y, radius, 0, Math.PI * 2);
@@ -804,23 +1226,19 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         ctx!.lineTo(s.x + radius + 2.4, s.y);
         ctx!.stroke();
         ctx!.globalAlpha = starAlpha;
-      } else {
-        ctx!.fillStyle = verifiedCore ?? s.color;
-        ctx!.beginPath();
-        ctx!.arc(s.x, s.y, radius, 0, Math.PI * 2);
-        ctx!.fill();
-        if (isSelected && dark) {
-          ctx!.strokeStyle = s.color;
-          ctx!.lineWidth = 1.6;
-          ctx!.stroke();
-        }
       }
 
-      // Orbiting Moon = Local Git Directory Bound
+      // Integrate local Git moon motion so braking never changes its accumulated phase.
       if (s.meta.hasMoon) {
-        const moonOrbit = radius + 6.5;
-        const moonAngle =
-          elapsed * (s.meta.moonDirty ? 2.4 : s.meta.moonError ? 0.65 : 1.15) + s.project.id * 1.3;
+        const moonOrbit = radius + MOON_ORBIT_OFFSET;
+        let moonAngle = moonAngles.get(s.project.id) ?? s.project.id * 1.3;
+        if (!reducedMotion) {
+          const moonBaseSpeed = s.meta.moonDirty ? 1.45 : s.meta.moonError ? 0.45 : 0.68;
+          const moonDir = s.meta.angularSpeed < 0 ? -1 : 1;
+          const moonFactor = 0.08 + 0.92 * speedMul;
+          moonAngle += dt * moonDir * moonBaseSpeed * moonFactor;
+        }
+        moonAngles.set(s.project.id, moonAngle);
         const mx = s.x + Math.cos(moonAngle) * moonOrbit;
         const my = s.y + Math.sin(moonAngle) * moonOrbit;
         if (s.meta.moonError) {
@@ -954,7 +1372,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     for (const s of labelStars) {
       const emphasized = s.isSelected || s.isHovered;
       const labelH = emphasized ? 14 : 13;
-      ctx!.font = emphasized
+      const font = emphasized
         ? "600 11.5px 'M PLUS 2', 'Microsoft YaHei UI', sans-serif"
         : "10.5px 'M PLUS 2', 'Microsoft YaHei UI', sans-serif";
 
@@ -970,24 +1388,41 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
       const vBelow = Math.max(s.radius + 14, s.obstacleReach + labelH - 1);
       const vAbove = Math.max(s.radius + 8, s.obstacleReach + 4);
 
-      const makeCandidate = (
-        slot: LabelSlot,
-        priorityIdx: number,
-        align: LabelAlign,
-        baseTx: number,
-        ty: number,
-        shrinkToFit = false,
-      ): LabelCandidate => {
+      const makeCandidate = (priorityIdx: number): LabelCandidate => {
+        const slot = LABEL_SLOTS[priorityIdx]!;
+        let align: LabelAlign = "center";
+        let baseTx = s.baseX;
+        let ty = s.baseY + 4;
+        switch (slot) {
+          case "below":
+          case "below-tight":
+            ty = s.baseY + vBelow;
+            break;
+          case "above":
+          case "above-tight":
+            ty = s.baseY - vAbove;
+            break;
+          case "inward":
+          case "inward-tight":
+            align = onLeftHalf ? "left" : "right";
+            baseTx += onLeftHalf ? hOffset : -hOffset;
+            break;
+          default:
+            align = onLeftHalf ? "right" : "left";
+            baseTx += onLeftHalf ? -hOffset : hOffset;
+            if (slot === "outward-up") ty -= 11;
+            if (slot === "outward-down") ty += 11;
+        }
+
         const availableSideWidth =
           align === "left"
             ? width - canvasPad - baseTx
             : align === "right"
               ? baseTx - canvasPad
               : Math.min(185, width - canvasPad * 2);
-        const maxWidth = shrinkToFit
-          ? Math.min(185, Math.max(56, availableSideWidth))
-          : Math.min(185, Math.max(108, availableSideWidth));
-        const fitted = fitLabelText(ctx!, s.project.name, maxWidth, 26);
+        const minWidth = slot.endsWith("-tight") ? 56 : 108;
+        const maxWidth = Math.min(185, Math.max(minWidth, availableSideWidth));
+        const fitted = fitLabelText(font, s.project.name, maxWidth);
         let tx = baseTx;
         if (align === "center") {
           const halfW = fitted.width / 2;
@@ -1009,44 +1444,23 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
         return { slot, tx, ty, align, text: fitted.text, rect, overlap, oob, score };
       };
 
-      const outwardAlign: LabelAlign = onLeftHalf ? "right" : "left";
-      const outwardTx = onLeftHalf ? s.baseX - hOffset : s.baseX + hOffset;
-      const inwardAlign: LabelAlign = onLeftHalf ? "left" : "right";
-      const inwardTx = onLeftHalf ? s.baseX + hOffset : s.baseX - hOffset;
-
-      const candidates: LabelCandidate[] = [
-        makeCandidate("outward", 0, outwardAlign, outwardTx, s.baseY + 4),
-        makeCandidate("below", 1, "center", s.baseX, s.baseY + vBelow),
-        makeCandidate("above", 2, "center", s.baseX, s.baseY - vAbove),
-        makeCandidate("inward", 3, inwardAlign, inwardTx, s.baseY + 4),
-        makeCandidate("outward-up", 4, outwardAlign, outwardTx, s.baseY + 4 - 11),
-        makeCandidate("outward-down", 5, outwardAlign, outwardTx, s.baseY + 4 + 11),
-      ];
-      const tightCandidates: LabelCandidate[] = [
-        makeCandidate("outward-tight", 6, outwardAlign, outwardTx, s.baseY + 4, true),
-        makeCandidate("below-tight", 7, "center", s.baseX, s.baseY + vBelow, true),
-        makeCandidate("above-tight", 8, "center", s.baseX, s.baseY - vAbove, true),
-        makeCandidate("inward-tight", 9, inwardAlign, inwardTx, s.baseY + 4, true),
-      ];
-      const allCandidates = [...candidates, ...tightCandidates];
-
-      let best =
-        candidates.find((c) => c.oob === 0 && c.overlap === 0) ??
-        tightCandidates.find((c) => c.oob === 0 && c.overlap === 0) ??
-        allCandidates.reduce((acc, cur) => (cur.score < acc.score ? cur : acc), allCandidates[0]!);
-
-      let chosen = best;
-      if (prevMem) {
-        const sticky = allCandidates.find((c) => c.slot === prevMem.slot);
-        if (sticky) {
-          const heldMs = now - prevMem.changedAt;
-          const stillClean = sticky.oob === 0 && sticky.overlap <= 28;
-          const withinCooldown = heldMs < 750 && sticky.oob === 0 && sticky.overlap <= 120;
-          const marginalGain = best.score + 56 >= sticky.score;
-          if (stillClean || withinCooldown || marginalGain) {
-            chosen = sticky;
+      const stickyIdx = prevMem ? LABEL_SLOTS.indexOf(prevMem.slot) : -1;
+      const sticky = stickyIdx >= 0 ? makeCandidate(stickyIdx) : null;
+      let chosen: LabelCandidate;
+      if (prevMem && sticky && sticky.oob === 0 &&
+        (sticky.overlap <= 28 || (now - prevMem.changedAt < 750 && sticky.overlap <= 120))) {
+        chosen = sticky;
+      } else {
+        // Scan in priority order and reach tight slots only if all primary slots conflict.
+        let best = stickyIdx === 0 && sticky ? sticky : makeCandidate(0);
+        for (let i = 1; i < LABEL_SLOTS.length; i++) {
+          if (best.oob === 0 && best.overlap === 0) break;
+          const candidate = i === stickyIdx && sticky ? sticky : makeCandidate(i);
+          if ((candidate.oob === 0 && candidate.overlap === 0) || candidate.score < best.score) {
+            best = candidate;
           }
         }
+        chosen = sticky && best.score + 56 >= sticky.score ? sticky : best;
       }
 
       if (!prevMem || prevMem.slot !== chosen.slot) {
@@ -1057,6 +1471,7 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
 
       placedBoxes.push(chosen.rect);
 
+      setFont(font);
       ctx!.save();
       ctx!.textAlign = chosen.align;
       ctx!.lineWidth = 4;
@@ -1071,11 +1486,6 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
           : (s.dimmed || s.meta.remoteMissing ? "#4d5e72" : "#25384e");
       ctx!.fillText(chosen.text, chosen.tx, chosen.ty);
       ctx!.restore();
-      ctx!.textAlign = "left";
-    }
-
-    if (!disposed && !document.hidden) {
-      rafId = requestAnimationFrame(drawFrame);
     }
   }
 
@@ -1083,19 +1493,26 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
 
   return {
     refreshData() {
-      starMap = computeStarMap(cb.getProjects(), cb.getLocalMap());
-      for (const id of Array.from(starAngles.keys())) {
+      starMap = computeStarMapWithTones(cb.getProjects(), cb.getLocalMap());
+      if (snapProjectId !== null && !starMap.has(snapProjectId)) {
+        targetDialOffset = null;
+        snapProjectId = null;
+      }
+      for (const id of starAngles.keys()) {
         if (!starMap.has(id)) {
           starAngles.delete(id);
+          moonAngles.delete(id);
           starTiers.delete(id);
           labelMemory.delete(id);
         }
       }
       for (const [id, meta] of starMap) {
+        if (!meta.hasMoon) moonAngles.delete(id);
         if (!starAngles.has(id) || starTiers.get(id) !== meta.tier) {
           starAngles.set(id, meta.baseAngle);
           starTiers.set(id, meta.tier);
           labelMemory.delete(id);
+          if (id === snapProjectId) snapStarToThreeOClock(id);
         }
       }
     },
@@ -1109,12 +1526,25 @@ export function mountPlanetarium(canvas: HTMLCanvasElement, cb: PlanetariumCallb
     dispose() {
       disposed = true;
       stopLoop();
+      backdropCanvas = null;
+      starSpriteCache.clear();
+      clearTextCaches();
+      document.fonts?.removeEventListener("loadingdone", clearTextCaches);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       ro?.disconnect();
-      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerenter", onPointerEnter);
       canvas.removeEventListener("pointerleave", onPointerLeave);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("lostpointercapture", onPointerEnd);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
       canvas.removeEventListener("click", onClick);
       canvas.removeEventListener("dblclick", onDoubleClick);
+      window.clearTimeout(clickResetTimer);
+      if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+      canvas.style.cursor = previousCursor;
+      canvas.style.touchAction = previousTouchAction;
     },
   };
 }
